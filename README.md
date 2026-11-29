@@ -1,0 +1,37 @@
+# Xentinel
+
+Numeric, memory, logic and spatial brain battles inspired by the Indonesian TV show Clash of Champions, hosted by Pip the penguin. Play alone, pass one device around, or have everyone join from their own phone.
+
+Fan-made and free. Xentinel is not affiliated with Ruangguru. Every game has its own name and rules written for the web.
+
+## Run it
+
+```sh
+npm install
+npm run dev
+```
+
+`npm run build` type-checks and builds to `dist/`. `npm run lint` runs oxlint.
+
+## Stack
+
+- Vite + React 19 + TypeScript
+- React Router (data mode) for pages
+- Zustand with `persist` for settings, saved to `localStorage` (no database yet)
+- GSAP for the one entrance sequence; everything else is CSS
+- Bricolage Grotesque (display) and Figtree (interface), self-hosted via Fontsource
+- English and Bahasa Indonesia, picked from the browser on first visit and switchable in the top bar
+
+## Layout
+
+```
+src/
+  components/   AppShell, OceanBackground, Pip, Iceberg, Logo
+  routes/       Home, Pending (placeholders and 404)
+  store/        settings.ts, every user preference with defaults
+  hooks/        usePreferences: theme, language, text size, motion onto <html>
+  i18n/         en.ts, id.ts and useT()
+  styles/       tokens.css, the design tokens
+```
+
+See [DESIGN.md](DESIGN.md) for the design direction.

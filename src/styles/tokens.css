@@ -1,0 +1,134 @@
+/*
+  Xentinel design tokens
+  World: the Antarctic ice edge. Ocean blue carries the world, signal red is the
+  game-show buzzer and Pip's scarf. Red stays rare: primary actions, the buzz, the one
+  number that matters.
+*/
+
+:root {
+  /* Type */
+  --font-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-ui: 'Figtree Variable', 'Figtree', system-ui, sans-serif;
+
+  --step--1: 0.8125rem; /* 13 captions, meta */
+  --step-0: 0.9375rem; /* 15 body, nav */
+  --step-1: 1.125rem; /* 18 lead */
+  --step-2: 1.375rem; /* 22 card title */
+  --step-3: 1.875rem; /* 30 page title */
+  --step-4: clamp(2.5rem, 1.6rem + 3.6vw, 4.5rem); /* hero */
+
+  /* Spacing, 4px grid */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+  --s-16: 64px;
+  --s-20: 80px;
+  --s-24: 96px;
+
+  /* Radius, nested: inner = outer - padding */
+  --r-tag: 6px;
+  --r-control: 10px;
+  --r-card: 16px;
+  --r-panel: 20px;
+
+  /* Motion: one curve, a few durations */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-fast: 140ms;
+  --t-menu: 200ms;
+  --t-enter: 420ms;
+
+  /* Fixed world colours, the same in both themes */
+  --red: #d42b34; /* white text on it: 5.0:1 */
+  --red-press: #b8222b;
+  --red-ink: #b3202a; /* red as text on light surfaces */
+  --red-soft: #ff8a8f; /* red as text on deep water */
+  --amber: #f2a43a; /* beak and feet only */
+  --penguin: #0b2034;
+  --snow: #f4f8fb;
+
+  --sky-top: #b9d8ee;
+  --sky-low: #e6f1f8;
+  --ice-hi: #f2f8fc;
+  --ice-mid: #cfe5f3;
+  --ice-low: #9ccbe8;
+  --ice-deep: #5aa3d4;
+
+  --nav-h: 64px;
+  --content-max: 1360px;
+}
+
+/* Deep: the default, under the waterline at dusk */
+:root,
+[data-theme='deep'] {
+  --water-0: #2f8fd0; /* just below the surface */
+  --water-1: #13609e;
+  --water-2: #0b3d66;
+  --water-3: #072645;
+  --water-4: #04162a; /* abyss */
+
+  --bg: #072645;
+  --panel: #0a2240;
+  --panel-raised: #10304f;
+  --panel-sunk: #061a31;
+  --line: rgb(234 244 250 / 0.1);
+  --line-strong: rgb(234 244 250 / 0.18);
+
+  --text: #eef4f8;
+  --text-2: #a9bed0;
+  --text-3: #8299ae;
+
+  --accent-text: var(--red-soft);
+  --on-water: var(--text);
+  --on-water-2: var(--text-2);
+  --focus: #ffd5d7;
+  --shadow-float: 0 12px 32px rgb(2 10 20 / 0.35);
+  color-scheme: dark;
+}
+
+/* Ice: daylight in the shallows */
+[data-theme='ice'] {
+  --water-0: #b5ddf3;
+  --water-1: #a3d3ef;
+  --water-2: #8cc5ea;
+  --water-3: #74b6e2;
+  --water-4: #62a8d9;
+
+  --bg: #dceaf4;
+  --panel: #f7fbfd;
+  --panel-raised: #e9f2f8;
+  --panel-sunk: #dfeaf2;
+  --line: rgb(10 28 46 / 0.1);
+  --line-strong: rgb(10 28 46 / 0.18);
+
+  --text: #0a1c2e;
+  --text-2: #3e566c;
+  --text-3: #566d81;
+
+  --accent-text: var(--red-ink);
+  --on-water: var(--text);
+  --on-water-2: #142c42; /* secondary text straight on light water still needs 4.5:1 */
+  --focus: #b3202a;
+  --shadow-float: 0 8px 24px rgb(10 28 46 / 0.12);
+  color-scheme: light;
+}
+
+/* Text size setting */
+[data-text='sm'] {
+  font-size: 93.75%;
+}
+[data-text='lg'] {
+  font-size: 112.5%;
+}
+
+/* High contrast setting */
+[data-contrast='high'] {
+  --text-2: var(--text);
+  --text-3: var(--text);
+  --line: var(--line-strong);
+}

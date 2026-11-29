@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" data-theme="deep">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#072645" />
+    <meta
+      name="description"
+      content="Numeric, memory, logic and spatial brain battles inspired by Clash of Champions. Play alone, pass one device around, or join from every phone in the room."
+    />
+    <title>Xentinel, brain battles with Pip</title>
+    <script>
+      // Apply saved theme before first paint so the page never flashes the wrong colours
+      try {
+        var s = JSON.parse(localStorage.getItem('xentinel-settings') || '{}').state || {};
+        var t = s.theme || 'deep';
+        if (t === 'system') t = matchMedia('(prefers-color-scheme: light)').matches ? 'ice' : 'deep';
+        document.documentElement.dataset.theme = t;
+        if (s.language) document.documentElement.lang = s.language;
+        if (s.textSize) document.documentElement.dataset.text = s.textSize;
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,98 @@
+.pip {
+  display: inline-block;
+  line-height: 0;
+}
+
+.pip-svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* A thin rim of reflected light keeps Pip's dark body readable on deep water */
+.pip-ink {
+  stroke: var(--pip-rim, transparent);
+  stroke-width: 2.5;
+  paint-order: stroke;
+}
+[data-theme='deep'] {
+  --pip-rim: rgb(186 218 242 / 0.55);
+}
+
+.pip-shadow {
+  fill: rgb(4 22 42 / 0.22);
+}
+
+.pip-flipper {
+  transition: transform 360ms var(--ease);
+}
+.pip-flipper-l {
+  transform-origin: 48px 122px;
+}
+.pip-flipper-r {
+  transform-origin: 152px 122px;
+}
+
+[data-pose='wave'] .pip-flipper-r {
+  transform: rotate(-128deg);
+}
+[data-pose='cheer'] .pip-flipper-l {
+  transform: rotate(124deg);
+}
+[data-pose='cheer'] .pip-flipper-r {
+  transform: rotate(-124deg);
+}
+[data-pose='think'] .pip-flipper-l {
+  transform: rotate(-58deg);
+}
+
+.pip-pupils {
+  transition: transform 120ms linear;
+}
+.pip-eyes {
+  transform-origin: 100px 87px;
+  transition: transform 70ms linear;
+}
+[data-blink] .pip-eyes {
+  transform: scaleY(0.12);
+}
+
+/* Interactive Pip */
+.pip-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 40%;
+  -webkit-tap-highlight-color: transparent;
+}
+.pip-button .pip-svg {
+  transition: transform 160ms var(--ease);
+  transform-origin: 50% 100%;
+}
+.pip-button:hover .pip-svg {
+  transform: translateY(-3px);
+}
+.pip-button:active .pip-svg {
+  transform: scale(0.98, 0.96);
+}
+.pip-button.is-hopping .pip-svg {
+  animation: pip-hop 900ms var(--ease);
+}
+
+@keyframes pip-hop {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  18% {
+    transform: translateY(0) scale(1.04, 0.94);
+  }
+  42% {
+    transform: translateY(-14%) scale(0.98, 1.03);
+  }
+  70% {
+    transform: translateY(0) scale(1.03, 0.97);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}

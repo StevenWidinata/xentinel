@@ -1,0 +1,141 @@
+.ocean {
+  --depth: 0;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+}
+
+.ocean-water {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, var(--water-1) 0%, var(--water-2) 42%, var(--water-3) 100%);
+}
+
+/* Gets darker the deeper you scroll */
+.ocean-abyss {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent, var(--water-4) 70%);
+  opacity: calc(var(--depth) * 0.9);
+}
+
+/* Light falling from the surface, fading with depth */
+.ocean-shafts {
+  position: absolute;
+  inset: -10% 0 auto;
+  height: 90%;
+  opacity: calc(1 - var(--depth) * 1.2);
+}
+.ocean-shafts span {
+  position: absolute;
+  top: 0;
+  width: 14vw;
+  min-width: 90px;
+  height: 100%;
+  background: linear-gradient(180deg, rgb(234 244 250 / 0.1), rgb(234 244 250 / 0) 85%);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 35%, #000 65%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 35%, #000 65%, transparent);
+  transform-origin: 50% 0;
+  transform: skewX(-14deg);
+}
+.ocean-shafts span:nth-child(1) {
+  left: 8%;
+}
+.ocean-shafts span:nth-child(2) {
+  left: 30%;
+  width: 6vw;
+  opacity: 0.7;
+}
+.ocean-shafts span:nth-child(3) {
+  left: 58%;
+  width: 18vw;
+  opacity: 0.6;
+}
+.ocean-shafts span:nth-child(4) {
+  left: 82%;
+  width: 8vw;
+}
+[data-alive] .ocean-shafts span {
+  animation: shaft-sway 16s var(--ease) infinite alternate;
+}
+[data-alive] .ocean-shafts span:nth-child(2n) {
+  animation-duration: 21s;
+  animation-delay: -6s;
+}
+
+@keyframes shaft-sway {
+  from {
+    transform: skewX(-14deg);
+    opacity: 0.45;
+  }
+  to {
+    transform: skewX(-6deg);
+    opacity: 1;
+  }
+}
+
+[data-theme='ice'] .ocean-shafts span {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.35), rgb(255 255 255 / 0) 85%);
+}
+
+.ocean-snow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* A shoal crosses mid-water every 46 seconds */
+.ocean-shoal {
+  position: absolute;
+  top: 58%;
+  left: 0;
+  width: clamp(140px, 16vw, 240px);
+  fill: var(--water-4);
+  opacity: 0;
+}
+[data-theme='ice'] .ocean-shoal {
+  fill: #2a6a9e;
+}
+[data-alive] .ocean-shoal {
+  animation: shoal-cross 46s linear infinite;
+  animation-delay: 4s;
+}
+.ocean-fish {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+[data-alive] .ocean-fish {
+  animation: fish-bob 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes shoal-cross {
+  0% {
+    transform: translate(110vw, 0);
+    opacity: 0;
+  }
+  4% {
+    opacity: 0.55;
+  }
+  40% {
+    transform: translate(-30vw, -40px);
+    opacity: 0.55;
+  }
+  41%,
+  100% {
+    transform: translate(-30vw, -40px);
+    opacity: 0;
+  }
+}
+
+@keyframes fish-bob {
+  from {
+    transform: translateY(-1.5px);
+  }
+  to {
+    transform: translateY(1.5px);
+  }
+}
