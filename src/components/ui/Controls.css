@@ -158,7 +158,7 @@
   border: 0;
   min-width: 0;
 }
-.choice legend {
+.choice legend:not(.visually-hidden) {
   /* Floated so the legend sits inside the fieldset instead of on its top edge */
   float: left;
   width: 100%;
