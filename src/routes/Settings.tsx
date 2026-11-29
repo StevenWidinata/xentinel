@@ -6,6 +6,7 @@ import { countBest, useScores } from '../store/scores'
 import { play } from '../lib/sound'
 import { Choice, Dialog, Keycap, SliderRow, SwitchRow } from '../components/ui/Controls'
 import { LogoMark } from '../components/Logo'
+import { usePageTitle } from '../hooks/usePageTitle'
 import './Settings.css'
 
 const SECTIONS = ['sound', 'display', 'gameplay', 'players', 'language', 'data'] as const
@@ -19,6 +20,7 @@ const SCARF_NAMES = {
 export function Settings() {
   const t = useT()
   const s = useSettings()
+  usePageTitle(t('settings.title'))
   const best = useScores((x) => x.best)
   const clearScores = useScores((x) => x.clear)
   const [active, setActive] = useState<Section>('sound')

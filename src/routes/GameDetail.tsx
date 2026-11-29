@@ -7,6 +7,7 @@ import { GROUP_ICON, MODES, MODE_ICON, playerRange, useGameCopy, usePlayersLabel
 import { Pip } from '../components/Pip'
 import { useT } from '../i18n'
 import { Pending } from './Pending'
+import { usePageTitle } from '../hooks/usePageTitle'
 import './GameDetail.css'
 
 export function GameDetail() {
@@ -21,6 +22,7 @@ function Detail({ slug }: { slug: string }) {
   const game = getGame(slug)!
   const copy = useGameCopy(game)
   const playersLabel = usePlayersLabel()
+  usePageTitle(game.name)
   const index = GAMES.indexOf(game)
   const prev = GAMES[index - 1]
   const next = GAMES[index + 1]

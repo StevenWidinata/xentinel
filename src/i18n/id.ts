@@ -29,7 +29,6 @@ export const id: Dict = {
     zonesTitle: 'Pilih kedalamanmu',
     zonesLead: 'Permainan dikelompokkan menurut jenis berpikir yang dibutuhkan. Makin dalam, makin lama durasinya.',
     zoneCount: '{n} permainan',
-    zoneSeeAll: 'Lihat semua permainan {group}',
   },
   modes: {
     solo: 'Sendiri',

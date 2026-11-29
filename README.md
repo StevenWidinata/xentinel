@@ -18,7 +18,7 @@ npm run dev
 - Vite + React 19 + TypeScript
 - React Router (data mode) for pages
 - Zustand with `persist` for settings, saved to `localStorage` (no database yet)
-- GSAP for the one entrance sequence; everything else is CSS
+- Motion is plain CSS and the View Transitions API (page changes), all off with reduced motion
 - Bricolage Grotesque (display) and Figtree (interface), self-hosted via Fontsource
 - English and Bahasa Indonesia, picked from the browser on first visit and switchable in the top bar
 
@@ -39,3 +39,31 @@ src/
 ```
 
 See [DESIGN.md](DESIGN.md) for the design direction.
+
+## Tests
+
+Browser checks live in `tests/e2e` as Playwright for Python scripts (`pip install playwright && python -m playwright install chromium`). Run them against a dev or preview server:
+
+```sh
+npm run build && npx vite preview --port 4179
+python tests/e2e/flows_shell.py http://localhost:4179
+python tests/e2e/flows_library.py http://localhost:4179
+python tests/e2e/flows_play_settings_rooms.py http://localhost:4179
+python tests/e2e/flows_keyboard.py http://localhost:4179
+python tests/e2e/a11y.py http://localhost:4179 node_modules/axe-core/axe.min.js
+python tests/e2e/vitals.py http://localhost:4179
+```
+
+`a11y.py` runs axe-core (WCAG 2.2 AA) on every page and state in both themes. `vitals.py` records lab LCP, CLS and transfer size on a throttled phone profile; it is a lab sample, not field data.
+
+## Hosting notes
+
+The build is a static single-page app:
+
+- Serve `index.html` for every path that is not a file, so deep links like `/games/spin-floe` work.
+- A Content-Security-Policy is already in `index.html` as a meta tag (only this site's files, plus the inline theme and preload scripts by hash). Add these as HTTP headers on the host, since a meta tag cannot carry them:
+  - `Content-Security-Policy: frame-ancestors 'none'`
+  - `X-Content-Type-Options: nosniff`
+  - `Referrer-Policy: strict-origin-when-cross-origin`
+  - `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+- Cache `assets/*` for a year (file names are hashed) and `index.html` for no time at all.

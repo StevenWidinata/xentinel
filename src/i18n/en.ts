@@ -27,7 +27,6 @@ export const en = {
     zonesTitle: 'Pick your water',
     zonesLead: 'The games are grouped by the kind of thinking they need. The deeper you go, the longer they run.',
     zoneCount: '{n} games',
-    zoneSeeAll: 'See all {group} games',
   },
   modes: {
     solo: 'Solo',

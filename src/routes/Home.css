@@ -252,7 +252,7 @@
   align-items: center;
   gap: 2px var(--s-8);
   padding: var(--s-6) var(--s-8);
-  background: color-mix(in oklab, var(--panel), var(--water-4) calc(var(--layer) * 14%));
+  background: color-mix(in oklab, var(--panel), var(--water-4) calc(var(--layer) * var(--strata-step, 14%)));
   color: var(--text);
   text-decoration: none;
   transition: background-color var(--t-fast) var(--ease);
@@ -285,7 +285,7 @@
 .stratum-count {
   grid-area: count;
   padding-left: 32px;
-  color: var(--text-3);
+  color: var(--text-2);
   font-size: var(--step--1);
 }
 .stratum-blurb {
@@ -329,4 +329,56 @@
   .home-ways {
     padding-bottom: var(--s-16);
   }
+}
+
+/* ---------- First-load entrance ---------- */
+.hero-berg {
+  animation: berg-rise 900ms var(--ease) both;
+}
+.hero-pip {
+  animation: pip-land 760ms 350ms both;
+  transform-origin: 50% 100%;
+}
+.hero-copy > * {
+  animation: copy-rise 500ms var(--ease) both;
+}
+.hero-copy > :nth-child(1) {
+  animation-delay: 200ms;
+}
+.hero-copy > :nth-child(2) {
+  animation-delay: 260ms;
+}
+.hero-copy > :nth-child(3) {
+  animation-delay: 320ms;
+}
+@keyframes berg-rise {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+@keyframes pip-land {
+  0% {
+    opacity: 0;
+    transform: translateY(-60px);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(0) scale(1.05, 0.92);
+    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+@keyframes copy-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+[data-theme='ice'] .strata {
+  --strata-step: 7%;
 }

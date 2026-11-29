@@ -1,0 +1,72 @@
+import sys
+from playwright.sync_api import sync_playwright
+
+base = sys.argv[1]
+errors, results = [], []
+
+def check(name, cond):
+    results.append(('PASS' if cond else 'FAIL') + '  ' + name)
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    ctx = b.new_context(viewport={'width': 1280, 'height': 800}, locale='en-US')
+    pg = ctx.new_page()
+    pg.on('console', lambda m: m.type == 'error' and errors.append(m.text))
+    pg.on('pageerror', lambda e: errors.append(str(e)))
+
+    pg.goto(base + '/'); pg.wait_for_timeout(1500)
+    check('home h1 present', pg.locator('h1').inner_text().startswith('Brain battles'))
+    check('bar transparent over sky', pg.locator('.topbar[data-over-sky]').count() == 1)
+    pg.click('text=Pick a game'); pg.wait_for_url('**/games')
+    check('Pick a game goes to /games', pg.url.endswith('/games'))
+    check('Games link marked current', pg.locator('.topnav-link[aria-current=page]').inner_text() == 'Games')
+    check('bar solid on inner page', pg.locator('.topbar[data-over-sky]').count() == 0)
+
+    pg.click('.lang-option[lang=id]'); pg.wait_for_timeout(200)
+    check('switches to Indonesian', 'Permainan' in pg.locator('.topnav').inner_text())
+    check('html lang=id', pg.evaluate('document.documentElement.lang') == 'id')
+    pg.reload(); pg.wait_for_timeout(600)
+    check('language persists after reload', 'Permainan' in pg.locator('.topnav').inner_text())
+    pg.click('.lang-option[lang=en]')
+
+    pg.goto(base + '/nowhere'); pg.wait_for_timeout(500)
+    check('404 page', 'krill' in pg.locator('h1').inner_text())
+
+    # Keyboard: skip link is first tab stop
+    pg.goto(base + '/'); pg.wait_for_timeout(800)
+    pg.keyboard.press('Tab')
+    check('skip link first in tab order', pg.evaluate('document.activeElement.className') == 'skip-link')
+
+    # Pip click
+    pg.click('.hero-pip button')
+    pg.wait_for_timeout(100)
+    check('Pip waves on click', pg.locator('.hero-pip svg[data-pose=wave]').count() == 1)
+
+    # Mobile menu
+    m = b.new_context(viewport={'width': 390, 'height': 844}).new_page()
+    m.on('pageerror', lambda e: errors.append(str(e)))
+    m.goto(base + '/games'); m.wait_for_timeout(600)
+    m.click('.menu-toggle'); m.wait_for_timeout(300)
+    check('menu opens', m.get_attribute('.menu-toggle', 'aria-expanded') == 'true')
+    m.keyboard.press('Escape'); m.wait_for_timeout(300)
+    check('Escape closes menu', m.get_attribute('.menu-toggle', 'aria-expanded') == 'false')
+    m.click('.menu-toggle'); m.wait_for_timeout(300)
+    m.click('.topnav-link >> text=Rooms'); m.wait_for_timeout(400)
+    check('navigating closes menu', m.get_attribute('.menu-toggle', 'aria-expanded') == 'false' and m.url.endswith('/rooms'))
+    ow = m.evaluate('document.documentElement.scrollWidth > document.documentElement.clientWidth')
+    check('no horizontal overflow on mobile', not ow)
+
+    # Reduced motion from the OS
+    r = b.new_context(viewport={'width': 1280, 'height': 800}, reduced_motion='reduce').new_page()
+    r.goto(base + '/'); r.wait_for_timeout(600)
+    check('reduced motion applied', r.evaluate('document.documentElement.dataset.motion') == 'reduced')
+    check('ocean still when reduced', r.locator('.ocean[data-alive]').count() == 0)
+
+    # Indonesian browser defaults to Bahasa Indonesia
+    i = b.new_context(locale='id-ID').new_page()
+    i.goto(base + '/'); i.wait_for_timeout(600)
+    check('id-ID browser starts in Indonesian', i.evaluate('document.documentElement.lang') == 'id')
+    b.close()
+
+print('\n'.join(results))
+print('console errors:', errors or 'none')

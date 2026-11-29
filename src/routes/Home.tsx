@@ -1,17 +1,12 @@
-import { useRef } from 'react'
 import { Link } from 'react-router'
 import { ArrowRight } from 'lucide-react'
-import gsap from 'gsap'
-import { useGSAP } from '@gsap/react'
 import { Pip } from '../components/Pip'
 import { Iceberg } from '../components/Iceberg'
 import { useT } from '../i18n'
-import { useReducedMotion } from '../hooks/usePreferences'
 import { GAMES, GROUP_ORDER } from '../data/games'
 import { GROUP_ICON, MODES, MODE_ICON } from '../lib/gameMeta'
+import { usePageTitle } from '../hooks/usePageTitle'
 import './Home.css'
-
-gsap.registerPlugin(useGSAP)
 
 /** A sine-like swell across 2880 units; the period divides 1440 so a -50% slide loops seamlessly */
 function wave(length: number, amp: number, base: number, filled: boolean) {
@@ -23,26 +18,12 @@ function wave(length: number, amp: number, base: number, filled: boolean) {
 
 export function Home() {
   const t = useT()
-  const scope = useRef<HTMLElement>(null)
-  const reduced = useReducedMotion()
-
-  // One entrance: the berg surfaces, Pip lands on it, the words settle on the sky
-  useGSAP(
-    () => {
-      if (reduced) return
-      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } })
-      tl.from('.hero-berg', { y: 40, opacity: 0, duration: 0.9 })
-        .from('.hero-pip', { y: -60, opacity: 0, duration: 0.5, ease: 'power2.in' }, 0.35)
-        .to('.hero-pip', { scaleY: 0.92, scaleX: 1.05, duration: 0.09, transformOrigin: '50% 100%' })
-        .to('.hero-pip', { scaleY: 1, scaleX: 1, duration: 0.35, ease: 'back.out(3)' })
-        .from('.hero-copy > *', { y: 12, opacity: 0, duration: 0.5, stagger: 0.06 }, 0.2)
-    },
-    { scope, dependencies: [reduced] },
-  )
+  usePageTitle(undefined)
 
   return (
     <>
-    <section ref={scope} className="hero" aria-labelledby="hero-title">
+    {/* One entrance, in CSS: the berg surfaces, Pip lands on it, the words settle on the sky */}
+    <section className="hero" aria-labelledby="hero-title">
       <div className="hero-sky" aria-hidden="true">
         <svg className="hero-far" viewBox="0 0 1440 120" preserveAspectRatio="none">
           <path d="M0 120V92l60-6 40-22h120l30 26 90 4 30-14h70l40 18v22Z" />
@@ -111,7 +92,7 @@ export function Home() {
           const games = GAMES.filter((x) => x.group === g)
           return (
             <li key={g} style={{ '--layer': i } as React.CSSProperties}>
-              <Link to={`/games?group=${g}`} className="stratum" aria-label={t('home.zoneSeeAll', { group: t(`groups.${g}`) })}>
+              <Link to={`/games?group=${g}`} className="stratum">
                 <span className="stratum-name">
                   <Icon aria-hidden="true" />
                   {t(`groups.${g}`)}

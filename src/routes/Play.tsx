@@ -13,6 +13,7 @@ import { useScores } from '../store/scores'
 import { useReducedMotion } from '../hooks/usePreferences'
 import { buzzDevice, play } from '../lib/sound'
 import { Pending } from './Pending'
+import { usePageTitle } from '../hooks/usePageTitle'
 import './Play.css'
 
 const ROUNDS = 5
@@ -134,6 +135,7 @@ function PlayGame({ game }: { game: Game }) {
   }, [mode, game.players.device, settings.localPlayers, settings.playerName, settings.playerScarf, t])
 
   const [phase, setPhase] = useState<Phase>('setup')
+  usePageTitle(phase === 'results' ? `${t('play.resultsTitle')}, ${game.name}` : phase === 'setup' ? t('play.setupTitle', { game: game.name }) : game.name)
   const [paused, setPaused] = useState(false)
   const [howTo, setHowTo] = useState<null | 'setup' | 'start' | 'pause'>(null)
   const [confirmQuit, setConfirmQuit] = useState(false)
@@ -423,6 +425,11 @@ interface SetupProps {
 function Setup({ game, mode, depth, players, onMode, onDepth, onStart, onHowTo }: SetupProps) {
   const t = useT()
   const copy = useGameCopy(game)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  // Coming back from a game (quit or change setup) puts focus at the top of the form
+  useEffect(() => {
+    if (document.activeElement === document.body) headingRef.current?.focus({ preventScroll: true })
+  }, [])
   return (
     <section className="setup container" aria-labelledby="setup-title">
       <Link to={`/games/${game.slug}`} className="detail-back">
@@ -432,7 +439,9 @@ function Setup({ game, mode, depth, players, onMode, onDepth, onStart, onHowTo }
 
       <div className="setup-grid">
         <div className="setup-card">
-          <h1 id="setup-title">{t('play.setupTitle', { game: game.name })}</h1>
+          <h1 id="setup-title" ref={headingRef} tabIndex={-1}>
+            {t('play.setupTitle', { game: game.name })}
+          </h1>
           <p className="setup-lead">{copy.tagline}</p>
 
           <Choice
@@ -527,6 +536,11 @@ function Arena({ game, mode, players, match, seconds, inert, onPause, onHowTo, o
   const showTimer = useSettings((s) => s.showTimer)
   const colorAssist = useSettings((s) => s.colorAssist)
   const low = match.timeLeft <= 10
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  // When play starts, focus lands on the game so the next Tab reaches its controls
+  useEffect(() => {
+    if (!inert) headingRef.current?.focus({ preventScroll: true })
+  }, [inert])
   const target = match.buzzed ?? players[0].id
   const targetName = players.find((p) => p.id === target)?.name ?? ''
 
@@ -535,7 +549,9 @@ function Arena({ game, mode, players, match, seconds, inert, onPause, onHowTo, o
       <header className="hud">
         <div className="hud-inner container">
           <div className="hud-title">
-            <span className="hud-game">{game.name}</span>
+            <h1 ref={headingRef} className="hud-game" tabIndex={-1}>
+              {game.name}
+            </h1>
             <span className="hud-round">{t('play.round', { n: match.round, total: ROUNDS })}</span>
           </div>
 

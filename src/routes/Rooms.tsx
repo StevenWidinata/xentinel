@@ -7,6 +7,7 @@ import { LogoMark } from '../components/Logo'
 import { Choice } from '../components/ui/Controls'
 import { useT } from '../i18n'
 import { useSettings, type Depth } from '../store/settings'
+import { usePageTitle } from '../hooks/usePageTitle'
 import './Rooms.css'
 
 // No 0/O or 1/I, so a code read aloud across a room is never ambiguous
@@ -25,6 +26,7 @@ export function Rooms() {
   const [params, setParams] = useSearchParams()
   const room = params.get('room')
   const lobby = room && CODE_RE.test(room) ? room : null
+  usePageTitle(lobby ? t('rooms.lobbyTitle', { code: lobby }) : t('rooms.title'))
 
   return (
     <div className="rooms container">

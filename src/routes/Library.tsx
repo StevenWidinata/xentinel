@@ -9,6 +9,7 @@ import { Pip } from '../components/Pip'
 import { LogoMark } from '../components/Logo'
 import { useT } from '../i18n'
 import { useSettings } from '../store/settings'
+import { usePageTitle } from '../hooks/usePageTitle'
 import './Library.css'
 
 const isGroup = (v: string | null): v is Group => !!v && (GROUP_ORDER as string[]).includes(v)
@@ -18,6 +19,7 @@ export function Library() {
   const t = useT()
   const language = useSettings((s) => s.language)
   const [params, setParams] = useSearchParams()
+  usePageTitle(t('library.title'))
 
   // Filters live in the URL so a filtered list can be shared and survives a reload
   const group = isGroup(params.get('group')) ? (params.get('group') as Group) : null

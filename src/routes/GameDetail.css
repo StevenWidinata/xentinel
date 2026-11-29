@@ -3,30 +3,6 @@
   padding-bottom: var(--s-16);
 }
 
-.detail-back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-2);
-  height: 36px;
-  padding: 0 var(--s-3) 0 var(--s-2);
-  margin-left: calc(var(--s-2) * -1);
-  border-radius: var(--r-control);
-  color: var(--on-water-2);
-  text-decoration: none;
-  font-weight: 500;
-  transition:
-    color var(--t-fast) var(--ease),
-    background-color var(--t-fast) var(--ease);
-}
-.detail-back:hover {
-  color: var(--on-water);
-  background: var(--line);
-}
-.detail-back svg {
-  width: 18px;
-  height: 18px;
-  stroke-width: 1.75;
-}
 
 /* Head: words on the left, the game frozen in ice on the right */
 .detail-head {
@@ -94,16 +70,6 @@
   justify-self: center;
   width: min(100%, 460px);
   padding-bottom: var(--s-6);
-}
-.detail-slab {
-  padding: var(--s-6);
-  border-radius: var(--r-panel);
-  background: linear-gradient(170deg, #f6fbfe, #d4e6f2 85%);
-  box-shadow:
-    inset 0 2px 0 rgb(255 255 255 / 0.9),
-    inset 0 -6px 0 rgb(11 32 52 / 0.08),
-    var(--shadow-float);
-  transform: rotate(-2deg);
 }
 .detail-pip {
   position: absolute;

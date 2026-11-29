@@ -6,8 +6,12 @@
   min-height: 56px;
   padding: var(--s-3) 0;
 }
-.ctl-row[data-disabled] {
-  opacity: 0.5;
+.ctl-row[data-disabled] .ctl-label,
+.ctl-row[data-disabled] .slider-value {
+  color: var(--text-3);
+}
+.ctl-row[data-disabled] .slider input {
+  opacity: 0.4;
 }
 .ctl-text {
   display: grid;

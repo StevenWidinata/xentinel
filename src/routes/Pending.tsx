@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { Pip, type PipPose } from '../components/Pip'
 import { useT, type TKey } from '../i18n'
+import { usePageTitle } from '../hooks/usePageTitle'
 import './Pending.css'
 
 interface PendingProps {
@@ -12,6 +13,7 @@ interface PendingProps {
 /** A calm placeholder for pages that arrive in later phases, and for 404 */
 export function Pending({ title, body, pose = 'think' }: PendingProps) {
   const t = useT()
+  usePageTitle(t(title))
   return (
     <section className="pending container" aria-labelledby="pending-title">
       <div className="pending-card">

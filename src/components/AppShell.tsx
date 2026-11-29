@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { ViewTransition, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { Menu, X } from 'lucide-react'
 import { useT } from '../i18n'
@@ -30,10 +30,14 @@ export function AppShell() {
   }, [])
 
   // New page starts at the surface, unless the link points at a section
+  const firstPath = useRef(true)
   useEffect(() => {
     const target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null
     if (target) target.scrollIntoView()
     else window.scrollTo({ top: 0 })
+    // After an in-app navigation, keyboard and screen reader focus moves to the new page
+    if (firstPath.current) firstPath.current = false
+    else document.getElementById('main')?.focus({ preventScroll: true })
   }, [pathname, hash])
 
   useEffect(() => {
@@ -109,9 +113,12 @@ export function AppShell() {
         </div>
       </header>
 
-      <main id="main" className="main" tabIndex={-1}>
-        <Outlet />
-      </main>
+      {/* Keyed by path: moving between pages fades, while filter and setup changes on one page stay still */}
+      <ViewTransition key={pathname} default="none" enter="page-enter" exit="page-exit">
+        <main id="main" className="main" tabIndex={-1}>
+          <Outlet />
+        </main>
+      </ViewTransition>
 
       <footer className="footer">
         <div className="container footer-inner">

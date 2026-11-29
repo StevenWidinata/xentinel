@@ -69,6 +69,12 @@ a {
   color: inherit;
 }
 
+/* Headings and main that receive focus programmatically show no ring */
+h1[tabindex='-1']:focus,
+main[tabindex='-1']:focus {
+  outline: none;
+}
+
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
@@ -192,7 +198,119 @@ a {
 [data-motion='reduced'] *::before,
 [data-motion='reduced'] *::after {
   animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
+}
+
+/* Shared by several lazily loaded pages */
+.detail-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: 36px;
+  padding: 0 var(--s-3) 0 var(--s-2);
+  margin-left: calc(var(--s-2) * -1);
+  border-radius: var(--r-control);
+  color: var(--on-water-2);
+  text-decoration: none;
+  font-weight: 500;
+  transition:
+    color var(--t-fast) var(--ease),
+    background-color var(--t-fast) var(--ease);
+}
+.detail-back:hover {
+  color: var(--on-water);
+  background: var(--line);
+}
+.detail-back svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.75;
+}
+
+.detail-slab {
+  padding: var(--s-6);
+  border-radius: var(--r-panel);
+  background: linear-gradient(170deg, #f6fbfe, #d4e6f2 85%);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.9),
+    inset 0 -6px 0 rgb(11 32 52 / 0.08),
+    var(--shadow-float);
+  transform: rotate(-2deg);
+}
+
+.input {
+  width: 100%;
+  height: 40px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-control);
+  background: var(--panel-sunk);
+  color: var(--text);
+  transition: border-color var(--t-fast) var(--ease);
+}
+.input::placeholder {
+  color: var(--text-3);
+}
+.input:hover {
+  border-color: var(--text-3);
+}
+.input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.text-link {
+  color: var(--text-2);
+  font-weight: 500;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--line-strong);
+  transition: color var(--t-fast) var(--ease);
+}
+.text-link:hover {
+  color: var(--text);
+  text-decoration-color: currentColor;
+}
+
+/* Page changes: the old page fades, the new one rises a few pixels. The bar and the sea stay put */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-old(.page-exit) {
+  animation: page-out 140ms var(--ease) both;
+}
+::view-transition-new(.page-enter) {
+  animation: page-in 320ms var(--ease) both;
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+html[data-motion='reduced']::view-transition-group(*),
+html[data-motion='reduced']::view-transition-old(*),
+html[data-motion='reduced']::view-transition-new(*) {
+  animation: none !important;
 }

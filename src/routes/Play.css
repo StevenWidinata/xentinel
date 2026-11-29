@@ -2,17 +2,6 @@
   min-height: 100dvh;
 }
 
-.text-link {
-  color: var(--text-2);
-  font-weight: 500;
-  text-underline-offset: 3px;
-  text-decoration-color: var(--line-strong);
-  transition: color var(--t-fast) var(--ease);
-}
-.text-link:hover {
-  color: var(--text);
-  text-decoration-color: currentColor;
-}
 
 /* ---------- Setup ---------- */
 
@@ -137,6 +126,7 @@
   min-width: 0;
 }
 .hud-game {
+  margin: 0;
   font-family: var(--font-display);
   font-weight: 600;
   font-size: var(--step-1);

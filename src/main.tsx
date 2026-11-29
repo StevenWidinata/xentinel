@@ -7,22 +7,18 @@ import './index.css'
 import { AppShell } from './components/AppShell'
 import { Home } from './routes/Home'
 import { Pending } from './routes/Pending'
-import { Library } from './routes/Library'
-import { GameDetail } from './routes/GameDetail'
-import { Settings } from './routes/Settings'
-import { Rooms } from './routes/Rooms'
-import { Play } from './routes/Play'
 
+// Home loads with the app because it is the usual first screen; every other page loads on its own
 const router = createBrowserRouter([
   {
     element: <AppShell />,
     children: [
       { path: '/', element: <Home /> },
-      { path: '/games', element: <Library /> },
-      { path: '/games/:slug', element: <GameDetail /> },
-      { path: '/play/:slug', element: <Play /> },
-      { path: '/rooms', element: <Rooms /> },
-      { path: '/settings', element: <Settings /> },
+      { path: '/games', lazy: () => import('./routes/Library').then((m) => ({ Component: m.Library })) },
+      { path: '/games/:slug', lazy: () => import('./routes/GameDetail').then((m) => ({ Component: m.GameDetail })) },
+      { path: '/play/:slug', lazy: () => import('./routes/Play').then((m) => ({ Component: m.Play })) },
+      { path: '/rooms', lazy: () => import('./routes/Rooms').then((m) => ({ Component: m.Rooms })) },
+      { path: '/settings', lazy: () => import('./routes/Settings').then((m) => ({ Component: m.Settings })) },
       { path: '*', element: <Pending title="notFound.title" body="notFound.body" pose="stand" /> },
     ],
   },
