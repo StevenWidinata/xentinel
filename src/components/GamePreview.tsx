@@ -14,9 +14,9 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i)
 const PREVIEWS: Record<PreviewKind, ReactNode> = {
   flash: (
     <>
-      <text x="22" y="66" className="gp-t" fontSize="14" fill={SOFT}>8</text>
-      <text x="42" y="66" className="gp-t" fontSize="18" fill={MID}>12</text>
-      <text x="80" y="72" className="gp-t gp-b" fontSize="40" fill={INK} textAnchor="middle">+17</text>
+      <text x="16" y="66" className="gp-t" fontSize="14" fill={SOFT}>8</text>
+      <text x="32" y="66" className="gp-t" fontSize="18" fill={MID}>12</text>
+      <text x="100" y="72" className="gp-t gp-b" fontSize="40" fill={INK} textAnchor="middle">+17</text>
       {range(6).map((i) => (
         <circle key={i} cx={58 + i * 9} cy={94} r="2.5" fill={i < 3 ? INK : SOFT} />
       ))}

@@ -11,7 +11,7 @@ import './AppShell.css'
 export function AppShell() {
   useApplyPreferences()
   const t = useT()
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
   const language = useSettings((s) => s.language)
   const setSetting = useSettings((s) => s.set)
   // The menu belongs to the page it was opened on, so navigating closes it
@@ -29,10 +29,12 @@ export function AppShell() {
     return () => window.removeEventListener('scroll', check)
   }, [])
 
-  // New page starts at the surface
+  // New page starts at the surface, unless the link points at a section
   useEffect(() => {
-    window.scrollTo({ top: 0 })
-  }, [pathname])
+    const target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null
+    if (target) target.scrollIntoView()
+    else window.scrollTo({ top: 0 })
+  }, [pathname, hash])
 
   useEffect(() => {
     if (!menuOpen) return

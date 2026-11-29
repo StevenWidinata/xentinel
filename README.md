@@ -27,10 +27,12 @@ npm run dev
 ```
 src/
   components/   AppShell, OceanBackground, Pip, Iceberg, Logo, GamePreview, GameMeta
+  components/ui Switch, slider, choice and dialog controls shared by every page
   data/         games.ts, all 22 games with rules in English and Indonesian
-  lib/          gameMeta.ts, icons, player ranges and copy helpers
-  routes/       Home, Library (dive and list views), GameDetail, Pending (placeholders and 404)
-  store/        settings.ts, every user preference with defaults
+  lib/          gameMeta.ts (icons, player ranges, copy), sound.ts (synthesised cues, vibration)
+  routes/       Home, Library (dive and list views), GameDetail, Play (setup, countdown, HUD,
+                pause, results, how to play), Rooms (open, join, lobby), Settings, Pending (404)
+  store/        settings.ts (every preference), scores.ts (best score per game and depth)
   hooks/        usePreferences: theme, language, text size, motion onto <html>
   i18n/         en.ts, id.ts and useT()
   styles/       tokens.css, the design tokens
