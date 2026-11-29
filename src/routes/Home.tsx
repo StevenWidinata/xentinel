@@ -1,11 +1,14 @@
 import { useRef } from 'react'
 import { Link } from 'react-router'
+import { ArrowRight } from 'lucide-react'
 import gsap from 'gsap'
 import { useGSAP } from '@gsap/react'
 import { Pip } from '../components/Pip'
 import { Iceberg } from '../components/Iceberg'
 import { useT } from '../i18n'
 import { useReducedMotion } from '../hooks/usePreferences'
+import { GAMES, GROUP_ORDER } from '../data/games'
+import { GROUP_ICON, MODES, MODE_ICON } from '../lib/gameMeta'
 import './Home.css'
 
 gsap.registerPlugin(useGSAP)
@@ -38,6 +41,7 @@ export function Home() {
   )
 
   return (
+    <>
     <section ref={scope} className="hero" aria-labelledby="hero-title">
       <div className="hero-sky" aria-hidden="true">
         <svg className="hero-far" viewBox="0 0 1440 120" preserveAspectRatio="none">
@@ -76,5 +80,54 @@ export function Home() {
         </div>
       </div>
     </section>
+
+    <section className="home-ways container" aria-labelledby="ways-title">
+      <h2 id="ways-title">{t('home.waysTitle')}</h2>
+      <p className="home-ways-lead">{t('home.waysLead')}</p>
+      <ul className="home-ways-list">
+        {MODES.map((m) => {
+          const Icon = MODE_ICON[m]
+          return (
+            <li key={m}>
+              <span className="home-ways-icon">
+                <Icon aria-hidden="true" />
+              </span>
+              <div>
+                <h3>{t(`modes.${m}`)}</h3>
+                <p>{t(m === 'solo' ? 'home.soloBody' : m === 'device' ? 'home.deviceBody' : 'home.roomBody')}</p>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+
+    <section className="zones container" aria-labelledby="zones-title">
+      <h2 id="zones-title">{t('home.zonesTitle')}</h2>
+      <p className="zones-lead">{t('home.zonesLead')}</p>
+      <ol className="strata">
+        {GROUP_ORDER.map((g, i) => {
+          const Icon = GROUP_ICON[g]
+          const games = GAMES.filter((x) => x.group === g)
+          return (
+            <li key={g} style={{ '--layer': i } as React.CSSProperties}>
+              <Link to={`/games?group=${g}`} className="stratum" aria-label={t('home.zoneSeeAll', { group: t(`groups.${g}`) })}>
+                <span className="stratum-name">
+                  <Icon aria-hidden="true" />
+                  {t(`groups.${g}`)}
+                </span>
+                <span className="stratum-count">{t('home.zoneCount', { n: games.length })}</span>
+                <span className="stratum-blurb">{t(`groupBlurb.${g}`)}</span>
+                <span className="stratum-games" translate="no">
+                  {games.slice(0, 3).map((x) => x.name).join(', ')}
+                </span>
+                <ArrowRight className="stratum-arrow" aria-hidden="true" />
+              </Link>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+    </>
   )
 }

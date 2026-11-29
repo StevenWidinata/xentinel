@@ -66,7 +66,7 @@ export function AppShell() {
             <span className="brand-name" translate="no">Xentinel</span>
           </Link>
 
-          <nav className="topnav" id="site-nav" aria-label="Main">
+          <nav className="topnav" id="site-nav" aria-label={t('nav.main')}>
             <ul>
               {links.map((l) => (
                 <li key={l.to}>

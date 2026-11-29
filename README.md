@@ -26,8 +26,10 @@ npm run dev
 
 ```
 src/
-  components/   AppShell, OceanBackground, Pip, Iceberg, Logo
-  routes/       Home, Pending (placeholders and 404)
+  components/   AppShell, OceanBackground, Pip, Iceberg, Logo, GamePreview, GameMeta
+  data/         games.ts, all 22 games with rules in English and Indonesian
+  lib/          gameMeta.ts, icons, player ranges and copy helpers
+  routes/       Home, Library (dive and list views), GameDetail, Pending (placeholders and 404)
   store/        settings.ts, every user preference with defaults
   hooks/        usePreferences: theme, language, text size, motion onto <html>
   i18n/         en.ts, id.ts and useT()

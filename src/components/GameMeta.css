@@ -1,0 +1,41 @@
+.mode-icons {
+  display: inline-flex;
+  gap: var(--s-1);
+}
+.mode-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: var(--text-3);
+  opacity: 0.35;
+}
+.mode-icon[data-on] {
+  color: var(--text-2);
+  opacity: 1;
+}
+.mode-icon svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.75;
+}
+
+.depth-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.depth-mark svg {
+  width: 12px;
+  height: 14px;
+  flex: none;
+}
+.depth-mark rect {
+  fill: var(--line-strong);
+}
+.depth-mark rect[data-on] {
+  fill: currentColor;
+}
+.depth-mark[data-depth='deep'] rect[data-on] {
+  fill: var(--accent-text);
+}

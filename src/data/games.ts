@@ -1,0 +1,686 @@
+import type { Depth, Language } from '../store/settings'
+
+export type Group = 'numeric' | 'memory' | 'logic' | 'spatial' | 'mixed'
+/** solo: one player. device: several people share one screen. room: everyone joins from their own device */
+export type Mode = 'solo' | 'device' | 'room'
+
+export type PreviewKind =
+  | 'flash'
+  | 'echo'
+  | 'cube'
+  | 'cipher'
+  | 'target'
+  | 'flicker'
+  | 'lattice'
+  | 'cards'
+  | 'net'
+  | 'stars'
+  | 'scene'
+  | 'blocks'
+  | 'gems'
+  | 'dossier'
+  | 'siege'
+  | 'vault'
+  | 'board'
+  | 'views'
+  | 'shards'
+  | 'maze'
+  | 'quiz'
+  | 'swim'
+
+interface GameCopy {
+  tagline: string
+  steps: [string, string, string]
+}
+
+export interface Game {
+  slug: string
+  name: string
+  group: Group
+  /** How hard it plays at its default setting */
+  difficulty: Depth
+  modes: Mode[]
+  players: { device?: [number, number]; room?: [number, number] }
+  minutes: number
+  preview: PreviewKind
+  copy: Record<Language, GameCopy>
+}
+
+export const GROUP_ORDER: Group[] = ['numeric', 'memory', 'logic', 'spatial', 'mixed']
+
+const ALL: Mode[] = ['solo', 'device', 'room']
+
+export const GAMES: Game[] = [
+  // Numeric
+  {
+    slug: 'iceberg-sum',
+    name: 'Iceberg Sum',
+    group: 'numeric',
+    difficulty: 'shallow',
+    modes: ALL,
+    players: { device: [2, 4], room: [2, 12] },
+    minutes: 5,
+    preview: 'flash',
+    copy: {
+      en: {
+        tagline: 'Numbers surface one at a time. Keep the running total in your head.',
+        steps: [
+          'Numbers flash one by one, a little faster every round.',
+          'Keep a running total in your head, no paper.',
+          'Type the sum when the last number sinks.',
+        ],
+      },
+      id: {
+        tagline: 'Angka muncul satu per satu. Simpan totalnya di kepala.',
+        steps: [
+          'Angka muncul bergantian, makin cepat tiap ronde.',
+          'Jumlahkan di kepala, tanpa kertas.',
+          'Ketik hasilnya begitu angka terakhir tenggelam.',
+        ],
+      },
+    },
+  },
+  {
+    slug: 'echo-count',
+    name: 'Echo Count',
+    group: 'numeric',
+    difficulty: 'mid',
+    modes: ALL,
+    players: { device: [2, 4], room: [2, 12] },
+    minutes: 6,
+    preview: 'echo',
+    copy: {
+      en: {
+        tagline: 'Pip reads a calculation out loud. The first right answer takes the point.',
+        steps: [
+          'Listen to a calculation: whole numbers, fractions, powers and roots.',
+          'Buzz in as soon as you know the answer.',
+          'A wrong answer locks you out until the next question.',
+        ],
+      },
+      id: {
+        tagline: 'Pip membacakan soal hitungan. Jawaban benar pertama dapat poin.',
+        steps: [
+          'Dengarkan soalnya: bilangan bulat, pecahan, pangkat, dan akar.',
+          'Tekan buzzer begitu tahu jawabannya.',
+          'Salah jawab berarti terkunci sampai soal berikutnya.',
+        ],
+      },
+    },
+  },
+  {
+    slug: 'spin-floe',
+    name: 'Spin Floe',
+    group: 'numeric',
+    difficulty: 'mid',
+    modes: ALL,
+    players: { device: [2, 4], room: [2, 12] },
+    minutes: 5,
+    preview: 'cube',
+    copy: {
+      en: {
+        tagline: 'A cube of numbers never stops turning. Find its heaviest face.',
+        steps: [
+          'A cube spins slowly with four numbers on every face.',
+          'Work out which face adds up highest.',
+          'Lock in the face and its total before the others.',
+        ],
+      },
+      id: {
+        tagline: 'Kubus angka terus berputar. Temukan sisi yang paling berat.',
+        steps: [
+          'Kubus berputar pelan, tiap sisinya berisi empat angka.',
+          'Cari sisi dengan jumlah terbesar.',
+          'Kunci sisi dan totalnya sebelum yang lain.',
+        ],
+      },
+    },
+  },
+  {
+    slug: 'cipher-sums',
+    name: 'Cipher Sums',
+    group: 'numeric',
+    difficulty: 'deep',
+    modes: ALL,
+    players: { device: [2, 4], room: [2, 12] },
+    minutes: 10,
+    preview: 'cipher',
+    copy: {
+      en: {
+        tagline: 'Every letter hides a digit. Crack the sum.',
+        steps: [
+          'Each letter stands for one digit. Same letter, same digit.',
+          'Find the digits that make the sum true.',
+          'Solve a chain of three before anyone else.',
+        ],
+      },
+      id: {
+        tagline: 'Setiap huruf menyembunyikan angka. Pecahkan penjumlahannya.',
+        steps: [
+          'Satu huruf mewakili satu angka. Huruf sama, angka sama.',
+          'Temukan angka yang membuat penjumlahannya benar.',
+          'Selesaikan tiga soal berantai lebih dulu.',
+        ],
+      },
+    },
+  },
+  {
+    slug: 'target-tide',
+    name: 'Target Tide',
+    group: 'numeric',
+    difficulty: 'mid',
+    modes: ALL,
+    players: { device: [2, 4], room: [2, 16] },
+    minutes: 8,
+    preview: 'target',
+    copy: {
+      en: {
+        tagline: 'Six numbers, one target. Build a calculation that lands on it.',
+        steps: [
+          'You get six numbers and a target.',
+          'Combine them with + − × ÷, each number once.',
+          'Exact hits score most, the closest miss still scores.',
+        ],
+      },
+      id: {
+        tagline: 'Enam angka, satu target. Susun hitungan yang tepat sasaran.',
+        steps: [
+          'Kamu dapat enam angka dan satu target.',
+          'Gabungkan dengan + − × ÷, tiap angka sekali.',
+          'Tepat sasaran dapat poin terbanyak, yang paling dekat tetap dapat poin.',
+        ],
+      },
+    },
+  },
+  {
+    slug: 'flicker-field',
+    name: 'Flicker Field',
+    group: 'numeric',
+    difficulty: 'deep',
+    modes: ALL,
+    players: { device: [2, 4], room: [2, 16] },
+    minutes: 15,
+    preview: 'flicker',
+    copy: {
+      en: {
+        tagline: 'Add up the whole grid while half of it keeps flickering.',
+        steps: [
+          'A grid of two-digit numbers appears. Half of them flicker.',
+          'Add every number, flickering ones included.',
+          'The exact or closest total wins.',
+        ],
+      },
+      id: {
+        tagline: 'Jumlahkan seluruh grid sementara separuhnya terus berkedip.',
+        steps: [
+          'Muncul grid berisi angka dua digit. Separuhnya berkedip.',
+          'Jumlahkan semuanya, termasuk yang berkedip.',
+          'Total yang tepat atau paling dekat menang.',
+        ],
+      },
+    },
+  },
+  {
+    slug: 'sum-lattice',
+    name: 'Sum Lattice',
+    group: 'numeric',
+    difficulty: 'shallow',
+    modes: ALL,
+    players: { device: [2, 4], room: [2, 12] },
+    minutes: 4,
+    preview: 'lattice',
+    copy: {
+      en: {
+        tagline: 'Place 1 to 9 so every row and column hits its total.',
+        steps: [
+          'Fill a 3 × 3 grid with the digits 1 to 9, each once.',
+          'Every row and column must match the total on its edge.',
+          'The first valid grid wins the round.',
+        ],
+      },
+      id: {
+        tagline: 'Susun 1 sampai 9 agar setiap baris dan kolom pas dengan totalnya.',
+        steps: [
+          'Isi grid 3 × 3 dengan angka 1 sampai 9, masing-masing sekali.',
+          'Setiap baris dan kolom harus sama dengan total di tepinya.',
+          'Grid benar pertama memenangkan ronde.',
+        ],
+      },
+    },
+  },
+
+  // Memory
+  {
+    slug: 'card-current',
+    name: 'Card Current',
+    group: 'memory',
+    difficulty: 'deep',
+    modes: ALL,
+    players: { device: [2, 4], room: [2, 12] },
+    minutes: 12,
+    preview: 'cards',
+    copy: {
+      en: {
+        tagline: 'Memorise a shuffled deck, then rebuild it card by card.',
+        steps: [
+          'Study a shuffled deck, one card at a time.',
+          'The deck sinks. Rebuild the order from memory.',
+          'Every card in the right place scores.',
+        ],
+      },
+      id: {
+        tagline: 'Hafalkan dek kartu yang diacak, lalu susun ulang satu per satu.',
+        steps: [
+          'Pelajari dek yang diacak, satu kartu sekali lihat.',
+          'Deknya tenggelam. Susun ulang urutannya dari ingatan.',
+          'Setiap kartu di posisi yang benar dapat poin.',
+        ],
+      },
+    },
+  },
+  {
+    slug: 'fold-lines',
+    name: 'Fold Lines',
+    group: 'memory',
+    difficulty: 'mid',
+    modes: ALL,
+    players: { device: [2, 4], room: [2, 12] },
+    minutes: 7,
+    preview: 'net',
+    copy: {
+      en: {
+        tagline: 'Study flat cube nets, then say what meets when they fold.',
+        steps: [
+          'Memorise cube nets marked with symbols.',
+          'The nets fold up and disappear.',
+          'Answer which symbols touch, face each other or sit on top.',
+        ],
+      },
+      id: {
+        tagline: 'Pelajari jaring-jaring kubus, lalu tebak sisi mana yang bertemu saat dilipat.',
+        steps: [
+          'Hafalkan jaring-jaring kubus bersimbol.',
+          'Jaring-jaringnya terlipat lalu menghilang.',
+          'Jawab simbol mana yang bersentuhan, berhadapan, atau di atas.',
+        ],
+      },
+    },
+  },
+  {
+    slug: 'star-trace',
+    name: 'Star Trace',
+    group: 'memory',
+    difficulty: 'mid',
+    modes: ALL,
+    players: { device: [2, 4], room: [2, 12] },
+    minutes: 6,
+    preview: 'stars',
+    copy: {
+      en: {
+        tagline: 'Constellations twinkle in colour. Remember the order.',
+        steps: [
+          'Watch the stars of each constellation light up in colour.',
+          'Pick a constellation and repeat its colours in order.',
+          'One mistake and you are out of that round.',
+        ],
+      },
+      id: {
+        tagline: 'Rasi bintang berkelip warna-warni. Ingat urutannya.',
+        steps: [
+          'Perhatikan bintang di tiap rasi menyala berwarna.',
+          'Pilih satu rasi dan ulangi urutan warnanya.',
+          'Sekali salah, kamu keluar dari ronde itu.',
+        ],
+      },
+    },
+  },
+  {
+    slug: 'snapshot',
+    name: 'Snapshot',
+    group: 'memory',
+    difficulty: 'shallow',
+    modes: ['device', 'room'],
+    players: { device: [2, 6], room: [2, 10] },
+    minutes: 10,
+    preview: 'scene',
+    copy: {
+      en: {
+        tagline: 'Study a busy scene, then answer questions about it in turn.',
+        steps: [
+          'Everyone studies the same detailed scene.',
+          'Take turns answering. A miss passes the question on.',
+          'Lose both lives and you are out. Last two standing win.',
+        ],
+      },
+      id: {
+        tagline: 'Amati gambar yang ramai, lalu jawab pertanyaan secara bergiliran.',
+        steps: [
+          'Semua pemain mengamati gambar detail yang sama.',
+          'Jawab bergiliran. Salah jawab, pertanyaan pindah ke pemain berikutnya.',
+          'Habis dua nyawa, kamu keluar. Dua terakhir menang.',
+        ],
+      },
+    },
+  },
+  {
+    slug: 'hidden-floes',
+    name: 'Hidden Floes',
+    group: 'memory',
+    difficulty: 'mid',
+    modes: ALL,
+    players: { device: [2, 4], room: [2, 12] },
+    minutes: 8,
+    preview: 'blocks',
+    copy: {
+      en: {
+        tagline: 'Floes appear on the grid, then sink. Put them back where they were.',
+        steps: [
+          'Blocks of ice flash onto a 12 × 12 grid.',
+          'They sink. Rebuild them from memory.',
+          'Exact spots score most. Ten rounds, highest total wins.',
+        ],
+      },
+      id: {
+        tagline: 'Bongkahan es muncul di grid lalu tenggelam. Kembalikan ke tempatnya.',
+        steps: [
+          'Balok es muncul sekilas di grid 12 × 12.',
+          'Baloknya tenggelam. Susun kembali dari ingatan.',
+          'Posisi tepat dapat poin terbanyak. Sepuluh ronde, total tertinggi menang.',
+        ],
+      },
+    },
+  },
+  {
+    slug: 'glint-grid',
+    name: 'Glint Grid',
+    group: 'memory',
+    difficulty: 'deep',
+    modes: ALL,
+    players: { device: [2, 4], room: [2, 12] },
+    minutes: 10,
+    preview: 'gems',
+    copy: {
+      en: {
+        tagline: 'Remember where each gem sits and the number it carries.',
+        steps: [
+          'Gems with numbers appear on a large grid.',
+          'Put every gem back in its square.',
+          'Then race through quick questions about what you placed.',
+        ],
+      },
+      id: {
+        tagline: 'Ingat letak setiap permata dan angka yang dibawanya.',
+        steps: [
+          'Permata berangka muncul di grid besar.',
+          'Kembalikan tiap permata ke kotaknya.',
+          'Lalu jawab cepat pertanyaan tentang yang sudah kamu susun.',
+        ],
+      },
+    },
+  },
+  {
+    slug: 'dossier',
+    name: 'Dossier',
+    group: 'memory',
+    difficulty: 'shallow',
+    modes: ALL,
+    players: { device: [2, 4], room: [2, 12] },
+    minutes: 8,
+    preview: 'dossier',
+    copy: {
+      en: {
+        tagline: 'Memorise a file of names and numbers, then buzz in on questions.',
+        steps: [
+          'Study a dossier: a harbour log, a phone book or a ship manifest.',
+          'Questions arrive one by one.',
+          'First right buzz scores. First to the target wins.',
+        ],
+      },
+      id: {
+        tagline: 'Hafalkan berkas berisi nama dan angka, lalu rebut kesempatan menjawab.',
+        steps: [
+          'Pelajari berkasnya: catatan pelabuhan, buku telepon, atau daftar muatan kapal.',
+          'Pertanyaan datang satu per satu.',
+          'Buzzer benar pertama dapat poin. Yang pertama capai target menang.',
+        ],
+      },
+    },
+  },
+
+  // Logic
+  {
+    slug: 'star-siege',
+    name: 'Star Siege',
+    group: 'logic',
+    difficulty: 'mid',
+    modes: ['device', 'room'],
+    players: { device: [2, 4], room: [3, 12] },
+    minutes: 12,
+    preview: 'siege',
+    copy: {
+      en: {
+        tagline: 'Solve logic puzzles to take stars from every rival.',
+        steps: [
+          'Everyone starts with ten stars.',
+          'A right answer takes one star from each rival. A wrong one costs you one.',
+          'Run out of stars and you are out.',
+        ],
+      },
+      id: {
+        tagline: 'Pecahkan teka-teki logika untuk merebut bintang dari semua lawan.',
+        steps: [
+          'Semua pemain mulai dengan sepuluh bintang.',
+          'Jawaban benar merebut satu bintang dari tiap lawan. Salah, kamu kehilangan satu.',
+          'Bintang habis, kamu keluar.',
+        ],
+      },
+    },
+  },
+  {
+    slug: 'vault-run',
+    name: 'Vault Run',
+    group: 'logic',
+    difficulty: 'deep',
+    modes: ALL,
+    players: { device: [1, 4], room: [2, 16] },
+    minutes: 20,
+    preview: 'vault',
+    copy: {
+      en: {
+        tagline: 'Work through a chain of clues as a team to open the vault.',
+        steps: [
+          'Each clue unlocks the next: reasoning, number logic, ciphers.',
+          'Share one screen, or split the clues across phones.',
+          'The fastest team through the door wins.',
+        ],
+      },
+      id: {
+        tagline: 'Pecahkan rangkaian petunjuk bersama tim untuk membuka brankas.',
+        steps: [
+          'Tiap petunjuk membuka petunjuk berikutnya: penalaran, logika angka, sandi.',
+          'Pakai satu layar bersama, atau bagi petunjuk ke beberapa ponsel.',
+          'Tim tercepat yang keluar menang.',
+        ],
+      },
+    },
+  },
+  {
+    slug: 'floe-gambit',
+    name: 'Floe Gambit',
+    group: 'logic',
+    difficulty: 'mid',
+    modes: ['solo', 'device', 'room'],
+    players: { device: [2, 2], room: [2, 2] },
+    minutes: 15,
+    preview: 'board',
+    copy: {
+      en: {
+        tagline: 'A board duel where every move is earned with a right answer.',
+        steps: [
+          'Two sides face off on a 4 × 7 board of floes.',
+          'Answer a spatial question to earn your move.',
+          'Reach the far edge or capture the leader to win.',
+        ],
+      },
+      id: {
+        tagline: 'Duel papan di mana setiap langkah didapat dari jawaban benar.',
+        steps: [
+          'Dua pihak berhadapan di papan 4 × 7.',
+          'Jawab soal spasial untuk mendapat giliran melangkah.',
+          'Capai tepi lawan atau tangkap pemimpinnya untuk menang.',
+        ],
+      },
+    },
+  },
+
+  // Spatial
+  {
+    slug: 'three-views',
+    name: 'Three Views',
+    group: 'spatial',
+    difficulty: 'deep',
+    modes: ALL,
+    players: { device: [2, 4], room: [2, 12] },
+    minutes: 6,
+    preview: 'views',
+    copy: {
+      en: {
+        tagline: 'Build the block shape that matches its top, front and side views.',
+        steps: [
+          'See a shape from the top, the front and the side.',
+          'Stack blocks on the grid until it matches all three.',
+          'The first correct build wins the round.',
+        ],
+      },
+      id: {
+        tagline: 'Susun bentuk balok sesuai tampak atas, depan, dan samping.',
+        steps: [
+          'Lihat sebuah bentuk dari atas, depan, dan samping.',
+          'Tumpuk balok di grid sampai cocok dengan ketiganya.',
+          'Susunan benar pertama memenangkan ronde.',
+        ],
+      },
+    },
+  },
+  {
+    slug: 'shard-rush',
+    name: 'Shard Rush',
+    group: 'spatial',
+    difficulty: 'shallow',
+    modes: ALL,
+    players: { device: [2, 2], room: [2, 12] },
+    minutes: 4,
+    preview: 'shards',
+    copy: {
+      en: {
+        tagline: 'Fit six ice shards into the frame before anyone else.',
+        steps: [
+          'Six pieces, one frame.',
+          'Rotate and slide them until the frame is full.',
+          'The first complete frame wins.',
+        ],
+      },
+      id: {
+        tagline: 'Masukkan enam pecahan es ke bingkai sebelum yang lain.',
+        steps: [
+          'Enam kepingan, satu bingkai.',
+          'Putar dan geser sampai bingkainya penuh.',
+          'Bingkai lengkap pertama menang.',
+        ],
+      },
+    },
+  },
+  {
+    slug: 'ghost-maze',
+    name: 'Ghost Maze',
+    group: 'spatial',
+    difficulty: 'mid',
+    modes: ALL,
+    players: { device: [2, 4], room: [2, 8] },
+    minutes: 6,
+    preview: 'maze',
+    copy: {
+      en: {
+        tagline: 'The walls are invisible. Remember every bump to find the way out.',
+        steps: [
+          'Move one square at a time through a maze you cannot see.',
+          'Hit a wall and it lights up for a moment.',
+          'Reach the exit with the fewest bumps.',
+        ],
+      },
+      id: {
+        tagline: 'Dindingnya tak terlihat. Ingat setiap benturan untuk menemukan jalan keluar.',
+        steps: [
+          'Melangkah satu kotak sekali di labirin yang tak terlihat.',
+          'Menabrak dinding, dindingnya menyala sebentar.',
+          'Capai pintu keluar dengan benturan paling sedikit.',
+        ],
+      },
+    },
+  },
+
+  // Mixed
+  {
+    slug: 'buzz-rush',
+    name: 'Buzz Rush',
+    group: 'mixed',
+    difficulty: 'shallow',
+    modes: ['device', 'room'],
+    players: { device: [2, 4], room: [2, 20] },
+    minutes: 10,
+    preview: 'quiz',
+    copy: {
+      en: {
+        tagline: 'A rapid quiz across maths, memory, logic and space. Buzz first.',
+        steps: [
+          'Questions come from all four kinds of game.',
+          'Buzz in to answer.',
+          'A wrong answer sits you out for the next question.',
+        ],
+      },
+      id: {
+        tagline: 'Kuis kilat soal hitungan, ingatan, logika, dan spasial. Cepat tekan buzzer.',
+        steps: [
+          'Soal datang dari keempat jenis permainan.',
+          'Tekan buzzer untuk menjawab.',
+          'Salah jawab, kamu absen di soal berikutnya.',
+        ],
+      },
+    },
+  },
+  {
+    slug: 'long-swim',
+    name: 'The Long Swim',
+    group: 'mixed',
+    difficulty: 'deep',
+    modes: ['solo', 'room'],
+    players: { room: [2, 30] },
+    minutes: 90,
+    preview: 'swim',
+    copy: {
+      en: {
+        tagline: 'Five hundred quick questions. The fewest answers at each checkpoint is out.',
+        steps: [
+          'Answer as many questions as you can, at your own pace.',
+          'Every 15 minutes there is a checkpoint.',
+          'The swimmer with the fewest answers leaves. Last one in the water wins.',
+        ],
+      },
+      id: {
+        tagline: 'Lima ratus soal singkat. Jawaban paling sedikit di tiap checkpoint tersingkir.',
+        steps: [
+          'Jawab sebanyak mungkin soal, sesuai kecepatanmu.',
+          'Setiap 15 menit ada checkpoint.',
+          'Perenang dengan jawaban paling sedikit keluar. Yang terakhir bertahan menang.',
+        ],
+      },
+    },
+  },
+]
+
+/** Depth on the dive line, in metres. Every game sits 20 m below the one before */
+export function metresFor(game: Game) {
+  return (GAMES.indexOf(game) + 1) * 20
+}
+
+export const getGame = (slug: string | undefined) => GAMES.find((g) => g.slug === slug)

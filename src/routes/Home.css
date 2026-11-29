@@ -3,8 +3,9 @@
   --wl: clamp(520px, 66svh, 760px);
   --bw: min(46vw, 660px);
   position: relative;
-  min-height: calc(var(--wl) + var(--bw) * 1.08);
-  overflow: clip;
+  /* The berg keeps going below the hero, behind the sections that follow */
+  min-height: calc(var(--wl) + var(--s-24));
+  overflow-x: clip;
 }
 
 /* Above the water */
@@ -159,5 +160,173 @@
   }
   .hero-actions .btn {
     flex: 1 1 auto;
+  }
+}
+
+/* ---------- Below the waterline ---------- */
+
+.home-ways,
+.zones {
+  position: relative;
+  z-index: 2;
+}
+
+.home-ways {
+  padding-bottom: var(--s-24);
+}
+.home-ways > * {
+  max-width: 34rem;
+}
+.home-ways h2,
+.zones h2 {
+  font-size: clamp(1.875rem, 1.4rem + 1.6vw, 2.75rem);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  font-variation-settings: 'wdth' 90;
+  color: var(--on-water);
+}
+.home-ways-lead,
+.zones-lead {
+  margin-top: var(--s-3);
+  color: var(--on-water-2);
+  font-size: var(--step-1);
+  max-width: 40rem;
+}
+.home-ways-list {
+  margin: var(--s-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.home-ways-list li {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: var(--s-4);
+  padding: var(--s-5) 0;
+  border-top: 1px solid var(--line);
+}
+.home-ways-list li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.home-ways-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #f2f8fc, #d4e6f2);
+  color: var(--penguin);
+  box-shadow: inset 0 -3px 0 rgb(11 32 52 / 0.1);
+}
+.home-ways-icon svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.75;
+}
+.home-ways-list h3 {
+  font-family: var(--font-ui);
+  font-size: var(--step-1);
+  font-weight: 600;
+  color: var(--on-water);
+}
+.home-ways-list p {
+  margin-top: 2px;
+  color: var(--on-water-2);
+}
+
+/* Strata: each kind of game is a layer, darker the deeper it sits */
+.zones {
+  padding-bottom: var(--s-16);
+}
+.strata {
+  margin: var(--s-8) 0 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--r-panel);
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.stratum {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr) minmax(0, 1.4fr) 20px;
+  grid-template-areas: 'name blurb games arrow' 'count blurb games arrow';
+  align-items: center;
+  gap: 2px var(--s-8);
+  padding: var(--s-6) var(--s-8);
+  background: color-mix(in oklab, var(--panel), var(--water-4) calc(var(--layer) * 14%));
+  color: var(--text);
+  text-decoration: none;
+  transition: background-color var(--t-fast) var(--ease);
+}
+.strata li + li .stratum {
+  border-top: 1px solid var(--line);
+}
+.stratum:hover {
+  background: var(--panel-raised);
+}
+.stratum:focus-visible {
+  outline-offset: -3px;
+}
+.stratum-name {
+  grid-area: name;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-3);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-2);
+  letter-spacing: -0.01em;
+}
+.stratum-name svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.75;
+  color: var(--text-2);
+}
+.stratum-count {
+  grid-area: count;
+  padding-left: 32px;
+  color: var(--text-3);
+  font-size: var(--step--1);
+}
+.stratum-blurb {
+  grid-area: blurb;
+  color: var(--text-2);
+}
+.stratum-games {
+  grid-area: games;
+  color: var(--text-2);
+  font-size: var(--step--1);
+}
+.stratum-arrow {
+  grid-area: arrow;
+  width: 20px;
+  height: 20px;
+  color: var(--text-3);
+  transition:
+    transform var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease);
+}
+.stratum:hover .stratum-arrow {
+  color: var(--accent-text);
+  transform: translateX(3px);
+}
+
+@media (max-width: 900px) {
+  .stratum {
+    grid-template-columns: 1fr 20px;
+    grid-template-areas: 'name arrow' 'count arrow' 'blurb arrow' 'games arrow';
+    gap: var(--s-1) var(--s-4);
+    padding: var(--s-5);
+  }
+  .stratum-count {
+    padding-left: 32px;
+    margin-bottom: var(--s-2);
+  }
+  .stratum-blurb,
+  .stratum-games {
+    padding-left: 32px;
+  }
+  .home-ways {
+    padding-bottom: var(--s-16);
   }
 }

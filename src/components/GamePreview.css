@@ -1,0 +1,15 @@
+.gp {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.gp-t {
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+.gp-b {
+  font-weight: 700;
+}
+.gp-wide {
+  letter-spacing: 0.12em;
+}
