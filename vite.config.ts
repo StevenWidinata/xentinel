@@ -1,14 +1,15 @@
 import { createHash } from 'node:crypto'
 import react from '@vitejs/plugin-react'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 
 /**
  * Production-only HTML hardening:
  * - preloads the two Latin font files the first screen needs, so text paints in its real face sooner
  * - adds a Content-Security-Policy that allows only this site's own files, plus the one inline
- *   theme script by its hash (so the page never flashes the wrong theme)
+ *   theme script by its hash (so the page never flashes the wrong theme), and network connections
+ *   only to this site and, when rooms are on, to that one Supabase project (HTTPS and its websocket)
  */
-function htmlHardening(): Plugin {
+function htmlHardening(connect: string[]): Plugin {
   return {
     name: 'xentinel-html-hardening',
     apply: 'build',
@@ -61,7 +62,7 @@ function htmlHardening(): Plugin {
           "style-src 'self'",
           "img-src 'self' data:",
           "font-src 'self'",
-          "connect-src 'self'",
+          ["connect-src 'self'", ...connect].join(' '),
           "media-src 'self'",
           "object-src 'none'",
           "base-uri 'self'",
@@ -78,6 +79,18 @@ function htmlHardening(): Plugin {
 }
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react(), htmlHardening()],
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), 'VITE_')
+  const connect: string[] = []
+  if (env.VITE_SUPABASE_URL) {
+    // Only an exact https://<ref>.supabase.co origin is allowed into the policy
+    const url = new URL(env.VITE_SUPABASE_URL)
+    if (url.protocol !== 'https:' || !/^[a-z0-9]+\.supabase\.co$/.test(url.hostname)) {
+      throw new Error('VITE_SUPABASE_URL must look like https://<project-ref>.supabase.co')
+    }
+    connect.push(`https://${url.hostname}`, `wss://${url.hostname}`)
+  }
+  return {
+    plugins: [react(), htmlHardening(connect)],
+  }
 })

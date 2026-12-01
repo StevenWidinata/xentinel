@@ -18,7 +18,7 @@ PAGES = [
     ('howto', '/play/iceberg-sum?mode=solo', 'HOWTO'),
     ('rooms', '/rooms', None),
     ('rooms-error', '/rooms', 'JOINERR'),
-    ('lobby', '/rooms?room=PIP4K7&game=buzz-rush&size=8&depth=mid', None),
+    ('lobby', '/rooms?room=BRR4K7&game=buzz-rush&size=8&depth=mid', None),
     ('settings', '/settings', None),
     ('settings-dialog', '/settings', 'RESET'),
     ('404', '/nope', None),

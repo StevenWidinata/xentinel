@@ -157,11 +157,11 @@
 .lobby {
   display: grid;
   gap: var(--s-6);
-  max-width: 960px;
+  max-width: 1080px;
 }
 .lobby-head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--s-10);
   align-items: center;
   padding: var(--s-8);
@@ -211,11 +211,17 @@
   gap: var(--s-2);
   margin-top: var(--s-5);
 }
-.lobby-ice {
-  padding: var(--s-5);
+.lobby-qr {
+  padding: var(--s-3);
   border-radius: var(--r-card);
-  background: linear-gradient(170deg, var(--tile-hi), var(--tile-lo) 85%);
-  transform: rotate(2deg);
+  background: #fff;
+  line-height: 0;
+  box-shadow: inset 0 -3px 0 var(--tile-edge);
+}
+.qr {
+  display: block;
+  width: 168px;
+  height: 168px;
 }
 
 .lobby-players {
@@ -240,7 +246,7 @@
 }
 .seats {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: var(--s-2);
   margin: var(--s-5) 0 0;
   padding: 0;
@@ -301,8 +307,8 @@
     grid-template-columns: 1fr;
     padding: var(--s-6);
   }
-  .lobby-ice {
-    display: none;
+  .lobby-qr {
+    justify-self: start;
   }
   .room-card,
   .lobby-players {
@@ -315,5 +321,353 @@
   }
   .code-display span:nth-child(3) {
     margin-right: var(--s-2);
+  }
+}
+
+/* ---------- Inside a room ---------- */
+
+.rooms-off {
+  margin-bottom: var(--s-6);
+}
+
+.room-gate {
+  max-width: 440px;
+  margin-top: var(--s-6);
+}
+.room-gate h1 {
+  font-size: var(--step-3);
+  margin-bottom: var(--s-2);
+}
+
+.room-banner {
+  position: sticky;
+  top: calc(var(--nav-h) + var(--s-2));
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  width: fit-content;
+  margin: 0 0 var(--s-4);
+  padding: var(--s-2) var(--s-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-control);
+  background: var(--panel-raised);
+  color: var(--text);
+  font-weight: 500;
+}
+.room-banner svg {
+  width: 16px;
+  height: 16px;
+  color: var(--accent-text);
+}
+
+/* Joining, removed, full, closed, empty */
+.room-message {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-4);
+  max-width: 440px;
+  margin: var(--s-12) auto 0;
+  text-align: center;
+}
+.room-message-pip {
+  width: 112px;
+  --pip-rim: transparent;
+}
+.room-message h1 {
+  font-size: var(--step-3);
+  color: var(--on-water);
+}
+.room-message p {
+  color: var(--on-water-2);
+}
+
+/* Lobby body: players on the left, Pip and the host's controls on the right */
+.lobby-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr);
+  grid-template-areas: 'players side' 'actions side';
+  grid-template-rows: auto 1fr;
+  gap: var(--s-6);
+  align-items: start;
+}
+.lobby-body .lobby-players {
+  grid-area: players;
+}
+.lobby-body .lobby-side {
+  grid-area: side;
+}
+.lobby-body .lobby-actions {
+  grid-area: actions;
+}
+.lobby-side {
+  display: grid;
+  gap: var(--s-5);
+}
+.lobby-controls {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-6);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+}
+.lobby-wait {
+  color: var(--on-water-2);
+  font-weight: 500;
+}
+.lobby-confirm {
+  display: inline-flex;
+  gap: var(--s-2);
+  margin-left: auto;
+}
+
+.seat[data-me] {
+  border-color: var(--line-strong);
+}
+.seat-host {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.seat-host svg {
+  width: 14px;
+  height: 14px;
+}
+.seat-score {
+  margin-left: auto;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.seat-remove {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-3);
+  transition:
+    color var(--t-fast) var(--ease),
+    background-color var(--t-fast) var(--ease);
+}
+.seat-remove:hover {
+  color: var(--text);
+  background: var(--line);
+}
+.seat-remove svg {
+  width: 16px;
+  height: 16px;
+}
+.seat-tag + .seat-remove,
+.seat-name + .seat-remove {
+  margin-left: auto;
+}
+
+/* Pip in the room: a bubble over him, saying what just happened */
+.room-pip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px;
+  align-items: end;
+  gap: var(--s-2);
+}
+.room-pip .speech {
+  align-self: start;
+}
+.room-pip .speech[data-tail='down']::after {
+  left: auto;
+  right: -6px;
+  bottom: 14px;
+  margin-left: 0;
+  border-radius: 0 4px 0 0;
+}
+.room-pip-art {
+  --pip-rim: transparent;
+}
+
+/* ---------- Match ---------- */
+
+.match {
+  display: grid;
+  gap: var(--s-6);
+  max-width: 1080px;
+}
+.match-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+.match-head h1 {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  font-size: var(--step-3);
+  color: var(--on-water);
+}
+.match-head h1 svg {
+  width: 28px;
+  height: 28px;
+  color: var(--amber);
+}
+.match-head p {
+  color: var(--on-water-2);
+  font-variant-numeric: tabular-nums;
+}
+.match-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr);
+  gap: var(--s-6);
+  align-items: start;
+}
+.match-side {
+  display: grid;
+  gap: var(--s-5);
+}
+.match-stage {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--s-4);
+  padding: var(--s-8);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  text-align: center;
+}
+.match-note {
+  max-width: 46ch;
+  color: var(--text-2);
+  font-size: var(--step--1);
+}
+.match-status {
+  min-height: 1.5em;
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  font-weight: 600;
+}
+.match-status[data-state='buzzed'] {
+  color: var(--accent-text);
+}
+.match-status[data-state='locked'] {
+  color: var(--text-3);
+}
+
+/* The buzzer: the one place red gets to be big */
+.buzzer {
+  width: min(240px, 64vw);
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 50%;
+  background: var(--red);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
+  font-weight: 600;
+  box-shadow:
+    inset 0 -10px 0 var(--red-press),
+    0 10px 0 rgb(1 10 14 / 0.35);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  transition:
+    transform 80ms var(--ease),
+    box-shadow 80ms var(--ease),
+    background-color var(--t-fast) var(--ease),
+    opacity var(--t-fast) var(--ease);
+}
+.buzzer:hover:not(:disabled) {
+  background: #c5262f;
+}
+.buzzer:active:not(:disabled) {
+  transform: translateY(6px);
+  box-shadow:
+    inset 0 -4px 0 var(--red-press),
+    0 4px 0 rgb(1 10 14 / 0.35);
+}
+.buzzer:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.buzzer[data-mine] {
+  opacity: 1;
+  transform: translateY(6px);
+  box-shadow:
+    inset 0 -4px 0 var(--red-press),
+    0 0 0 6px var(--panel),
+    0 0 0 8px var(--red);
+}
+.buzzer:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 6px;
+}
+.buzzer-hint {
+  margin-top: calc(var(--s-2) * -1);
+}
+/* No keyboard to press Space on */
+@media (pointer: coarse) {
+  .buzzer-hint {
+    display: none;
+  }
+}
+
+.judge {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--line);
+  width: 100%;
+}
+.judge .btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.room-scores .seats {
+  grid-template-columns: 1fr;
+}
+
+.room-countdown {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background: color-mix(in oklab, var(--panel) 92%, transparent);
+  font-family: var(--font-display);
+  font-size: clamp(5rem, 3rem + 8vw, 9rem);
+  font-weight: 600;
+  color: var(--text);
+}
+.room-countdown span[aria-hidden] {
+  animation: count-in 600ms var(--ease) both;
+}
+@keyframes count-in {
+  from {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}
+
+@media (max-width: 900px) {
+  .lobby-body,
+  .match-grid {
+    grid-template-columns: 1fr;
+  }
+  .match-stage {
+    padding: var(--s-6) var(--s-4);
+  }
+  .lobby-body {
+    grid-template-areas: 'players' 'side' 'actions';
+    grid-template-rows: auto;
+  }
+  .match .room-pip {
+    display: none;
   }
 }

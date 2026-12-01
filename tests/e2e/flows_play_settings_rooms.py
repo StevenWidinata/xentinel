@@ -124,12 +124,14 @@ with sync_playwright() as p:
     pg.fill('#join-code', 'ab-c'); pg.click('text=Join room'); pg.wait_for_timeout(200)
     check('code input cleans and uppercases', pg.locator('#join-code').input_value() == 'ABC')
     check('short code shows error', pg.locator('#join-code-error').count() == 1)
-    pg.fill('#join-code', 'pip4k7'); pg.click('text=Join room'); pg.wait_for_timeout(200)
-    check('valid code explains rooms are not connected yet', 'not connected' in pg.locator('.room-notice').inner_text())
-    pg.click('button.room-submit >> nth=0'); pg.wait_for_timeout(400)
+    pg.fill('#join-code', 'brr4k7'); pg.fill('#join-name', ''); pg.click('text=Join room'); pg.wait_for_timeout(200)
+    check('a valid code still needs a name', pg.locator('#join-name-error').count() == 1)
+    pg.fill('#create-name', 'Ana')
+    pg.click('button.room-submit >> nth=0')
+    pg.wait_for_selector('[data-room-phase=lobby]', timeout=5000)
     check('opening a room shows lobby with code', pg.locator('.code-display span').count() == 6 and 'room=' in pg.url)
     check('start disabled until players join', pg.locator('.lobby-actions .btn-primary').is_disabled())
-    pg.click('text=Close room'); pg.wait_for_timeout(200)
+    pg.click('text=Close room'); pg.click('text=Close it for everyone'); pg.wait_for_timeout(600)
     check('close room returns to forms', pg.locator('.rooms-grid').count() == 1)
 
     pg.goto(base + '/play/long-swim'); pg.wait_for_timeout(500)
@@ -137,7 +139,7 @@ with sync_playwright() as p:
 
     m = b.new_context(viewport={'width': 390, 'height': 844}).new_page()
     m.on('pageerror', lambda e: errors.append(str(e)))
-    for path in ['/settings', '/play/target-tide?mode=device', '/rooms', '/rooms?room=PIP4K7&game=buzz-rush&size=20']:
+    for path in ['/settings', '/play/target-tide?mode=device', '/rooms', '/rooms?room=BRR4K7']:
         m.goto(base + path); m.wait_for_timeout(600)
         ow = m.evaluate('document.documentElement.scrollWidth > document.documentElement.clientWidth')
         check(f'no horizontal overflow on mobile {path}', not ow)
