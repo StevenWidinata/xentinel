@@ -1,6 +1,8 @@
+import { useCallback, useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { ArrowRight } from 'lucide-react'
-import { Pip } from '../components/Pip'
+import { PipHost, type PipHostHandle } from '../components/PipHost'
+import { HeroScene } from '../components/HeroScene'
 import { Iceberg } from '../components/Iceberg'
 import { useT } from '../i18n'
 import { GAMES, GROUP_ORDER } from '../data/games'
@@ -19,20 +21,53 @@ function wave(length: number, amp: number, base: number, filled: boolean) {
 export function Home() {
   const t = useT()
   usePageTitle(undefined)
+  const heroRef = useRef<HTMLElement>(null)
+  const surfaceRef = useRef<HTMLDivElement>(null)
+  const host = useRef<PipHostHandle | null>(null)
+  const onHostReady = useCallback((h: PipHostHandle) => {
+    host.current = h
+  }, [])
+
+  // Pointer parallax: far floes drift one way, the berg the other, so the scene reads in depth
+  useEffect(() => {
+    const hero = heroRef.current
+    if (!hero || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
+    let frame = 0
+    let px = 0
+    const update = () => {
+      frame = 0
+      hero.style.setProperty('--px', px.toFixed(3))
+    }
+    const onMove = (e: PointerEvent) => {
+      px = (e.clientX / window.innerWidth) * 2 - 1
+      if (!frame) frame = requestAnimationFrame(update)
+    }
+    window.addEventListener('pointermove', onMove, { passive: true })
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      cancelAnimationFrame(frame)
+    }
+  }, [])
 
   return (
     <>
     {/* One entrance, in CSS: the berg surfaces, Pip lands on it, the words settle on the sky */}
-    <section className="hero" aria-labelledby="hero-title">
-      <div className="hero-sky" aria-hidden="true">
-        <svg className="hero-far" viewBox="0 0 1440 120" preserveAspectRatio="none">
-          <path d="M0 120V92l60-6 40-22h120l30 26 90 4 30-14h70l40 18v22Z" />
-          <path d="M760 120V96l40-18 70-4 30-20h90l40 26h80l26 16v24Z" />
-          <path d="M1180 120v-18l50-22h110l40 20 60 4v16Z" />
-        </svg>
+    <section ref={heroRef} className="hero" aria-labelledby="hero-title">
+      {/* The same scene in plain CSS: shown until the WebGL frame lands, and kept without WebGL */}
+      <div className="hero-backdrop" aria-hidden="true">
+        <div className="hero-sky" />
+        <div ref={surfaceRef} className="hero-surface" />
+        <div className="hero-sea" />
       </div>
+      <HeroScene surfaceRef={surfaceRef} />
 
-      <div className="hero-sea" aria-hidden="true" />
+      <svg className="hero-far" viewBox="0 0 1440 40" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M60 40V30l18-6 26-2 10-8h40l12 9 30 3 10 4v10Z" />
+        <path d="M520 40v-6l16-6h44l10 5 22 2 6 5Z" />
+        <path d="M880 40V28l22-8 30-1 12-9h52l14 10 38 4 12 6v10Z" />
+        <path d="M1300 40v-5l14-5h40l12 5 20 2v3Z" />
+      </svg>
+
       <svg className="hero-waves" viewBox="0 0 2880 24" preserveAspectRatio="none" aria-hidden="true">
         <path className="wave-back" d={wave(480, 5, 10, true)} />
         <path className="wave-front" d={wave(360, 3.5, 13, true)} />
@@ -41,9 +76,7 @@ export function Home() {
 
       <div className="hero-berg">
         <Iceberg />
-        <div className="hero-pip">
-          <Pip track label={t('home.pipHello')} />
-        </div>
+        <PipHost onReady={onHostReady} />
       </div>
 
       <div className="hero-copy-wrap container">
@@ -51,10 +84,10 @@ export function Home() {
           <h1 id="hero-title">{t('home.title')}</h1>
           <p className="hero-lead">{t('home.lead')}</p>
           <div className="hero-actions">
-            <Link className="btn btn-primary" to="/games">
+            <Link className="btn btn-primary" to="/games" onPointerEnter={() => host.current?.remark('pip.hoverGames')}>
               {t('home.pickGame')}
             </Link>
-            <Link className="btn btn-secondary" to="/rooms">
+            <Link className="btn btn-secondary" to="/rooms" onPointerEnter={() => host.current?.remark('pip.hoverRoom')}>
               {t('home.startRoom')}
             </Link>
           </div>

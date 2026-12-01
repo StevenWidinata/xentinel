@@ -16,11 +16,11 @@
   paint-order: stroke;
 }
 [data-theme='deep'] {
-  --pip-rim: rgb(186 218 242 / 0.55);
+  --pip-rim: rgb(176 226 232 / 0.55);
 }
 
 .pip-shadow {
-  fill: rgb(4 22 42 / 0.22);
+  fill: rgb(3 23 31 / 0.22);
 }
 
 .pip-flipper {
@@ -94,5 +94,61 @@
   }
   100% {
     transform: translateY(0) scale(1, 1);
+  }
+}
+
+/* Leaning toward the pointer pivots on his feet */
+.pip-lean {
+  transform-origin: 100px 232px;
+  transition: transform 260ms var(--ease);
+}
+
+/* Moves played on request */
+.pip-svg[data-move='hop'] {
+  animation: pip-hop 900ms var(--ease);
+  transform-origin: 50% 100%;
+}
+.pip-svg[data-move='slip'] {
+  animation: pip-slip 1100ms var(--ease);
+  transform-origin: 50% 100%;
+}
+.pip-svg[data-move='shake'] {
+  animation: pip-shake 520ms var(--ease);
+  transform-origin: 50% 90%;
+}
+
+@keyframes pip-slip {
+  0% {
+    transform: none;
+  }
+  16% {
+    transform: translateX(6%) rotate(10deg);
+  }
+  34% {
+    transform: translateX(-8%) rotate(-16deg);
+  }
+  52% {
+    transform: translateX(4%) rotate(9deg);
+  }
+  70% {
+    transform: translateX(-2%) rotate(-4deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes pip-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: rotate(-5deg);
+  }
+  45% {
+    transform: rotate(4deg);
+  }
+  70% {
+    transform: rotate(-2deg);
   }
 }

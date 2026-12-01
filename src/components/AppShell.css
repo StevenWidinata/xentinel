@@ -27,17 +27,18 @@
     color var(--t-menu) var(--ease);
 }
 
-/* Home, above the waterline: no bar, ink on sky */
+/* Home, above the waterline: no bar, snow on the polar-hour sky (same in both themes) */
 .topbar[data-over-sky]:not([data-menu-open]) {
   background: transparent;
   border-bottom-color: transparent;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-  color: #0a1c2e;
-  --text: #0a1c2e;
-  --text-2: #2d4459;
-  --line: rgb(10 28 46 / 0.1);
-  --focus: #b3202a;
+  color: #ecf6f6;
+  --text: #ecf6f6;
+  --text-2: #b9d3d7;
+  --panel: var(--sky-top);
+  --line: rgb(232 246 246 / 0.14);
+  --focus: #ffd5d7;
 }
 
 .topbar-inner {
@@ -130,9 +131,7 @@
   background: var(--text);
   color: var(--panel);
 }
-.topbar[data-over-sky]:not([data-menu-open]) .lang-option[aria-pressed='true'] {
-  color: var(--snow);
-}
+
 
 .menu-toggle {
   display: none;

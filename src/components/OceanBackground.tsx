@@ -99,7 +99,7 @@ export function OceanBackground() {
       last = now
       ctx.clearRect(0, 0, width, height)
 
-      ctx.fillStyle = '#eaf4fa'
+      ctx.fillStyle = '#e8f6f6'
       for (const m of motes) {
         if (moving) {
           m.y -= m.vy * dt
@@ -115,7 +115,7 @@ export function OceanBackground() {
         ctx.fill()
       }
 
-      ctx.strokeStyle = '#eaf4fa'
+      ctx.strokeStyle = '#e8f6f6'
       ctx.lineWidth = 1.25
       for (let i = bubbles.length - 1; i >= 0; i--) {
         const b = bubbles[i]
@@ -135,7 +135,7 @@ export function OceanBackground() {
         ctx.arc(b.x - b.r * 0.35, b.y - b.r * 0.35, b.r * 0.22, 0, Math.PI * 2)
         ctx.fillStyle = '#ffffff'
         ctx.fill()
-        ctx.fillStyle = '#eaf4fa'
+        ctx.fillStyle = '#e8f6f6'
       }
       ctx.globalAlpha = 1
     }

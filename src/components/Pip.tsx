@@ -3,6 +3,8 @@ import { useReducedMotion } from '../hooks/usePreferences'
 import './Pip.css'
 
 export type PipPose = 'stand' | 'wave' | 'think' | 'cheer'
+/** One-off moves; a new id replays the same move */
+export type PipMove = { type: 'hop' | 'slip' | 'shake'; id: number }
 
 interface PipProps {
   pose?: PipPose
@@ -12,19 +14,34 @@ interface PipProps {
   label?: string
   className?: string
   scarf?: string
+  /** The body leans a little toward the pointer (needs track) */
+  lean?: boolean
+  /** Plays a move whenever its id changes */
+  move?: PipMove | null
+  /** Replaces the built-in hop when Pip is clicked */
+  onPoke?: () => void
 }
 
 /**
  * Pip, the Xentinel penguin. Drawn in flat shapes so he reads at 24px and at 400px.
  * Poses only move the flippers, so switching between them is a cheap transform.
  */
-export function Pip({ pose = 'stand', track = false, label, className, scarf = 'var(--red)' }: PipProps) {
+export function Pip({ pose = 'stand', track = false, label, className, scarf = 'var(--red)', lean = false, move = null, onPoke }: PipProps) {
   const uid = useId().replace(/:/g, '')
   const svgRef = useRef<SVGSVGElement>(null)
   const pupilsRef = useRef<SVGGElement>(null)
+  const leanRef = useRef<SVGGElement>(null)
   const reduced = useReducedMotion()
   const [hop, setHop] = useState(false)
   const [blink, setBlink] = useState(false)
+  // Outside moves: hop, slip on the ice, or shake his head. A move plays until its timer marks it done
+  const [doneId, setDoneId] = useState<number | null>(null)
+  const moving = move && move.id !== doneId ? move.type : null
+  useEffect(() => {
+    if (!move) return
+    const id = window.setTimeout(() => setDoneId(move.id), reduced ? 300 : move.type === 'slip' ? 1100 : 900)
+    return () => window.clearTimeout(id)
+  }, [move, reduced])
 
   // Pupils follow the pointer, at most 4px, one update per frame
   useEffect(() => {
@@ -45,6 +62,11 @@ export function Pip({ pose = 'stand', track = false, label, className, scarf = '
       const dist = Math.hypot(dx, dy) || 1
       const reach = Math.min(1, dist / 240)
       pupils.style.transform = `translate(${((dx / dist) * 4 * reach).toFixed(2)}px, ${((dy / dist) * 4 * reach).toFixed(2)}px)`
+      // The whole body tips toward the pointer, at most 4 degrees, pivoting on his feet
+      if (lean && leanRef.current) {
+        const tip = Math.max(-1, Math.min(1, dx / 600))
+        leanRef.current.style.transform = `rotate(${(tip * 4).toFixed(2)}deg)`
+      }
     }
     const onMove = (e: PointerEvent) => {
       x = e.clientX
@@ -56,7 +78,7 @@ export function Pip({ pose = 'stand', track = false, label, className, scarf = '
       window.removeEventListener('pointermove', onMove)
       cancelAnimationFrame(frame)
     }
-  }, [track, reduced])
+  }, [track, reduced, lean])
 
   // An occasional blink, every 3 to 7 seconds
   useEffect(() => {
@@ -73,7 +95,8 @@ export function Pip({ pose = 'stand', track = false, label, className, scarf = '
     return () => window.clearTimeout(timer)
   }, [reduced])
 
-  const shownPose: PipPose = hop ? 'wave' : pose
+  // A hop waves hello, unless he is already holding a pose like a cheer
+  const shownPose: PipPose = hop || (moving === 'hop' && pose === 'stand') ? 'wave' : pose
 
   const art = (
     <svg
@@ -82,6 +105,7 @@ export function Pip({ pose = 'stand', track = false, label, className, scarf = '
       viewBox="0 0 200 250"
       data-pose={shownPose}
       data-blink={blink || undefined}
+      data-move={moving ?? undefined}
       aria-hidden="true"
       focusable="false"
     >
@@ -92,6 +116,7 @@ export function Pip({ pose = 'stand', track = false, label, className, scarf = '
       </defs>
 
       <ellipse className="pip-shadow" cx="100" cy="238" rx="54" ry="6" />
+      <g ref={leanRef} className="pip-lean">
 
       {/* Feet */}
       <ellipse cx="80" cy="229" rx="19" ry="8" fill="var(--amber)" />
@@ -143,6 +168,7 @@ export function Pip({ pose = 'stand', track = false, label, className, scarf = '
         <path d="M120 142c5 18 8 34 6 52l-7-1c2-17 0-33-5-48Z" fill="#000" opacity=".16" />
         <path d="M113 192l-1 7M118 193v7M123 193l1 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
       </g>
+      </g>
     </svg>
   )
 
@@ -156,6 +182,7 @@ export function Pip({ pose = 'stand', track = false, label, className, scarf = '
       className={`pip pip-button ${hop ? 'is-hopping' : ''} ${className ?? ''}`}
       aria-label={label}
       onClick={() => {
+        if (onPoke) return onPoke()
         if (hop) return
         setHop(true)
         window.setTimeout(() => setHop(false), reduced ? 600 : 900)

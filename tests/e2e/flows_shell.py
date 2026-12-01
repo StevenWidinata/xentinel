@@ -38,9 +38,32 @@ with sync_playwright() as p:
     check('skip link first in tab order', pg.evaluate('document.activeElement.className') == 'skip-link')
 
     # Pip click
-    pg.click('.hero-pip button')
+    # Pip as host: a poke gets a hop and a line in his bubble
+    pg.wait_for_timeout(1800)
+    pg.click('.pip-host-pip button')
     pg.wait_for_timeout(100)
-    check('Pip waves on click', pg.locator('.hero-pip svg[data-pose=wave]').count() == 1)
+    check('Pip hops when poked', pg.locator('.pip-host-pip svg[data-move=hop]').count() == 1)
+    pg.wait_for_timeout(900)
+    check('Pip answers a poke', 'Hi.' in pg.locator('.pip-host-bubble .speech-line').inner_text())
+    for _ in range(4):
+        pg.click('.pip-host-pip button'); pg.wait_for_timeout(120)
+    check('fifth poke makes Pip slip', pg.locator('.pip-host-pip svg[data-move=slip]').count() == 1)
+
+    # Warm-up sum: wrong, then right, then another
+    pg.goto(base + '/'); pg.wait_for_timeout(1200)
+    total = pg.evaluate("document.getElementById('warmup-sum').textContent.split('+').reduce((a, b) => a + Number(b), 0)")
+    pg.fill('.warmup-input', str(total + 1)); pg.press('.warmup-input', 'Enter'); pg.wait_for_timeout(1200)
+    check('wrong answer is called out', pg.locator('.warmup[data-result=wrong]').count() == 1 and str(total) in pg.locator('.pip-host-bubble .speech-line').inner_text())
+    pg.click('.warmup-go'); pg.wait_for_timeout(300)
+    check('another sum gives a fresh box with focus', pg.evaluate("document.activeElement.className") == 'warmup-input')
+    total = pg.evaluate("document.getElementById('warmup-sum').textContent.split('+').reduce((a, b) => a + Number(b), 0)")
+    pg.fill('.warmup-input', str(total)); pg.press('.warmup-input', 'Enter'); pg.wait_for_timeout(300)
+    check('right answer is accepted', pg.locator('.warmup[data-result=right]').count() == 1)
+    check('Pip cheers a right answer', pg.locator('.pip-host-pip svg[data-pose=cheer]').count() == 1)
+    pg.click('.warmup-go'); pg.wait_for_timeout(200)
+    pg.press('.warmup-input', 'Enter'); pg.wait_for_timeout(200)
+    check('empty answer is not marked wrong', pg.locator('.warmup[data-result]').count() == 0)
+    check('result is announced to screen readers', pg.locator('.pip-host p[aria-live=polite]').inner_text() != '')
 
     # Mobile menu
     m = b.new_context(viewport={'width': 390, 'height': 844}).new_page()

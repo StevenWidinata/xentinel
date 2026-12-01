@@ -41,7 +41,7 @@
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: linear-gradient(180deg, #f2f8fc, #d4e6f2);
+  background: linear-gradient(180deg, var(--tile-hi), var(--tile-lo));
   color: var(--penguin);
 }
 .room-icon svg {
@@ -86,7 +86,7 @@
 .game-pick-ice {
   padding: 4px;
   border-radius: 8px;
-  background: linear-gradient(180deg, #f2f8fc, #dcebf5);
+  background: linear-gradient(180deg, var(--tile-hi), var(--tile-lo));
 }
 .select {
   width: 100%;
@@ -214,7 +214,7 @@
 .lobby-ice {
   padding: var(--s-5);
   border-radius: var(--r-card);
-  background: linear-gradient(170deg, #f6fbfe, #d4e6f2 85%);
+  background: linear-gradient(170deg, var(--tile-hi), var(--tile-lo) 85%);
   transform: rotate(2deg);
 }
 

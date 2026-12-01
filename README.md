@@ -26,7 +26,8 @@ npm run dev
 
 ```
 src/
-  components/   AppShell, OceanBackground, Pip, Iceberg, Logo, GamePreview, GameMeta
+  components/   AppShell, OceanBackground, HeroScene (WebGL hero), Pip, PipHost (Pip hosting
+                the home page), SpeechBubble, Iceberg, Logo, GamePreview, GameMeta
   components/ui Switch, slider, choice and dialog controls shared by every page
   data/         games.ts, all 22 games with rules in English and Indonesian
   lib/          gameMeta.ts (icons, player ranges, copy), sound.ts (synthesised cues, vibration)
@@ -63,5 +64,5 @@ Live at **https://xentinel-ten.vercel.app**, on Vercel, connected to this GitHub
 - Every push to `main` builds and goes live on its own. Pushes to other branches get a preview URL.
 - `vercel.json` holds the setup: the Vite build, `index.html` for every path that is not a file (so deep links like `/games/spin-floe` work), the security headers a meta tag cannot carry (`frame-ancestors`, `nosniff`, referrer, permissions, HSTS), and caching (`assets/*` for a year since file names are hashed, everything else revalidated on each visit).
 - The Content-Security-Policy itself is written into `index.html` at build time (only this site's files, plus the inline theme and preload scripts by hash).
-- `public/og.png` is the link preview image, a 1200×630 shot of the home hero. Its URL in `index.html` points at the live domain, so update both if the domain changes.
+- `public/og.jpg` is the link preview image, a 1200×630 shot of the home hero. Its URL in `index.html` points at the live domain, so update both if the domain changes.
 - No database and no environment variables: settings and best scores stay in the player's browser.

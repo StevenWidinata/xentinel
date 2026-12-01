@@ -35,7 +35,7 @@
   width: 14vw;
   min-width: 90px;
   height: 100%;
-  background: linear-gradient(180deg, rgb(234 244 250 / 0.1), rgb(234 244 250 / 0) 85%);
+  background: linear-gradient(180deg, rgb(232 246 246 / 0.1), rgb(232 246 246 / 0) 85%);
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 35%, #000 65%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 35%, #000 65%, transparent);
   transform-origin: 50% 0;
@@ -98,7 +98,7 @@
   opacity: 0;
 }
 [data-theme='ice'] .ocean-shoal {
-  fill: #2a6a9e;
+  fill: #2b7884;
 }
 [data-alive] .ocean-shoal {
   animation: shoal-cross 46s linear infinite;

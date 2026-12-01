@@ -1,38 +1,71 @@
 .hero {
-  /* Waterline and berg size drive the whole scene */
-  --wl: clamp(520px, 66svh, 760px);
-  --bw: min(46vw, 660px);
+  /* Waterline, horizon strip and berg size drive the whole scene */
+  --wl: clamp(560px, 70svh, 780px);
+  --strip: clamp(56px, 9svh, 96px);
+  --bw: min(44vw, 640px);
+  --px: 0;
   position: relative;
   /* The berg keeps going below the hero, behind the sections that follow */
   min-height: calc(var(--wl) + var(--s-24));
   overflow-x: clip;
 }
 
-/* Above the water */
+/* ---------- The world, in CSS (under the WebGL frame) ---------- */
+.hero-backdrop {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--wl) + 45svh);
+  pointer-events: none;
+}
 .hero-sky {
   position: absolute;
   inset: 0 0 auto;
-  height: var(--wl);
-  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-low) 92%);
+  height: calc(var(--wl) - var(--strip));
+  background:
+    radial-gradient(ellipse 18% 7% at 47% 100%, #fff4dc 0, rgb(245 215 156 / 0.5) 40%, transparent 70%),
+    linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 78%, var(--sky-haze) 96%, var(--sun) 100%);
 }
-.hero-far {
+.hero-surface {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
-  width: 100%;
-  height: clamp(40px, 7vw, 96px);
-  fill: #d3e6f3;
+  top: calc(var(--wl) - var(--strip));
+  height: var(--strip);
+  background: linear-gradient(180deg, #8fb9bc 0%, #3f8a96 45%, #136b79 100%);
 }
-
-/* The lit band just under the surface */
 .hero-sea {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(var(--wl) + 10px);
-  height: 42svh;
+  top: var(--wl);
+  bottom: 0;
   background: linear-gradient(180deg, var(--water-0), transparent);
+}
+
+.hero-scene {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: calc(var(--wl) + 45svh);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 700ms var(--ease);
+}
+.hero-scene[data-ready] {
+  opacity: 1;
+}
+
+/* Distant floes sit right on the horizon and drift against the pointer */
+.hero-far {
+  position: absolute;
+  left: -2%;
+  width: 104%;
+  top: calc(var(--wl) - var(--strip) - clamp(12px, 2.4vw, 30px) + 1px);
+  height: clamp(12px, 2.4vw, 30px);
+  max-width: none;
+  fill: #cfe3e4;
+  opacity: 0.9;
+  z-index: 1;
 }
 
 .hero-waves {
@@ -55,7 +88,7 @@
 }
 .wave-crest {
   fill: none;
-  stroke: #eaf4fa;
+  stroke: #e8f6f6;
   stroke-opacity: 0.55;
   stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
@@ -72,11 +105,11 @@
 /* The berg sits across the waterline: y = 260 of 900 lands on --wl */
 .hero-berg {
   position: absolute;
-  right: max(2vw, calc((100vw - var(--content-max)) / 2));
+  right: max(3vw, calc((100vw - var(--content-max)) / 2 + 24px));
   top: calc(var(--wl) - var(--bw) * 0.4333);
   width: var(--bw);
   aspect-ratio: 600 / 900;
-  z-index: 1;
+  z-index: 3;
 }
 .iceberg {
   width: 100%;
@@ -84,44 +117,46 @@
   overflow: visible;
 }
 
-.hero-pip {
-  --pip-rim: transparent;
-  position: absolute;
-  left: 40%;
-  top: -4%;
-  width: 20%;
-  z-index: 3;
+/* Depth from the pointer: near things move more than far things, in opposite directions */
+[data-motion='full'] .hero-far {
+  translate: calc(var(--px) * 8px) 0;
+  transition: translate 900ms var(--ease);
+}
+[data-motion='full'] .hero-berg {
+  translate: calc(var(--px) * -14px) 0;
+  transition: translate 900ms var(--ease);
 }
 
-/* Words on the sky */
+/* ---------- Words on the sky ---------- */
 .hero-copy-wrap {
   position: relative;
   z-index: 4;
-  min-height: var(--wl);
+  min-height: calc(var(--wl) - var(--strip));
   display: flex;
-  align-items: center;
-  padding-top: var(--nav-h);
-  padding-bottom: var(--s-16);
+  align-items: flex-start;
+  padding-top: calc(var(--nav-h) + clamp(24px, 6svh, 72px));
+  padding-bottom: var(--s-12);
   pointer-events: none;
 }
 .hero-copy {
-  max-width: 36rem;
-  color: #0a1c2e;
+  max-width: 34rem;
+  color: #ecf6f6;
   pointer-events: auto;
 }
 .hero-copy h1 {
   font-size: var(--step-4);
-  line-height: 1.02;
+  line-height: 1;
   letter-spacing: -0.03em;
   font-weight: 600;
-  font-variation-settings: 'wdth' 90;
+  font-variation-settings: 'wdth' 88;
+  text-wrap: balance;
 }
 .hero-lead {
   margin-top: var(--s-5);
-  max-width: 32rem;
+  max-width: 31rem;
   font-size: var(--step-1);
   line-height: 1.6;
-  color: #2d4459;
+  color: #c3dadd;
 }
 .hero-actions {
   display: flex;
@@ -130,30 +165,35 @@
   margin-top: var(--s-8);
 }
 .hero-copy :focus-visible {
-  outline-color: #b3202a;
+  outline-color: #ffd5d7;
 }
 
 @media (max-width: 900px) {
   .hero {
-    --bw: min(72vw, 420px);
-    --wl: max(640px, 78svh);
+    --bw: min(64vw, 400px);
+    --wl: max(700px, 86svh);
   }
   .hero-copy-wrap {
-    align-items: flex-start;
-    padding-top: calc(var(--nav-h) + var(--s-8));
+    padding-top: calc(var(--nav-h) + var(--s-6));
   }
   .hero-berg {
-    right: -6vw;
+    right: -4vw;
   }
 }
 
 @media (max-width: 560px) {
   .hero {
-    --bw: 70vw;
-    --wl: max(600px, 71svh);
+    --bw: 62vw;
+    --wl: max(660px, 82svh);
+    --strip: 48px;
+  }
+  .hero-sky {
+    background:
+      radial-gradient(ellipse 30% 6% at 20% 100%, #fff4dc 0, rgb(245 215 156 / 0.5) 40%, transparent 70%),
+      linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 78%, var(--sky-haze) 96%, var(--sun) 100%);
   }
   .hero-copy h1 {
-    font-size: 2.375rem;
+    font-size: 2.5rem;
   }
   .hero-lead {
     font-size: 1rem;
@@ -213,9 +253,9 @@
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: linear-gradient(180deg, #f2f8fc, #d4e6f2);
+  background: linear-gradient(180deg, var(--tile-hi), var(--tile-lo));
   color: var(--penguin);
-  box-shadow: inset 0 -3px 0 rgb(11 32 52 / 0.1);
+  box-shadow: inset 0 -3px 0 var(--tile-edge);
 }
 .home-ways-icon svg {
   width: 20px;
@@ -335,9 +375,12 @@
 .hero-berg {
   animation: berg-rise 900ms var(--ease) both;
 }
-.hero-pip {
+.pip-host-pip {
   animation: pip-land 760ms 350ms both;
   transform-origin: 50% 100%;
+}
+.pip-host-bubble {
+  animation: speech-in 320ms 900ms var(--ease) both;
 }
 .hero-copy > * {
   animation: copy-rise 500ms var(--ease) both;

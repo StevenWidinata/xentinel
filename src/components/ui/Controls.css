@@ -122,7 +122,7 @@
   border-radius: 50%;
   background: #fff;
   border: 0;
-  box-shadow: 0 1px 3px rgb(2 10 20 / 0.4);
+  box-shadow: 0 1px 3px rgb(1 10 14 / 0.4);
   transition: transform var(--t-fast) var(--ease);
 }
 .slider input::-moz-range-thumb {
@@ -131,7 +131,7 @@
   border: 0;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 1px 3px rgb(2 10 20 / 0.4);
+  box-shadow: 0 1px 3px rgb(1 10 14 / 0.4);
 }
 .slider input:active::-webkit-slider-thumb {
   transform: scale(1.1);
@@ -268,14 +268,14 @@
   border-radius: var(--r-panel);
   background: var(--panel);
   color: var(--text);
-  box-shadow: 0 24px 64px rgb(2 10 20 / 0.45);
+  box-shadow: 0 24px 64px rgb(1 10 14 / 0.45);
   overscroll-behavior: contain;
 }
 .dialog[data-size='md'] {
   width: min(92vw, 560px);
 }
 .dialog::backdrop {
-  background: rgb(4 22 42 / 0.6);
+  background: rgb(3 23 31 / 0.6);
   backdrop-filter: blur(3px);
 }
 .dialog[open] {

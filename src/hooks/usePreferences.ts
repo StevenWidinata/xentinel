@@ -42,6 +42,6 @@ export function useApplyPreferences() {
     else delete root.dataset.contrast
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', resolved === 'ice' ? '#dceaf4' : '#072645')
+      ?.setAttribute('content', resolved === 'ice' ? '#dcedef' : '#05242e')
   }, [theme, language, textSize, highContrast, prefersLight, reduced])
 }

@@ -102,13 +102,13 @@
   border: 1px solid var(--line-strong);
 }
 [data-theme-dot='deep'] {
-  background: linear-gradient(180deg, #13609e, #04162a);
+  background: linear-gradient(180deg, #0f5e6d, #03171f);
 }
 [data-theme-dot='ice'] {
-  background: linear-gradient(180deg, #e6f1f8, #8cc5ea);
+  background: linear-gradient(180deg, #e8f3f4, #92ced5);
 }
 [data-theme-dot='system'] {
-  background: linear-gradient(90deg, #072645 50%, #dceaf4 50%);
+  background: linear-gradient(90deg, #05242e 50%, #dcedef 50%);
 }
 
 /* Fields */

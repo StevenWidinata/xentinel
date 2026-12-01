@@ -428,8 +428,8 @@
   display: block;
   padding: var(--s-2);
   border-radius: 12px;
-  background: linear-gradient(180deg, #f2f8fc, #dcebf5);
-  box-shadow: inset 0 -3px 0 rgb(11 32 52 / 0.08);
+  background: linear-gradient(180deg, var(--tile-hi), var(--tile-lo));
+  box-shadow: inset 0 -3px 0 var(--tile-edge);
   transition: transform var(--t-fast) var(--ease);
 }
 .station:hover .station-ice {
@@ -657,7 +657,7 @@
   width: 64px;
   padding: 4px;
   border-radius: 8px;
-  background: linear-gradient(180deg, #f2f8fc, #dcebf5);
+  background: linear-gradient(180deg, var(--tile-hi), var(--tile-lo));
 }
 .row-text {
   display: grid;

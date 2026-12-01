@@ -1,33 +1,49 @@
 # Xentinel design direction
 
-- **Product.** A hub of party brain games (numeric, memory, logic and spatial) for one player, a shared device, or a room full of phones.
+- **Product.** A hub of party brain games (numeric, memory, logic and spatial) for one player, a shared device, or a room full of phones, hosted by Pip the penguin.
 - **Character.** Competitive, quick, a little cheeky.
-- **World.** The Antarctic ice edge. Above the waterline is pale sky and ice; below is the ocean, getting darker the deeper you scroll.
-- **Moments.** The home iceberg (only a third shows above water, and the games live below) and Pip himself.
-- **Signature.** Depth. Scrolling is diving, and difficulty reads as depth: Shallow, Mid, Deep.
+- **World.** The Antarctic ice edge at polar hour, when the sun sits on the horizon. Above the waterline is a cold ink sky with a thin band of low sun; below is glacier-teal water, getting darker the deeper you scroll.
+- **Moments.** The home hero (sea surface in perspective, sun glitter, a sun-lit iceberg) and Pip, who hosts.
+- **Signature.** Pip's speech bubble. Wherever Pip talks, it is in one of these. Depth still names difficulty: Shallow, Mid, Deep.
 
 ## Colour
 
 | Token | Hex | Use |
 |---|---|---|
 | Signal red | `#d42b34` | Primary actions, the buzzer, Pip's scarf, the current nav item. Kept rare |
-| Ocean | `#0b3d66` | Mid water |
-| Deep | `#072645` | Page background and panels (Deep theme) |
-| Abyss | `#04162a` | Bottom of the page |
-| Ice | `#f2f8fc` / `#cfe5f3` / `#9ccbe8` | Icebergs, floes, light theme surfaces |
-| Sky | `#b9d8ee` to `#e6f1f8` | Above the waterline on the home page |
+| Sky | `#0b2733` → `#2e6474` → `#a9d3d8` | Polar-hour sky on the home hero, top to horizon |
+| Low sun | `#f5d79c` | The horizon band, the sun, the lit edge of the berg. World light only, never chrome |
+| Glacier water | `#1c8796` / `#0f5e6d` / `#0a4251` | Just under the surface to mid water |
+| Deep | `#05242e` / `#072a35` | Page background and panels (Deep theme) |
+| Abyss | `#03171f` | Bottom of the page |
+| Ice | `#fff4e4` (sun side) / `#f3fafa` / `#cfe9ec` / `#8fcbd4` (shade) | Icebergs, floes, game tiles, light theme surfaces |
+| Ink | `#0a1d24` | Text on ice: tiles, Pip's bubble, the light theme |
 
-There are two themes: **Deep** (default, dark water) and **Ice** (daylight shallows). Both are in `src/styles/tokens.css`.
+There are two themes: **Deep** (default, dark water) and **Ice** (daylight shallows). Both are in `src/styles/tokens.css`. The home hero's sky is the same in both.
 
 ## Type
 
-- Bricolage Grotesque Variable, 600, slightly condensed (`wdth 90`) for headlines
+- Bricolage Grotesque Variable, 600, slightly condensed (`wdth 88–90`) for headlines
 - Figtree Variable for everything else, with tabular numbers on by default
+
+## Pip
+
+- Pip hosts. On the home page he greets you (differently on a return visit), sets a warm-up sum in his bubble, reacts to the answer, comments on the buttons you point at, slips if you poke him five times, and remarks when you surface after a dive.
+- On the game setup screen he stands on the game tile and reacts to the way to play and the depth.
+- His eyes follow the pointer and his body leans toward it. Lines type in at reading speed; with reduced motion they appear at once.
+- Lines are short, dry, sentence case, never an exclamation mark. Both languages.
+- Screen readers hear what Pip says in reply to the player (answers, pokes) through a polite live region, never the idle chatter.
+
+## Hero scene
+
+- `HeroScene` is one fragment shader with no library: sky, sun, the sea surface in perspective with glitter, and the light patterns under the surface. About 600k pixels per frame at most, around 30 fps, paused off screen and in hidden tabs, one still frame with reduced motion or Ambient ocean off.
+- The same scene exists in plain CSS underneath, shown until the first WebGL frame lands and kept when WebGL is unavailable.
+- Depth comes from pointer parallax (far floes and the berg move in opposite directions), on fine pointers only.
 
 ## Rules
 
 - Sentence case everywhere, no uppercase tracked labels, no exclamation marks.
-- One accent: red. Blues come from the world (water and ice), not from the chrome.
-- Motion either answers the player or belongs to the sea: waves, light shafts, marine snow, a passing shoal. All of it stops with reduced motion or with Settings → Ambient ocean turned off.
-- Tapping open water releases bubbles. Clicking Pip makes him hop and wave.
+- One accent: red. Teal and ice come from the world (water and ice), not from the chrome.
+- Motion either answers the player or belongs to the sea: waves, light shafts, marine snow, a passing shoal, the water surface. All of it stops with reduced motion or with Settings → Ambient ocean turned off.
+- Tapping open water releases bubbles.
 - The game library is never a uniform card grid.

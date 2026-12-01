@@ -1,8 +1,9 @@
 /*
   Xentinel design tokens
-  World: the Antarctic ice edge. Ocean blue carries the world, signal red is the
-  game-show buzzer and Pip's scarf. Red stays rare: primary actions, the buzz, the one
-  number that matters.
+  World: the Antarctic ice edge at polar hour, when the sun sits on the horizon.
+  Glacier teal water and cold ink sky carry the world, a thin band of low sun lights
+  the ice from one side, and signal red is the buzzer and Pip's scarf. Red stays rare:
+  primary actions, the buzz, the one number that matters.
 */
 
 :root {
@@ -49,72 +50,85 @@
   --red-ink: #b3202a; /* red as text on light surfaces */
   --red-soft: #ff8a8f; /* red as text on deep water */
   --amber: #f2a43a; /* beak and feet only */
-  --penguin: #0b2034;
-  --snow: #f4f8fb;
+  --penguin: #0c1f29;
+  --snow: #f4fafa;
+  --ink: #0a1d24; /* text on ice and on the hazy sky */
+  --ink-2: #2c4650;
 
-  --sky-top: #b9d8ee;
-  --sky-low: #e6f1f8;
-  --ice-hi: #f2f8fc;
-  --ice-mid: #cfe5f3;
-  --ice-low: #9ccbe8;
-  --ice-deep: #5aa3d4;
+  /* Polar hour sky, top to horizon */
+  --sky-top: #0b2733;
+  --sky-mid: #2e6474;
+  --sky-haze: #a9d3d8;
+  --sun: #f5d79c; /* the low sun band, world light only, never chrome */
+
+  /* Ice, lit from the sun side and shaded cyan on the other */
+  --ice-sun: #fff4e4;
+  --ice-hi: #f3fafa;
+  --ice-mid: #cfe9ec;
+  --ice-low: #8fcbd4;
+  --ice-deep: #4aa3b2;
+
+  /* Ice tiles: the game art cards and icon chips */
+  --tile-hi: #f4fafa;
+  --tile-lo: #d0e7ea;
+  --tile-edge: rgb(10 29 36 / 0.08);
 
   --nav-h: 64px;
   --content-max: 1360px;
 }
 
-/* Deep: the default, under the waterline at dusk */
+/* Deep: the default, under the waterline at polar hour */
 :root,
 [data-theme='deep'] {
-  --water-0: #2f8fd0; /* just below the surface */
-  --water-1: #13609e;
-  --water-2: #0b3d66;
-  --water-3: #072645;
-  --water-4: #04162a; /* abyss */
+  --water-0: #1c8796; /* just below the surface */
+  --water-1: #0f5e6d;
+  --water-2: #0a4251;
+  --water-3: #062a36;
+  --water-4: #03171f; /* abyss */
 
-  --bg: #072645;
-  --panel: #0a2240;
-  --panel-raised: #10304f;
-  --panel-sunk: #061a31;
-  --line: rgb(234 244 250 / 0.1);
-  --line-strong: rgb(234 244 250 / 0.18);
+  --bg: #05242e;
+  --panel: #072a35;
+  --panel-raised: #0d3743;
+  --panel-sunk: #041b24;
+  --line: rgb(232 246 246 / 0.1);
+  --line-strong: rgb(232 246 246 / 0.18);
 
-  --text: #eef4f8;
-  --text-2: #a9bed0;
-  --text-3: #8299ae;
+  --text: #ecf6f6;
+  --text-2: #a7c3c7;
+  --text-3: #82a2a8;
 
   --accent-text: var(--red-soft);
   --on-water: var(--text);
   --on-water-2: var(--text-2);
   --focus: #ffd5d7;
-  --shadow-float: 0 12px 32px rgb(2 10 20 / 0.35);
+  --shadow-float: 0 12px 32px rgb(1 10 14 / 0.38);
   color-scheme: dark;
 }
 
 /* Ice: daylight in the shallows */
 [data-theme='ice'] {
-  --water-0: #b5ddf3;
-  --water-1: #a3d3ef;
-  --water-2: #8cc5ea;
-  --water-3: #74b6e2;
-  --water-4: #62a8d9;
+  --water-0: #bce4e7;
+  --water-1: #a8dbdf;
+  --water-2: #92ced5;
+  --water-3: #7cc1ca;
+  --water-4: #68b3be;
 
-  --bg: #dceaf4;
-  --panel: #f7fbfd;
-  --panel-raised: #e9f2f8;
-  --panel-sunk: #dfeaf2;
-  --line: rgb(10 28 46 / 0.1);
-  --line-strong: rgb(10 28 46 / 0.18);
+  --bg: #dcedef;
+  --panel: #f6fbfb;
+  --panel-raised: #e8f3f4;
+  --panel-sunk: #dce9eb;
+  --line: rgb(10 29 36 / 0.1);
+  --line-strong: rgb(10 29 36 / 0.18);
 
-  --text: #0a1c2e;
-  --text-2: #3e566c;
-  --text-3: #4f6579;
+  --text: #0a1d24;
+  --text-2: #3a5660;
+  --text-3: #4b6670;
 
   --accent-text: var(--red-ink);
   --on-water: var(--text);
-  --on-water-2: #142c42; /* secondary text straight on light water still needs 4.5:1 */
+  --on-water-2: #12303a; /* secondary text straight on light water still needs 4.5:1 */
   --focus: #b3202a;
-  --shadow-float: 0 8px 24px rgb(10 28 46 / 0.12);
+  --shadow-float: 0 8px 24px rgb(10 29 36 / 0.12);
   color-scheme: light;
 }
 

@@ -173,14 +173,15 @@ main[tabindex='-1']:focus {
   background: color-mix(in oklab, var(--panel-raised), var(--text) 6%);
 }
 
-/* On the sky the secondary button is dark ink on ice */
+/* On the polar-hour sky the secondary button is a thin pane of ice */
 .on-sky .btn-secondary {
-  background: rgb(255 255 255 / 0.55);
-  border-color: rgb(10 28 46 / 0.14);
-  color: #0a1c2e;
+  background: rgb(232 246 246 / 0.08);
+  border-color: rgb(232 246 246 / 0.22);
+  color: #ecf6f6;
 }
 .on-sky .btn-secondary:hover {
-  background: rgb(255 255 255 / 0.8);
+  background: rgb(232 246 246 / 0.16);
+  border-color: rgb(232 246 246 / 0.32);
 }
 
 .btn-quiet {
@@ -233,10 +234,10 @@ main[tabindex='-1']:focus {
 .detail-slab {
   padding: var(--s-6);
   border-radius: var(--r-panel);
-  background: linear-gradient(170deg, #f6fbfe, #d4e6f2 85%);
+  background: linear-gradient(170deg, var(--tile-hi), var(--tile-lo) 85%);
   box-shadow:
     inset 0 2px 0 rgb(255 255 255 / 0.9),
-    inset 0 -6px 0 rgb(11 32 52 / 0.08),
+    inset 0 -6px 0 var(--tile-edge),
     var(--shadow-float);
   transform: rotate(-2deg);
 }

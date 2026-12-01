@@ -60,8 +60,12 @@ with sync_playwright() as p:
     # Reduced motion: entrance finishes instantly, nothing is left invisible
     r = b.new_context(viewport={'width': 1280, 'height': 800}, reduced_motion='reduce').new_page()
     r.goto(base + '/'); r.wait_for_timeout(150)
-    op = r.evaluate("getComputedStyle(document.querySelector('.hero-pip')).opacity")
+    op = r.evaluate("getComputedStyle(document.querySelector('.pip-host-pip')).opacity")
     check('reduced motion shows Pip immediately', op == '1')
+    op = r.evaluate("getComputedStyle(document.querySelector('.pip-host-bubble')).opacity")
+    check('reduced motion shows the bubble immediately', op == '1')
+    line = r.locator('.pip-host-bubble .speech-line span').first.inner_text()
+    check('reduced motion shows the whole line at once', len(line) > 10)
     b.close()
 
 print('\n'.join(results))

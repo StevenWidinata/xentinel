@@ -4,10 +4,11 @@ import { ArrowLeft, Check, CircleHelp, Pause, Play as PlayIcon, RotateCcw, Timer
 import { getGame, type Game, type Mode } from '../data/games'
 import { GamePreview } from '../components/GamePreview'
 import { Pip } from '../components/Pip'
+import { SpeechBubble } from '../components/SpeechBubble'
 import { LogoMark } from '../components/Logo'
 import { Choice, Dialog, Keycap } from '../components/ui/Controls'
 import { MODE_ICON, useGameCopy } from '../lib/gameMeta'
-import { useT } from '../i18n'
+import { useT, type TKey } from '../i18n'
 import { useSettings, type Depth } from '../store/settings'
 import { useScores } from '../store/scores'
 import { useReducedMotion } from '../hooks/usePreferences'
@@ -438,10 +439,22 @@ interface SetupProps {
   onHowTo: () => void
 }
 
+const MODE_LINE = { solo: 'pip.setupSolo', device: 'pip.setupDevice', room: 'pip.setupRoom' } as const
+const DEPTH_LINE = { shallow: 'pip.setupShallow', mid: 'pip.setupMid', deep: 'pip.setupDeep' } as const
+
 function Setup({ game, mode, depth, players, onMode, onDepth, onStart, onHowTo }: SetupProps) {
   const t = useT()
   const copy = useGameCopy(game)
   const headingRef = useRef<HTMLHeadingElement>(null)
+  // Pip comments on whatever was changed last: the way to play or the depth
+  const [said, setSaid] = useState<{ key: TKey; id: number }>({ key: MODE_LINE[mode], id: 0 })
+  const lastChoice = useRef({ mode, depth })
+  useEffect(() => {
+    const prev = lastChoice.current
+    lastChoice.current = { mode, depth }
+    if (prev.mode !== mode) setSaid((s) => ({ key: MODE_LINE[mode], id: s.id + 1 }))
+    else if (prev.depth !== depth) setSaid((s) => ({ key: DEPTH_LINE[depth], id: s.id + 1 }))
+  }, [mode, depth])
   // Coming back from a game (quit or change setup) puts focus at the top of the form
   useEffect(() => {
     if (document.activeElement === document.body) headingRef.current?.focus({ preventScroll: true })
@@ -521,8 +534,9 @@ function Setup({ game, mode, depth, players, onMode, onDepth, onStart, onHowTo }
           <div className="detail-slab">
             <GamePreview kind={game.preview} />
           </div>
+          <SpeechBubble className="setup-speech" line={t(said.key)} lineKey={said.id} tail="left" />
           <div className="setup-pip">
-            <Pip pose="wave" track />
+            <Pip pose={depth === 'deep' ? 'cheer' : 'wave'} track lean />
           </div>
         </div>
       </div>

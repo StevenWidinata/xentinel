@@ -1,0 +1,149 @@
+/* Pip hosts from the top of the berg; the box is the berg, so he moves with it */
+.pip-host {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.pip-host > * {
+  pointer-events: auto;
+}
+
+.pip-host-pip {
+  --pip-rim: transparent;
+  position: absolute;
+  left: 40%;
+  top: -4%;
+  width: 20%;
+  z-index: 2;
+}
+
+/* The bubble sits to Pip's left, its tail level with his chest */
+.pip-host-bubble {
+  position: absolute;
+  right: 62%;
+  bottom: calc(100% - var(--bw) * 0.1);
+  width: min(300px, 30vw);
+  z-index: 3;
+}
+
+/* ---------- Warm-up sum ---------- */
+.warmup {
+  margin-top: var(--s-3);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--tile-edge);
+}
+.warmup-label {
+  display: block;
+  font-size: var(--step--1);
+  color: var(--ink-2);
+}
+.warmup-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-top: var(--s-1);
+}
+.warmup-sum {
+  flex-basis: 100%;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 600;
+  font-variation-settings: 'wdth' 90;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.warmup-input,
+.warmup-answer {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border-radius: 10px;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  text-align: center;
+}
+.warmup-input {
+  padding: 0 var(--s-2);
+  border: 1.5px solid rgb(10 29 36 / 0.22);
+  background: #fff;
+  color: var(--ink);
+  transition: border-color var(--t-fast) var(--ease);
+}
+.warmup-input::placeholder {
+  color: #6c858d;
+}
+.warmup-input:hover {
+  border-color: rgb(10 29 36 / 0.4);
+}
+.warmup-input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+  border-color: var(--ink);
+}
+.warmup-answer {
+  display: inline-grid;
+  place-items: center;
+  background: rgb(10 29 36 / 0.06);
+}
+[data-result='right'] .warmup-answer {
+  color: #136b46;
+  background: rgb(29 138 92 / 0.12);
+}
+[data-result='wrong'] .warmup-answer {
+  color: var(--red-ink);
+  background: rgb(212 43 52 / 0.1);
+}
+
+.warmup-go {
+  height: 40px;
+  padding: 0 var(--s-4);
+  border: 0;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--snow);
+  font-weight: 600;
+  transition:
+    background-color var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+.warmup-go:hover {
+  background: #1b3843;
+}
+.warmup-go:active {
+  transform: scale(0.97);
+}
+.warmup-go:focus-visible {
+  outline: 2px solid var(--red-ink);
+  outline-offset: 2px;
+}
+.warmup-streak {
+  display: block;
+  margin-top: var(--s-2);
+  font-size: var(--step--1);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  .pip-host-bubble {
+    width: min(260px, 58vw);
+  }
+}
+@media (max-width: 560px) {
+  .pip-host-pip {
+    left: 36%;
+    top: -9%;
+    width: 27%;
+  }
+  .pip-host-bubble {
+    right: 66%;
+    width: min(236px, 60vw);
+    padding: var(--s-3) var(--s-4);
+  }
+  .warmup-sum {
+    font-size: 1.1875rem;
+  }
+}
