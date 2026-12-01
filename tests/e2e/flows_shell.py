@@ -45,8 +45,9 @@ with sync_playwright() as p:
     check('Pip hops when poked', pg.locator('.pip-host-pip svg[data-move=hop]').count() == 1)
     pg.wait_for_timeout(900)
     check('Pip answers a poke', 'Hi.' in pg.locator('.pip-host-bubble .speech-line').inner_text())
+    # force: a person taps again mid-hop, Playwright would otherwise wait for him to land
     for _ in range(4):
-        pg.click('.pip-host-pip button'); pg.wait_for_timeout(120)
+        pg.click('.pip-host-pip button', force=True); pg.wait_for_timeout(120)
     check('fifth poke makes Pip slip', pg.locator('.pip-host-pip svg[data-move=slip]').count() == 1)
 
     # Warm-up sum: wrong, then right, then another
@@ -74,7 +75,7 @@ with sync_playwright() as p:
     m.keyboard.press('Escape'); m.wait_for_timeout(300)
     check('Escape closes menu', m.get_attribute('.menu-toggle', 'aria-expanded') == 'false')
     m.click('.menu-toggle'); m.wait_for_timeout(300)
-    m.click('.topnav-link >> text=Rooms'); m.wait_for_timeout(400)
+    m.click('.topnav-link >> text=Rooms'); m.wait_for_url('**/rooms'); m.wait_for_timeout(400)
     check('navigating closes menu', m.get_attribute('.menu-toggle', 'aria-expanded') == 'false' and m.url.endswith('/rooms'))
     ow = m.evaluate('document.documentElement.scrollWidth > document.documentElement.clientWidth')
     check('no horizontal overflow on mobile', not ow)
