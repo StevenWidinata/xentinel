@@ -36,3 +36,6 @@ credentials*.json
 playwright-report
 test-results
 screenshots
+
+# Vercel CLI link
+.vercel

@@ -20,6 +20,16 @@ const ROUNDS = 5
 const ROUND_SECONDS: Record<Depth, number> = { shallow: 60, mid: 45, deep: 30 }
 const SEEN_KEY = 'xentinel-seen-howto'
 
+/** Games whose how-to has been shown; a missing, blocked or malformed entry counts as none seen */
+function readSeen(): string[] {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]')
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+
 interface Player {
   id: string
   name: string
@@ -157,7 +167,7 @@ function PlayGame({ game }: { game: Game }) {
       navigate(`/rooms?game=${game.slug}`)
       return
     }
-    const seen: string[] = JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]')
+    const seen = readSeen()
     if (settings.hints && !seen.includes(game.slug)) {
       setHowTo('start')
       return
@@ -181,8 +191,14 @@ function PlayGame({ game }: { game: Game }) {
   const closeHowTo = () => {
     const from = howTo
     setHowTo(null)
-    const seen: string[] = JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]')
-    if (!seen.includes(game.slug)) localStorage.setItem(SEEN_KEY, JSON.stringify([...seen, game.slug].slice(-50)))
+    const seen = readSeen()
+    if (!seen.includes(game.slug)) {
+      try {
+        localStorage.setItem(SEEN_KEY, JSON.stringify([...seen, game.slug].slice(-50)))
+      } catch {
+        // Storage full or blocked: the how-to simply shows again next time
+      }
+    }
     if (from === 'start') launch()
   }
 
