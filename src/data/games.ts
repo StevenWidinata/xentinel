@@ -65,17 +65,17 @@ export const GAMES: Game[] = [
       en: {
         tagline: 'Numbers surface one at a time. Keep the running total in your head.',
         steps: [
-          'Numbers flash one by one, a little faster every round.',
-          'Keep a running total in your head, no paper.',
-          'Type the sum when the last number sinks.',
+          'Numbers surface one by one at a steady pace. Depth sets how fast and how big.',
+          'Keep a running total in your head, no paper. A red number is taken away.',
+          'Type the sum when the last number sinks. A quicker right answer scores more.',
         ],
       },
       id: {
         tagline: 'Angka muncul satu per satu. Simpan totalnya di kepala.',
         steps: [
-          'Angka muncul bergantian, makin cepat tiap ronde.',
-          'Jumlahkan di kepala, tanpa kertas.',
-          'Ketik hasilnya begitu angka terakhir tenggelam.',
+          'Angka muncul bergantian dengan tempo tetap. Kedalaman menentukan cepat dan besarnya.',
+          'Jumlahkan di kepala, tanpa kertas. Angka merah berarti dikurangi.',
+          'Ketik hasilnya begitu angka terakhir tenggelam. Makin cepat benar, makin besar poinnya.',
         ],
       },
     },
