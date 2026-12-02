@@ -64,7 +64,7 @@ with sync_playwright() as p:
 
     # ---------- Play: solo, full loop ----------
     pg.evaluate("localStorage.setItem('xentinel-settings', JSON.stringify({state: {muted: true, countdown: false}, version: 1}))")
-    pg.goto(base + '/play/iceberg-sum?mode=solo&depth=shallow'); pg.wait_for_timeout(600)
+    pg.goto(base + '/play/echo-count?mode=solo&depth=shallow'); pg.wait_for_timeout(600)
     pg.click('.setup-actions >> text=Start'); pg.wait_for_timeout(300)
     check('first play shows how to play', pg.locator('dialog[open] .howto').count() == 1)
     for _ in range(3):

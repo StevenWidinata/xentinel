@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Check, Copy, Crown, Info, Link2, LogIn, LogOut, Plus, Share2, Trophy, WifiOff, X } from 'lucide-react'
 import { GAMES, getGame } from '../data/games'
@@ -15,6 +15,9 @@ import { buzzDevice, play } from '../lib/sound'
 import { CODE_RE, NAME_MAX, cleanName, makeCode, type Member, type RoomState } from '../rooms/protocol'
 import { roomsBackend } from '../rooms/transport'
 import { rememberHosting, useRoom, type RoomEvent } from '../rooms/useRoom'
+import { boardFor } from '../games'
+import { RoomRound, type PipLine } from '../games/iceberg-sum/RoomRound'
+import { firstBoard } from '../games/iceberg-sum/room'
 import './Rooms.css'
 
 const roomGames = GAMES.filter((g) => g.modes.includes('room'))
@@ -120,7 +123,7 @@ function CreateRoom({ initialGame, onOpen }: { initialGame: string | null; onOpe
       return
     }
     const code = makeCode()
-    rememberHosting(code, { game: slug, depth, size: clamped, joinedAt: Date.now() })
+    rememberHosting(code, { game: slug, depth, size: clamped, rounds: boardFor(slug)?.defaultRounds, joinedAt: Date.now() })
     onOpen(code)
   }
 
@@ -388,9 +391,22 @@ function RoomMessage({ title, body, pending }: { title: string; body?: string; p
 type Room = ReturnType<typeof useRoom>
 
 /** Pip in the corner of the room, saying the latest thing that happened */
-function RoomPip({ room, idle, pose = 'stand' }: { room: Room; idle: string; pose?: PipPose }) {
+type TimedLine = PipLine & { at: number }
+
+function RoomPip({ room, idle, pose = 'stand', game }: { room: Room; idle: string; pose?: PipPose; game?: TimedLine | null }) {
   const t = useT()
   const e = room.event
+  // A game's own line and room events (joins, a new host) take turns: whichever is newer shows
+  if (game && (!e || game.at >= e.at)) {
+    return (
+      <div className="room-pip" aria-hidden="true">
+        <SpeechBubble line={game.text} lineKey={game.key} tail="down" />
+        <div className="room-pip-art">
+          <Pip pose={game.pose} track lean />
+        </div>
+      </div>
+    )
+  }
   const line = e ? t(EVENT_LINE[e.kind], { name: e.name }) : idle
   const shownPose: PipPose = e?.kind === 'right' ? 'cheer' : e?.kind === 'wrong' ? 'think' : e?.kind === 'join' ? 'wave' : pose
   return (
@@ -469,6 +485,7 @@ function Lobby({ code, room, onLeave }: { code: string; room: Room; onLeave: () 
   const t = useT()
   const state = room.state!
   const game = getGame(state.game) ?? roomGames[0]
+  const board = boardFor(game.slug)
   const { sizes } = sizesFor(game.slug)
   const [copied, setCopied] = useState<null | 'code' | 'link'>(null)
   const invite = `${window.location.origin}/rooms?join=${code}`
@@ -501,6 +518,7 @@ function Lobby({ code, room, onLeave }: { code: string; room: Room; onLeave: () 
           <p className="lobby-game">
             {game.name}
             <span>{t(`depth.${state.depth}`)}</span>
+            {board && <span>{t('rooms.roundsCount', { n: state.rounds })}</span>}
           </p>
           <h1 id="lobby-title" className="visually-hidden">
             {t('rooms.lobbyTitle', { code })}
@@ -563,7 +581,7 @@ function Lobby({ code, room, onLeave }: { code: string; room: Room; onLeave: () 
                 <label htmlFor="lobby-game" className="ctl-label">
                   {t('rooms.game')}
                 </label>
-                <select id="lobby-game" className="select" value={state.game} onChange={(e) => room.actions.setGame(e.target.value)}>
+                <select id="lobby-game" className="select" value={state.game} onChange={(e) => room.actions.setGame(e.target.value, boardFor(e.target.value)?.defaultRounds)}>
                   {roomGames.map((g) => (
                     <option key={g.slug} value={g.slug}>
                       {g.name}
@@ -581,6 +599,14 @@ function Lobby({ code, room, onLeave }: { code: string; room: Room; onLeave: () 
                   { value: 'deep', label: t('depth.deep') },
                 ]}
               />
+              {board && (
+                <Choice
+                  legend={t('play.rounds')}
+                  value={String(state.rounds)}
+                  onChange={(v) => room.actions.setRounds(Number(v))}
+                  options={board.rounds.map((n) => ({ value: String(n), label: String(n) }))}
+                />
+              )}
               <Choice
                 legend={t('rooms.maxPlayers')}
                 value={String(state.size)}
@@ -594,7 +620,7 @@ function Lobby({ code, room, onLeave }: { code: string; room: Room; onLeave: () 
         <div className="lobby-actions">
           {room.isHost ? (
             <>
-              <button type="button" className="btn btn-primary" disabled={!canStart} aria-describedby={canStart ? undefined : 'start-needs'} onClick={room.actions.start}>
+              <button type="button" className="btn btn-primary" disabled={!canStart} aria-describedby={canStart ? undefined : 'start-needs'} onClick={() => room.actions.start(board ? firstBoard() : undefined)}>
                 {t('rooms.startGame')}
               </button>
               {!canStart && (
@@ -655,11 +681,14 @@ function Match({ room, onLeave }: { room: Room; onLeave: () => void }) {
   const t = useT()
   const state = room.state!
   const game = getGame(state.game) ?? roomGames[0]
+  const board = boardFor(game.slug)
   const playing = state.phase === 'playing'
   const iAmIn = room.me.id in state.scores
   const locked = state.lockedOut.includes(room.me.id)
   const buzzer = room.members.find((m) => m.id === state.buzzed)
-  const canBuzz = playing && iAmIn && !state.buzzed && !locked
+  const canBuzz = !board && playing && iAmIn && !state.buzzed && !locked
+  const [pip, setPip] = useState<TimedLine | null>(null)
+  const onPip = useCallback((l: PipLine) => setPip((p) => (p?.key === l.key && p.text === l.text ? p : { ...l, at: Date.now() })), [])
   const lastQuestion = state.round >= state.rounds
 
   // Space buzzes, unless focus is in a field or on another control
@@ -692,6 +721,19 @@ function Match({ room, onLeave }: { room: Room; onLeave: () => void }) {
       <div className="match-grid">
         <div className="match-stage">
           {state.phase === 'countdown' && room.countdownFrom && <Countdown from={room.countdownFrom} />}
+          {board ? (
+            <>
+              <RoomRound room={room} onPip={onPip} />
+              {room.isHost && (
+                <div className="judge" role="group" aria-label={t('rooms.judge')}>
+                  <button type="button" className="btn btn-quiet" onClick={room.actions.end}>
+                    {t('rooms.endGame')}
+                  </button>
+                </div>
+              )}
+            </>
+          ) : (
+          <>
           <p className="match-note">{t('rooms.buzzerNote', { game: game.name })}</p>
 
           <p className="match-status" data-state={buzzer ? 'buzzed' : locked ? 'locked' : 'open'}>
@@ -738,10 +780,12 @@ function Match({ room, onLeave }: { room: Room; onLeave: () => void }) {
               </button>
             </div>
           )}
+          </>
+          )}
         </div>
 
         <div className="match-side">
-          <RoomPip room={room} idle={t('rooms.waitingBuzz')} />
+          <RoomPip room={room} idle={t('rooms.waitingBuzz')} game={board ? pip : null} />
           <Scoreboard room={room} state={state} />
         </div>
       </div>

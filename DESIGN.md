@@ -40,6 +40,14 @@ There are two themes: **Deep** (default, dark water) and **Ice** (daylight shall
 - The same scene exists in plain CSS underneath, shown until the first WebGL frame lands and kept when WebGL is unavailable.
 - Depth comes from pointer parallax (far floes and the berg move in opposite directions), on fine pointers only.
 
+## Iceberg Sum
+
+- The board is the one rich thing on the game screen: the polar-hour sky, the low-sun band on the waterline, see-through water, and a sunlit floe that each number rides up through the surface before it sinks again. Taken-away numbers are set in red ink on the ice.
+- The pace is steady within a match; depth sets it (Shallow 4–5 numbers of 1–9 at 1.2 s, Mid 5–7 of 1–20 with some subtractions at 0.9 s, Deep 7–10 of 10–99 at 0.65 s). Players pick the match length: 5, 8, 10 or 15 rounds.
+- A right answer is worth 100, plus up to 50 for speed. Solo bests are kept per depth and match length.
+- One device: buzz (key or tap your name), then type; a wrong answer locks you out for the round. Rooms: everyone types on their own phone; the host's phone scores.
+- Pip hosts from beside the sea in his bubble; on a phone the panel under the sea says what he would.
+
 ## Rules
 
 - Sentence case everywhere, no uppercase tracked labels, no exclamation marks.

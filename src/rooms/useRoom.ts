@@ -13,14 +13,13 @@ import {
 export type RoomExit = 'kicked' | 'full' | 'closed' | 'empty' | null
 
 /** Something worth Pip saying out loud in the lobby or during play */
-export type RoomEvent =
-  | { kind: 'join' | 'leave' | 'buzz' | 'host'; name: string; id: number }
-  | { kind: 'right' | 'wrong'; name: string; id: number }
+export type RoomEvent = { kind: 'join' | 'leave' | 'buzz' | 'host' | 'right' | 'wrong'; name: string; id: number; at: number }
 
 export interface HostedRoom {
   game: string
   depth: RoomState['depth']
   size: number
+  rounds?: number
   joinedAt: number
 }
 
@@ -96,9 +95,9 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
   const gameListeners = useRef(new Set<GameListener>())
   const eventSeq = useRef(0)
 
-  const say = useCallback((e: Omit<RoomEvent, 'id'>) => {
+  const say = useCallback((e: Omit<RoomEvent, 'id' | 'at'>) => {
     eventSeq.current += 1
-    setEvent({ ...e, id: eventSeq.current } as RoomEvent)
+    setEvent({ ...e, id: eventSeq.current, at: Date.now() })
   }, [])
 
   /** Adopts a state, from this phone (as host) or from the host's phone */
@@ -203,7 +202,7 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
     const opened = seat?.host && seat.game && seat.depth && seat.size
     const startTimer = window.setTimeout(() => {
       if (!alive || gotState || stateRef.current || !opened) return
-      const s = initialState(me.id, seat.game!, seat.depth!, seat.size!)
+      const s = initialState(me.id, seat.game!, seat.depth!, seat.size!, seat.rounds)
       adopt(s)
       transport.current?.send('state', { from: me.id, state: s })
     }, opened ? 1200 : 0)
@@ -273,7 +272,9 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
   useEffect(() => () => window.clearTimeout(countdownTimer.current), [])
 
   const actions = useMemo(() => ({
-    setGame: (game: string) => publish((s) => ({ ...s, game })),
+    /** A game with its own board brings its own round count; the others keep five */
+    setGame: (game: string, rounds = 5) => publish((s) => ({ ...s, game, rounds })),
+    setRounds: (rounds: number) => publish((s) => ({ ...s, rounds: Math.max(1, Math.min(20, rounds)) })),
     setDepth: (depth: RoomState['depth']) => publish((s) => ({ ...s, depth })),
     setSize: (size: number) => publish((s) => ({ ...s, size })),
     kick: (who: string) =>
@@ -282,9 +283,11 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
         delete scores[who]
         return { ...s, kicked: [...s.kicked, who].slice(-60), scores, buzzed: s.buzzed === who ? null : s.buzzed }
       }),
-    start: () => {
+    /** Starts the match; a game with its own board passes the board's first state */
+    start: (board?: unknown) => {
       publish((s) => ({
         ...s,
+        board,
         phase: 'countdown',
         round: 1,
         scores: Object.fromEntries(membersRef.current.filter((m) => !s.kicked.includes(m.id)).slice(0, s.size).map((m) => [m.id, 0])),
@@ -315,7 +318,9 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
     nextRound: () =>
       publish((s) => (s.round >= s.rounds ? { ...s, phase: 'results', buzzed: null } : { ...s, round: s.round + 1, buzzed: null, lockedOut: [] })),
     end: () => publish((s) => ({ ...s, phase: 'results', buzzed: null })),
-    backToLobby: () => publish((s) => ({ ...s, phase: 'lobby', round: 0, scores: {}, buzzed: null, lockedOut: [] })),
+    backToLobby: () => publish((s) => ({ ...s, phase: 'lobby', round: 0, scores: {}, buzzed: null, lockedOut: [], board: undefined })),
+    /** Host only: a game changes the room (its board, scores, round) and every phone follows */
+    update: (change: (s: RoomState) => RoomState) => publish(change),
     close: () => publish((s) => ({ ...s, phase: 'closed' })),
     /** For games in later phases: send a move or an update to every phone */
     sendGame: (type: string, data: unknown) => transport.current?.send('game', { from: me.id, type, data }),

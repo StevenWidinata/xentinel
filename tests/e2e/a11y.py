@@ -14,8 +14,11 @@ PAGES = [
     ('setup', '/play/spin-floe?mode=device', None),
     ('arena', '/play/spin-floe?mode=device', 'ARENA'),
     ('paused', '/play/spin-floe?mode=device', 'PAUSED'),
-    ('results', '/play/iceberg-sum?mode=solo', 'RESULTS'),
-    ('howto', '/play/iceberg-sum?mode=solo', 'HOWTO'),
+    ('results', '/play/echo-count?mode=solo', 'RESULTS'),
+    ('howto', '/play/echo-count?mode=solo', 'HOWTO'),
+    ('iceberg-answer', '/play/iceberg-sum?mode=solo&depth=shallow', 'ICE_ANSWER'),
+    ('iceberg-reveal', '/play/iceberg-sum?mode=solo&depth=shallow', 'ICE_REVEAL'),
+    ('iceberg-buzz', '/play/iceberg-sum?mode=device&depth=shallow', 'ICE_BUZZ'),
     ('rooms', '/rooms', None),
     ('rooms-error', '/rooms', 'JOINERR'),
     ('lobby', '/rooms?room=BRR4K7&game=buzz-rush&size=8&depth=mid', None),
@@ -31,11 +34,16 @@ with sync_playwright() as p:
         for name, path, action in PAGES:
             ctx = b.new_context(viewport={'width': 1280, 'height': 800}, locale='en-US', reduced_motion='reduce', bypass_csp=True)
             seen = ['spin-floe'] if action != 'HOWTO' else []
-            ctx.add_init_script(f"localStorage.setItem('xentinel-settings', JSON.stringify({{state: {{theme: '{theme}', muted: true, countdown: false}}, version: 1}})); localStorage.setItem('xentinel-seen-howto', JSON.stringify({json.dumps(seen + ['iceberg-sum'] if action != 'HOWTO' else [])}))")
+            ctx.add_init_script(f"localStorage.setItem('xentinel-settings', JSON.stringify({{state: {{theme: '{theme}', muted: true, countdown: false}}, version: 1}})); localStorage.setItem('xentinel-seen-howto', JSON.stringify({json.dumps(seen + ['echo-count', 'iceberg-sum'] if action != 'HOWTO' else [])}))")
             pg = ctx.new_page()
             pg.goto(base + path); pg.wait_for_timeout(700)
             if action and action.startswith('window'):
                 pg.evaluate(action); pg.wait_for_timeout(300)
+            elif action in ('ICE_ANSWER', 'ICE_REVEAL', 'ICE_BUZZ'):
+                pg.click('.setup-actions .btn-primary')
+                pg.wait_for_selector('.ice-keys' if action == 'ICE_BUZZ' else '.ice-answer-input', timeout=15000)
+                if action == 'ICE_REVEAL':
+                    pg.fill('.ice-answer-input', '0'); pg.keyboard.press('Enter'); pg.wait_for_timeout(400)
             elif action in ('ARENA', 'PAUSED', 'RESULTS', 'HOWTO'):
                 pg.click('.setup-actions .btn-primary'); pg.wait_for_timeout(400)
                 if action == 'PAUSED':

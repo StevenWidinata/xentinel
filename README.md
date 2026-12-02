@@ -30,6 +30,12 @@ src/
                 the home page), SpeechBubble, Iceberg, Logo, GamePreview, GameMeta
   components/ui Switch, slider, choice and dialog controls shared by every page
   data/         games.ts, all 22 games with rules in English and Indonesian
+  games/        the games that have their own board (index.ts lists them; the rest use the
+                placeholder board). iceberg-sum/: logic.ts (pure, seeded dealing and scoring),
+                Board.tsx (the sea, answer field, clock), LocalRound.tsx (solo and one device),
+                RoomRound.tsx + room.ts (rooms)
+  rooms/        protocol.ts (zod-checked messages), transport.ts (Supabase Realtime, or
+                BroadcastChannel in dev), useRoom.ts (lobby, host rules, host hand-over)
   lib/          gameMeta.ts (icons, player ranges, copy), sound.ts (synthesised cues, vibration)
   routes/       Home, Library (dive and list views), GameDetail, Play (setup, countdown, HUD,
                 pause, results, how to play), Rooms (open, join, lobby), Settings, Pending (404)
@@ -52,6 +58,7 @@ python tests/e2e/flows_library.py http://localhost:4179
 python tests/e2e/flows_play_settings_rooms.py http://localhost:4179
 python tests/e2e/flows_rooms.py http://localhost:4179   # real Supabase if .env.local has keys, else build with VITE_ROOMS_LOCAL=1
 python tests/e2e/flows_keyboard.py http://localhost:4179
+python tests/e2e/flows_iceberg.py http://localhost:4179   # solo, one device and a two-phone room
 python tests/e2e/a11y.py http://localhost:4179 node_modules/axe-core/axe.min.js
 python tests/e2e/vitals.py http://localhost:4179
 ```

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ArrowLeft, Check, CircleHelp, Pause, Play as PlayIcon, RotateCcw, Timer, Trophy, Volume2, VolumeX, X } from 'lucide-react'
 import { getGame, type Game, type Mode } from '../data/games'
@@ -15,6 +15,8 @@ import { useReducedMotion } from '../hooks/usePreferences'
 import { buzzDevice, play } from '../lib/sound'
 import { Pending } from './Pending'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { boardFor } from '../games'
+import { LocalRound } from '../games/iceberg-sum/LocalRound'
 import './Play.css'
 
 const ROUNDS = 5
@@ -56,7 +58,7 @@ type Action =
   | { type: 'reset'; players: Player[]; seconds: number }
   | { type: 'tick'; seconds: number }
   | { type: 'buzz'; id: string }
-  | { type: 'point'; id: string }
+  | { type: 'point'; id: string; amount?: number }
   | { type: 'wrong'; id: string }
   | { type: 'nextRound'; seconds: number }
   | { type: 'clearFlash' }
@@ -83,7 +85,7 @@ function reducer(s: MatchState, a: Action): MatchState {
     case 'point':
       return {
         ...s,
-        scores: { ...s.scores, [a.id]: (s.scores[a.id] ?? 0) + 100 },
+        scores: { ...s.scores, [a.id]: (s.scores[a.id] ?? 0) + (a.amount ?? 100) },
         correct: s.correct + 1,
         buzzed: null,
         lockedOut: [],
@@ -122,7 +124,7 @@ function PlayGame({ game }: { game: Game }) {
   const settings = useSettings()
   const reduced = useReducedMotion()
   const submitScore = useScores((s) => s.submit)
-  const best = useScores((s) => s.best[game.slug])
+  const board = boardFor(game.slug)
 
   // Setup choices, kept in the URL so "Change setup" and reloads keep them
   const playable = game.modes.filter((m) => m !== 'room')
@@ -130,6 +132,13 @@ function PlayGame({ game }: { game: Game }) {
   const mode: Mode = modeParam && game.modes.includes(modeParam) ? modeParam : (playable[0] ?? 'room')
   const depthParam = params.get('depth') as Depth | null
   const depth: Depth = depthParam && ['shallow', 'mid', 'deep'].includes(depthParam) ? depthParam : settings.defaultDepth
+
+  // Games with their own board let players pick the match length
+  const roundsParam = Number(params.get('rounds'))
+  const rounds = board ? (board.rounds.includes(roundsParam) ? roundsParam : board.defaultRounds) : ROUNDS
+  // Best scores for those games are kept per match length, so a long match never beats a short one unfairly
+  const scoreKey = board ? `${game.slug}/${rounds}` : game.slug
+  const best = useScores((s) => s.best[scoreKey])
 
   const setParam = (k: string, v: string) => {
     const next = new URLSearchParams(params)
@@ -151,6 +160,10 @@ function PlayGame({ game }: { game: Game }) {
   const [howTo, setHowTo] = useState<null | 'setup' | 'start' | 'pause'>(null)
   const [confirmQuit, setConfirmQuit] = useState(false)
   const [count, setCount] = useState(3)
+  // A fresh id per match, so a restarted match deals new rounds
+  const [matchId, setMatchId] = useState(0)
+  // On a shared device, buzzer keys and name taps only count while the board says so
+  const [buzzOpen, setBuzzOpen] = useState(false)
   const [result, setResult] = useState<{ newBest: boolean; previousBest?: number } | null>(null)
   const [match, dispatch] = useReducer(reducer, undefined, () =>
     reducer({} as MatchState, { type: 'reset', players, seconds: ROUND_SECONDS[depth] }),
@@ -178,6 +191,9 @@ function PlayGame({ game }: { game: Game }) {
 
   const launch = () => {
     dispatch({ type: 'reset', players, seconds })
+    setMatchId((n) => n + 1)
+    // The arena opens at the top, even when Start sat further down the setup page
+    window.scrollTo({ top: 0 })
     setResult(null)
     setPaused(false)
     if (settings.countdown) {
@@ -223,32 +239,41 @@ function PlayGame({ game }: { game: Game }) {
     if (mode === 'solo') {
       const score = matchRef.current.scores.you ?? 0
       const previousBest = best?.[depth]
-      const newBest = submitScore(game.slug, depth, score)
+      const newBest = submitScore(scoreKey, depth, score)
       setResult({ newBest, previousBest })
     } else {
       setResult({ newBest: false })
     }
-  }, [mode, best, depth, submitScore, game.slug])
+  }, [mode, best, depth, submitScore, scoreKey])
 
   /* Round clock: when a round runs out, move on or finish */
   useEffect(() => {
     if (phase !== 'playing' || paused || howTo || confirmQuit) return
     const id = window.setInterval(() => {
       const m = matchRef.current
-      if (m.timeLeft > 1) dispatch({ type: 'tick', seconds })
+      // A game with its own board runs its own rounds; the clock only counts time played
+      if (board) dispatch({ type: 'tick', seconds })
+      else if (m.timeLeft > 1) dispatch({ type: 'tick', seconds })
       else if (m.round >= ROUNDS) {
         dispatch({ type: 'tick', seconds })
         finish()
       } else dispatch({ type: 'nextRound', seconds })
     }, 1000)
     return () => window.clearInterval(id)
-  }, [phase, paused, howTo, confirmQuit, seconds, finish])
+  }, [phase, paused, howTo, confirmQuit, seconds, finish, board])
 
   useEffect(() => {
     if (!match.flash) return
     const id = window.setTimeout(() => dispatch({ type: 'clearFlash' }), 700)
     return () => window.clearTimeout(id)
   }, [match.flash])
+
+  const buzz = (id: string) => {
+    if (match.buzzed || match.lockedOut.includes(id)) return
+    dispatch({ type: 'buzz', id })
+    play('buzz')
+    buzzDevice(40)
+  }
 
   /* Keyboard: buzzer keys, P or Escape to pause, ? for how to play */
   useEffect(() => {
@@ -266,21 +291,21 @@ function PlayGame({ game }: { game: Game }) {
         setHowTo('pause')
         return
       }
-      if (mode === 'device' && !paused) {
+      if (mode === 'device' && !paused && (!board || buzzOpen)) {
         const p = players.find((x) => x.key === e.key.toUpperCase())
-        if (p && !match.buzzed && !match.lockedOut.includes(p.id)) {
-          dispatch({ type: 'buzz', id: p.id })
-          play('buzz')
-          buzzDevice(40)
+        if (p) {
+          // The buzz is the whole keypress: the letter must not land in the answer field that opens
+          e.preventDefault()
+          buzz(p.id)
         }
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [phase, mode, paused, players, match.buzzed, match.lockedOut])
+  })
 
-  const award = (id: string) => {
-    dispatch({ type: 'point', id })
+  const award = (id: string, amount?: number) => {
+    dispatch({ type: 'point', id, amount })
     play('correct')
     buzzDevice(25)
   }
@@ -309,6 +334,9 @@ function PlayGame({ game }: { game: Game }) {
           players={players}
           onMode={(m) => setParam('mode', m)}
           onDepth={(d) => setParam('depth', d)}
+          roundChoices={board?.rounds}
+          rounds={rounds}
+          onRounds={(n) => setParam('rounds', String(n))}
           onStart={begin}
           onHowTo={() => setHowTo('setup')}
         />
@@ -321,11 +349,31 @@ function PlayGame({ game }: { game: Game }) {
           players={players}
           match={match}
           seconds={seconds}
+          rounds={rounds}
+          onChip={mode === 'device' && buzzOpen ? buzz : undefined}
+          board={
+            board && (
+              <LocalRound
+                key={`${matchId}-${match.round}`}
+                mode={mode === 'device' ? 'device' : 'solo'}
+                depth={depth}
+                last={match.round >= rounds}
+                players={players}
+                buzzed={match.buzzed}
+                lockedOut={match.lockedOut}
+                paused={paused || !!howTo || confirmQuit || phase !== 'playing'}
+                onBuzzOpen={setBuzzOpen}
+                onPoint={award}
+                onWrong={(id) => dispatch({ type: 'wrong', id })}
+                onNext={() => (match.round >= rounds ? finish() : dispatch({ type: 'nextRound', seconds }))}
+              />
+            )
+          }
           onPause={() => setPaused(true)}
           onHowTo={() => setHowTo('pause')}
           onPoint={award}
           onWrong={miss}
-          onNextRound={() => (match.round >= ROUNDS ? finish() : dispatch({ type: 'nextRound', seconds }))}
+          onNextRound={() => (match.round >= rounds ? finish() : dispatch({ type: 'nextRound', seconds }))}
           onEnd={finish}
           inert={phase === 'countdown'}
         />
@@ -348,6 +396,8 @@ function PlayGame({ game }: { game: Game }) {
           players={players}
           match={match}
           result={result}
+          rounds={board ? rounds : undefined}
+          totalRounds={rounds}
           onAgain={launch}
           onSetup={() => setPhase('setup')}
         />
@@ -435,6 +485,10 @@ interface SetupProps {
   players: Player[]
   onMode: (m: Mode) => void
   onDepth: (d: Depth) => void
+  /** Match lengths to pick from, for games that have them */
+  roundChoices?: readonly number[]
+  rounds: number
+  onRounds: (n: number) => void
   onStart: () => void
   onHowTo: () => void
 }
@@ -442,7 +496,7 @@ interface SetupProps {
 const MODE_LINE = { solo: 'pip.setupSolo', device: 'pip.setupDevice', room: 'pip.setupRoom' } as const
 const DEPTH_LINE = { shallow: 'pip.setupShallow', mid: 'pip.setupMid', deep: 'pip.setupDeep' } as const
 
-function Setup({ game, mode, depth, players, onMode, onDepth, onStart, onHowTo }: SetupProps) {
+function Setup({ game, mode, depth, players, onMode, onDepth, roundChoices, rounds, onRounds, onStart, onHowTo }: SetupProps) {
   const t = useT()
   const copy = useGameCopy(game)
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -502,6 +556,15 @@ function Setup({ game, mode, depth, players, onMode, onDepth, onStart, onHowTo }
             ]}
           />
 
+          {roundChoices && mode !== 'room' && (
+            <Choice
+              legend={t('play.rounds')}
+              value={String(rounds)}
+              onChange={(v) => onRounds(Number(v))}
+              options={roundChoices.map((n) => ({ value: String(n), label: String(n) }))}
+            />
+          )}
+
           {mode === 'device' && (
             <div className="setup-players">
               <span className="ctl-label">{t('play.whoPlays')}</span>
@@ -552,6 +615,11 @@ interface ArenaProps {
   players: Player[]
   match: MatchState
   seconds: number
+  rounds: number
+  /** The game's own board; without one the arena shows the placeholder board and preview controls */
+  board?: ReactNode
+  /** When set, tapping a player's chip buzzes for them */
+  onChip?: (id: string) => void
   inert: boolean
   onPause: () => void
   onHowTo: () => void
@@ -561,7 +629,7 @@ interface ArenaProps {
   onEnd: () => void
 }
 
-function Arena({ game, mode, players, match, seconds, inert, onPause, onHowTo, onPoint, onWrong, onNextRound, onEnd }: ArenaProps) {
+function Arena({ game, mode, players, match, seconds, rounds, board, onChip, inert, onPause, onHowTo, onPoint, onWrong, onNextRound, onEnd }: ArenaProps) {
   const t = useT()
   const showTimer = useSettings((s) => s.showTimer)
   const colorAssist = useSettings((s) => s.colorAssist)
@@ -582,10 +650,10 @@ function Arena({ game, mode, players, match, seconds, inert, onPause, onHowTo, o
             <h1 ref={headingRef} className="hud-game" tabIndex={-1}>
               {game.name}
             </h1>
-            <span className="hud-round">{t('play.round', { n: match.round, total: ROUNDS })}</span>
+            <span className="hud-round">{t('play.round', { n: Math.min(match.round, rounds), total: rounds })}</span>
           </div>
 
-          {showTimer && (
+          {showTimer && !board && (
             <div className="hud-timer" data-low={low || undefined} role="timer" aria-label={t('play.timeLeft')}>
               <svg viewBox="0 0 36 36" aria-hidden="true">
                 <circle cx="18" cy="18" r="15" className="hud-timer-track" />
@@ -634,6 +702,15 @@ function Arena({ game, mode, players, match, seconds, inert, onPause, onHowTo, o
                     {flash === 'right' ? <Check /> : <X />}
                   </span>
                 )}
+                {onChip && !match.lockedOut.includes(p.id) && (
+                  <button type="button" className="score-press" onPointerDown={(e) => {
+                    // Pointer down, not click: on a shared tablet every millisecond counts
+                    e.preventDefault()
+                    onChip(p.id)
+                  }} onClick={(e) => e.detail === 0 && onChip(p.id)}>
+                    <span className="visually-hidden">{t('iceberg.buzzFor', { name: p.name })}</span>
+                  </button>
+                )}
               </li>
             )
           })}
@@ -642,6 +719,8 @@ function Arena({ game, mode, players, match, seconds, inert, onPause, onHowTo, o
           {match.buzzed ? t('play.buzzed', { name: players.find((p) => p.id === match.buzzed)?.name ?? '' }) : ''}
         </p>
 
+        {board ?? (
+        <>
         <div className="board">
           <div className="board-slab">
             <GamePreview kind={game.preview} />
@@ -686,6 +765,8 @@ function Arena({ game, mode, players, match, seconds, inert, onPause, onHowTo, o
             </button>
           </div>
         </div>
+        </>
+        )}
 
         <p className="arena-keys">
           <Keycap>P</Keycap> {t('play.keyPause')}
@@ -705,11 +786,14 @@ interface ResultsProps {
   players: Player[]
   match: MatchState
   result: { newBest: boolean; previousBest?: number } | null
+  /** Set for games whose best scores are kept per match length */
+  rounds?: number
+  totalRounds: number
   onAgain: () => void
   onSetup: () => void
 }
 
-function Results({ game, mode, depth, players, match, result, onAgain, onSetup }: ResultsProps) {
+function Results({ game, mode, depth, players, match, result, rounds, totalRounds, onAgain, onSetup }: ResultsProps) {
   const t = useT()
   const ranked = [...players].sort((a, b) => (match.scores[b.id] ?? 0) - (match.scores[a.id] ?? 0))
   const top = match.scores[ranked[0].id] ?? 0
@@ -751,7 +835,9 @@ function Results({ game, mode, depth, players, match, result, onAgain, onSetup }
               {result?.newBest ? (
                 <>
                   <Trophy aria-hidden="true" />
-                  {t('play.newBest', { depth: t(`depth.${depth}`) })}
+                  {rounds
+                    ? t('play.newBestRounds', { depth: t(`depth.${depth}`), n: rounds })
+                    : t('play.newBest', { depth: t(`depth.${depth}`) })}
                 </>
               ) : (
                 t('play.bestWas', { n: result?.previousBest ?? soloScore })
@@ -781,7 +867,7 @@ function Results({ game, mode, depth, players, match, result, onAgain, onSetup }
             </div>
             <div>
               <dt>{t('play.rounds')}</dt>
-              <dd>{Math.min(match.round, ROUNDS)}</dd>
+              <dd>{Math.min(match.round, totalRounds)}</dd>
             </div>
             <div>
               <dt>{t('play.accuracy')}</dt>

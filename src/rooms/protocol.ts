@@ -32,7 +32,7 @@ export const MAX_ROOM = 30
 /** If the host has been gone this long, the longest-standing player takes over */
 export const HOST_GRACE_MS = 12000
 
-const clientId = z.string().regex(/^[a-z0-9]{12}$/)
+export const clientId = z.string().regex(/^[a-z0-9]{12}$/)
 const depth = z.enum(['shallow', 'mid', 'deep'])
 
 export const memberSchema = z.object({
@@ -60,6 +60,8 @@ export const roomStateSchema = z.object({
   scores: z.record(clientId, z.number().int().min(-99999).max(99999)),
   buzzed: clientId.nullable(),
   lockedOut: z.array(clientId).max(MAX_ROOM),
+  /** A game's own shared state; each game checks it against its own schema before use */
+  board: z.unknown().optional(),
 })
 export type RoomState = z.infer<typeof roomStateSchema>
 
@@ -87,7 +89,7 @@ export function parseMessage(event: string, payload: unknown) {
 }
 
 /** The room as it stands when someone opens it */
-export function initialState(hostId: string, game: string, depthValue: RoomState['depth'], size: number): RoomState {
+export function initialState(hostId: string, game: string, depthValue: RoomState['depth'], size: number, rounds = 5): RoomState {
   return {
     rev: 1,
     hostId,
@@ -97,7 +99,7 @@ export function initialState(hostId: string, game: string, depthValue: RoomState
     phase: 'lobby',
     kicked: [],
     round: 0,
-    rounds: 5,
+    rounds: Math.max(1, Math.min(20, rounds)),
     scores: {},
     buzzed: null,
     lockedOut: [],
