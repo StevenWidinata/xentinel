@@ -50,6 +50,7 @@ npm run build && npx vite preview --port 4179
 python tests/e2e/flows_shell.py http://localhost:4179
 python tests/e2e/flows_library.py http://localhost:4179
 python tests/e2e/flows_play_settings_rooms.py http://localhost:4179
+python tests/e2e/flows_rooms.py http://localhost:4179   # real Supabase if .env.local has keys, else build with VITE_ROOMS_LOCAL=1
 python tests/e2e/flows_keyboard.py http://localhost:4179
 python tests/e2e/a11y.py http://localhost:4179 node_modules/axe-core/axe.min.js
 python tests/e2e/vitals.py http://localhost:4179
@@ -65,4 +66,5 @@ Live at **https://xentinel-ten.vercel.app**, on Vercel, connected to this GitHub
 - `vercel.json` holds the setup: the Vite build, `index.html` for every path that is not a file (so deep links like `/games/spin-floe` work), the security headers a meta tag cannot carry (`frame-ancestors`, `nosniff`, referrer, permissions, HSTS), and caching (`assets/*` for a year since file names are hashed, everything else revalidated on each visit).
 - The Content-Security-Policy itself is written into `index.html` at build time (only this site's files, plus the inline theme and preload scripts by hash).
 - `public/og.jpg` is the link preview image, a 1200×630 shot of the home hero. Its URL in `index.html` points at the live domain, so update both if the domain changes.
-- No database and no environment variables: settings and best scores stay in the player's browser.
+- No database: settings and best scores stay in the player's browser.
+- Online rooms use Supabase Realtime (broadcast and presence only, no tables, no login) through the `xentinel` project in Singapore. Vercel holds `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for every environment; both are public by design. For local dev, copy `.env.example` to `.env.local` and fill them in. Without them, rooms stay switched off and the rest of the site works as before.

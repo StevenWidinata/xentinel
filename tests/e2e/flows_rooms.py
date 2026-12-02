@@ -1,7 +1,8 @@
 """Rooms, end to end, with several tabs as separate phones.
 
-Runs against a build made with VITE_ROOMS_LOCAL=1, where tabs of one browser talk over
-BroadcastChannel instead of Supabase Realtime. The room logic on top is the same code.
+Runs against a build with the Supabase keys from .env.local (real Realtime), or one made
+with VITE_ROOMS_LOCAL=1, where tabs of one browser talk over BroadcastChannel instead.
+The room logic on top is the same code.
 
     VITE_ROOMS_LOCAL=1 npm run build && npx vite preview --port 4179
     python tests/e2e/flows_rooms.py http://localhost:4179
@@ -28,6 +29,20 @@ def wait_phase(pg, value, timeout=8000):
         return True
     except Exception:
         return False
+
+
+def eventually(pg, fn, timeout=5000):
+    """Real Realtime takes a few hundred ms; keep looking like a person would, then give up."""
+    waited = 0
+    while waited <= timeout:
+        try:
+            if fn():
+                return True
+        except Exception:
+            pass
+        pg.wait_for_timeout(100)
+        waited += 100
+    return False
 
 
 def open_page(ctx):
@@ -61,17 +76,16 @@ with sync_playwright() as p:
     code = re.search(r'room=([A-Z0-9]{6})', host.url).group(1)
     check('room code is in the address', len(code) == 6)
     check('QR code is drawn', host.locator('.lobby-qr svg[role=img] path').count() == 1)
-    check('host sees one player and a disabled start', host.locator('.seat[data-filled]').count() == 1 and host.locator('button:has-text("Start game")').is_disabled())
+    check('host sees one player and a disabled start', eventually(host, lambda: host.locator('.seat[data-filled]').count() == 1 and host.locator('button:has-text("Start game")').is_disabled()))
 
     # A guest joins with the code
     budi = join(ctx, code, 'Budi')
     check('guest lands in the lobby', wait_phase(budi, 'lobby'))
-    host.wait_for_timeout(600)
-    check('host sees the guest', host.locator('.seat-name', has_text='Budi').count() == 1)
+    check('host sees the guest', eventually(host, lambda: host.locator('.seat-name', has_text='Budi').count() == 1))
     check('guest sees the host marked as host', budi.locator('.seat', has_text='Ana').locator('.seat-host').count() == 1)
     # The bubble types its line in; its text content holds the whole line from the start
-    check('Pip announces the arrival', 'Budi just waddled in.' in host.locator('.room-pip .speech-line').text_content())
-    check('arrival is announced to screen readers', 'Budi' in host.locator('[aria-live=polite]').last.inner_text())
+    check('Pip announces the arrival', eventually(host, lambda: 'Budi just waddled in.' in host.locator('.room-pip .speech-line').text_content()))
+    check('arrival is announced to screen readers', eventually(host, lambda: 'Budi' in host.locator('[aria-live=polite]').last.inner_text()))
     check('guest waits for the host', 'Waiting for Ana' in budi.locator('.lobby-wait').inner_text())
     check('guest has no host controls', budi.locator('#lobby-game').count() == 0)
 
