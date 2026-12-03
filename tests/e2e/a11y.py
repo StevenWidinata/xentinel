@@ -16,6 +16,7 @@ PAGES = [
     ('paused', '/play/spin-floe?mode=device', 'PAUSED'),
     ('results', '/play/echo-count?mode=solo', 'RESULTS'),
     ('howto', '/play/echo-count?mode=solo', 'HOWTO'),
+    ('iceberg-setup', '/play/iceberg-sum?mode=solo&ops=sd', None),
     ('iceberg-answer', '/play/iceberg-sum?mode=solo&depth=shallow', 'ICE_ANSWER'),
     ('iceberg-reveal', '/play/iceberg-sum?mode=solo&depth=shallow', 'ICE_REVEAL'),
     ('iceberg-buzz', '/play/iceberg-sum?mode=device&depth=shallow', 'ICE_BUZZ'),

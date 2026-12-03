@@ -169,9 +169,18 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
     <div className="ice-board" data-phase={revealed ? 'reveal' : flashed ? 'answer' : 'flash'}>
       <div className="ice-stage">
         {revealed ? (
-          <Berg depth={depth} view={{ kind: 'sum', terms: round.terms, totals: round.totals, sum: revealed.sum }} />
+          <Berg
+            depth={depth}
+            view={{
+              kind: 'sum',
+              terms: round.terms,
+              totals: round.totals,
+              sum: revealed.sum,
+              result: !playing ? undefined : myResult && myResult.points > 0 ? { kind: 'right', points: myResult.points } : { kind: 'miss' },
+            }}
+          />
         ) : flashed ? (
-          <Berg depth={depth} view={{ kind: 'ask', total: round.terms.length }} />
+          <Berg depth={depth} view={{ kind: 'ask', terms: round.terms }} />
         ) : (
           <FlashRun terms={round.terms} depth={depth} onDone={() => setFlashed(true)} />
         )}

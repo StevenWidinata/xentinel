@@ -19,6 +19,7 @@ export function IcebergOptions({ options, onChange }: OptionsProps) {
         value: op,
         mark: op === 'sq' ? 'x²' : SIGN[op],
         label: t(`iceberg.op.${op}`),
+        tone: `var(--op-${op}-ui)`,
         // The last of + − × ÷ cannot be switched off
         disabled: ops.includes(op) && !validOps(ops.filter((o) => o !== op)),
       }))}

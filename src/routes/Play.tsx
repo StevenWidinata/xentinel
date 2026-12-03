@@ -51,6 +51,11 @@ interface MatchState {
   lockedOut: string[]
   flash: { id: string; kind: 'right' | 'wrong' } | null
   elapsed: number
+  /** Right answers in a row, per player; a miss or a round won by someone else ends a run */
+  streak: Record<string, number>
+  bestStreak: number
+  /** Who scored this round, so everyone else's run ends when it moves on */
+  scored: string | null
 }
 
 type Action =
@@ -75,31 +80,49 @@ function reducer(s: MatchState, a: Action): MatchState {
         lockedOut: [],
         flash: null,
         elapsed: 0,
+        streak: {},
+        bestStreak: 0,
+        scored: null,
       }
     case 'tick':
       return { ...s, timeLeft: Math.max(0, s.timeLeft - 1), elapsed: s.elapsed + 1 }
     case 'buzz':
       if (s.buzzed || s.lockedOut.includes(a.id)) return s
       return { ...s, buzzed: a.id }
-    case 'point':
+    case 'point': {
+      const run = (s.streak[a.id] ?? 0) + 1
       return {
         ...s,
+        streak: { ...s.streak, [a.id]: run },
+        bestStreak: Math.max(s.bestStreak, run),
+        scored: a.id,
         scores: { ...s.scores, [a.id]: (s.scores[a.id] ?? 0) + (a.amount ?? 100) },
         correct: s.correct + 1,
         buzzed: null,
         lockedOut: [],
         flash: { id: a.id, kind: 'right' },
       }
+    }
     case 'wrong':
       return {
         ...s,
+        streak: { ...s.streak, [a.id]: 0 },
         wrong: s.wrong + 1,
         buzzed: null,
         lockedOut: [...s.lockedOut, a.id],
         flash: { id: a.id, kind: 'wrong' },
       }
     case 'nextRound':
-      return { ...s, round: s.round + 1, timeLeft: a.seconds, buzzed: null, lockedOut: [], elapsed: s.elapsed + 1 }
+      return {
+        ...s,
+        round: s.round + 1,
+        timeLeft: a.seconds,
+        buzzed: null,
+        lockedOut: [],
+        elapsed: s.elapsed + 1,
+        streak: s.scored ? { [s.scored]: s.streak[s.scored] ?? 0 } : {},
+        scored: null,
+      }
     case 'clearFlash':
       return { ...s, flash: null }
   }
@@ -368,6 +391,7 @@ function PlayGame({ game }: { game: Game }) {
                 mode={mode === 'device' ? 'device' : 'solo'}
                 depth={depth}
                 options={options}
+                streaks={match.streak}
                 last={match.round >= rounds}
                 players={players}
                 buzzed={match.buzzed}
@@ -898,6 +922,12 @@ function Results({ game, mode, depth, players, match, result, rounds, totalRound
               <dt>{t('play.accuracy')}</dt>
               <dd>{accuracy}%</dd>
             </div>
+            {rounds !== undefined && (
+              <div>
+                <dt>{t('play.bestRun')}</dt>
+                <dd>{match.bestStreak}</dd>
+              </div>
+            )}
           </dl>
 
           <div className="results-actions">

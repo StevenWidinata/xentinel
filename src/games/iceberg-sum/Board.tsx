@@ -1,36 +1,90 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { useT } from '../../i18n'
 import { useSettings, type Depth } from '../../store/settings'
 import { play } from '../../lib/sound'
-import { LEAD_MS, LEVELS, readAnswer, shown, type Term } from './logic'
+import { LEAD_MS, LEVELS, SIGN, readAnswer, type Term } from './logic'
 import './IcebergSum.css'
 
 /*
   The pieces every way of playing shares: the berg where numbers surface, the
   answer field, and the clock for answering.
+
+  Each operation has its own ink (see --op-* in tokens.css), so a ×3 reads apart
+  from a +3 at a glance, before the sign is even read.
 */
+
+/** How a round turned out for whoever is looking at this screen */
+export type BergResult = { kind: 'right'; points: number } | { kind: 'miss' }
 
 export type BergView =
   | { kind: 'idle' }
-  | { kind: 'number'; term: Term; i: number; total: number; sinking: boolean }
-  | { kind: 'ask'; total: number }
-  | { kind: 'sum'; terms: Term[]; totals: number[]; sum: number }
+  | { kind: 'number'; terms: Term[]; i: number; sinking: boolean }
+  | { kind: 'ask'; terms: Term[] }
+  | { kind: 'sum'; terms: Term[]; totals: number[]; sum: number; result?: BergResult }
+
+/** A term as the floe shows it: the sign on its own chip, then the number */
+function Face({ term }: { term: Term }) {
+  if (term.op === 'start') return <>{term.n}</>
+  if (term.op === 'sq')
+    return (
+      <span className="berg-sq">
+        x<span className="berg-sq-2">2</span>
+      </span>
+    )
+  return (
+    <>
+      <span className="berg-sign">{SIGN[term.op]}</span>
+      {term.n}
+    </>
+  )
+}
+
+// Where the ice chips fly when a sum is right: angle in degrees and distance in px
+const SHARDS = [
+  [-160, 120],
+  [-130, 150],
+  [-100, 130],
+  [-70, 160],
+  [-45, 120],
+  [-20, 140],
+  [-150, 90],
+  [-30, 95],
+]
 
 export function Berg({ view, depth }: { view: BergView; depth: Depth }) {
   const t = useT()
-  const total = view.kind === 'number' || view.kind === 'ask' ? view.total : view.kind === 'sum' ? view.terms.length : 0
+  const terms = view.kind === 'idle' ? [] : view.terms
+  const total = terms.length
   const surfaced = view.kind === 'number' ? view.i + 1 : total
   // Screen readers hear each number as it surfaces, in words, and the sum when it is revealed
-  const spoken = view.kind === 'number' && !view.sinking ? t(`iceberg.say.${view.term.op}`, { n: view.term.n }) : view.kind === 'sum' ? `= ${view.sum}` : ''
+  const spoken =
+    view.kind === 'number' && !view.sinking
+      ? t(`iceberg.say.${view.terms[view.i].op}`, { n: view.terms[view.i].n })
+      : view.kind === 'sum'
+        ? `= ${view.sum}`
+        : ''
+  const result = view.kind === 'sum' ? view.result : undefined
   return (
-    <div className="berg" data-kind={view.kind} style={{ '--berg-ms': `${LEVELS[depth].ms}ms` } as React.CSSProperties}>
+    <div className="berg" data-kind={view.kind} style={{ '--berg-ms': `${LEVELS[depth].ms}ms` } as CSSProperties}>
       <div className="berg-sun" aria-hidden="true" />
       {view.kind === 'number' && (
-        <div key={view.i} className="berg-floe" data-sinking={view.sinking || undefined} aria-hidden="true">
-          <span className="berg-n" data-op={view.term.op}>
-            {shown(view.term)}
-          </span>
-        </div>
+        <>
+          <div key={view.i} className="berg-floe" data-op={view.terms[view.i].op} data-sinking={view.sinking || undefined} aria-hidden="true">
+            <span className="berg-n">
+              <Face term={view.terms[view.i]} />
+            </span>
+          </div>
+          {/* A ring where the floe breaks the surface, and bubbles where it goes down */}
+          <span key={`s${view.i}`} className="berg-splash" data-op={view.terms[view.i].op} aria-hidden="true" />
+          {view.sinking && (
+            <span key={`b${view.i}`} className="berg-bubbles" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+          )}
+        </>
       )}
       {view.kind === 'ask' && (
         <div className="berg-floe berg-floe-rest" aria-hidden="true">
@@ -38,15 +92,32 @@ export function Berg({ view, depth }: { view: BergView; depth: Depth }) {
         </div>
       )}
       {view.kind === 'sum' && (
-        <div className="berg-floe berg-floe-rest" aria-hidden="true">
+        <div className="berg-floe berg-floe-rest berg-floe-sum" data-result={result?.kind} aria-hidden="true">
           <span className="berg-n">{view.sum}</span>
+          {result?.kind === 'miss' && (
+            <svg className="berg-crack" viewBox="0 0 100 100" preserveAspectRatio="none">
+              <polyline points="58,0 52,18 60,30 47,47 55,60 44,78 50,100" pathLength={1} />
+            </svg>
+          )}
         </div>
+      )}
+      {result?.kind === 'right' && (
+        <>
+          <span className="berg-shards" aria-hidden="true">
+            {SHARDS.map(([deg, far], i) => (
+              <i key={i} style={{ '--a': `${deg}deg`, '--d': `${far}px`, '--r': `${(i % 3) * 70 - 70}deg` } as CSSProperties} />
+            ))}
+          </span>
+          <span className="berg-pop" aria-hidden="true">
+            +{result.points}
+          </span>
+        </>
       )}
       <div className="berg-water" aria-hidden="true" />
       {total > 0 && (
         <ol className="berg-dots" aria-label={t('iceberg.progress', { n: surfaced, total })}>
-          {Array.from({ length: total }, (_, i) => (
-            <li key={i} data-on={i < surfaced || undefined} />
+          {terms.map((term, i) => (
+            <li key={i} data-op={term.op} data-on={i < surfaced || undefined} />
           ))}
         </ol>
       )}
@@ -58,15 +129,17 @@ export function Berg({ view, depth }: { view: BergView; depth: Depth }) {
   )
 }
 
-/** The reveal: every number with the total it made, so a slip is easy to find */
+/** The reveal: the round floats back up as small floes, each with the total it made, so a slip is easy to find */
 function Steps({ terms, totals }: { terms: Term[]; totals: number[] }) {
   const t = useT()
   return (
     <ol className="berg-steps" translate="no" aria-label={t('iceberg.steps')}>
       {terms.map((term, i) => (
-        <li key={i} data-op={term.op}>
-          <span className="berg-step-op">{shown(term)}</span>
-          {i > 0 && <span className="berg-step-total">{totals[i]}</span>}
+        <li key={i} data-op={term.op} style={{ '--i': i } as CSSProperties}>
+          <span className="berg-step-floe">
+            <Face term={term} />
+          </span>
+          <span className="berg-step-total">{i > 0 ? `= ${totals[i]}` : ' '}</span>
         </li>
       ))}
     </ol>
@@ -97,7 +170,7 @@ export function FlashRun({ terms, depth, onDone }: { terms: Term[]; depth: Depth
   }, [terms, depth])
 
   const view: BergView =
-    step.i < 0 ? { kind: 'idle' } : { kind: 'number', term: terms[step.i], i: step.i, total: terms.length, sinking: step.sinking }
+    step.i < 0 ? { kind: 'idle' } : { kind: 'number', terms, i: step.i, sinking: step.sinking }
   return <Berg view={view} depth={depth} />
 }
 

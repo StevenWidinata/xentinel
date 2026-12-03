@@ -39,7 +39,7 @@ def open_page(ctx):
 
 
 def numbers(pg):
-    """What surfaced this round, as shown: '7', '+4', '−2', '×3', '÷2', 'x²'"""
+    """What surfaced this round, as its text reads: '7', '+4', '−2', '×3', '÷2', 'x2' (a raised 2)"""
     return pg.evaluate('window.__nums.splice(0)')
 
 
@@ -48,7 +48,7 @@ def calc(tokens):
     for i, tok in enumerate(tokens):
         if i == 0:
             total = int(tok)
-        elif tok == 'x²':
+        elif tok in ('x²', 'x2'):
             total = total * total
         else:
             sign, n = tok[0], int(tok[1:])
@@ -67,7 +67,7 @@ def flip(group, name, on):
 
 
 def size(tok):
-    return None if tok == 'x²' else int(tok.lstrip('+−×÷'))
+    return None if tok in ('x²', 'x2') else int(tok.lstrip('+−×÷'))
 
 
 def eventually(pg, fn, timeout=6000):
@@ -121,8 +121,10 @@ with sync_playwright() as p:
     pg.keyboard.type(str(calc(nums)))
     pg.keyboard.press('Enter')
     check('right answer is confirmed', eventually(pg, lambda: pg.locator('.ice-result[data-kind=right]').count() == 1))
+    check('a right answer pops its points over the floe', pg.locator('.berg-pop').count() == 1 and pg.locator('.berg-shards i').count() == 8)
+    check('one right answer is not a run yet', pg.locator('.ice-streak').count() == 0)
     check('Pip says it was right', 'Right.' in pip(pg))
-    check('reveal walks through each total', pg.locator('.berg-steps li').count() == 4 and pg.locator('.berg-step-total').last.inner_text() == str(calc(nums)))
+    check('reveal walks through each total', pg.locator('.berg-steps li').count() == 4 and pg.locator('.berg-step-total').last.inner_text() == f'= {calc(nums)}')
     score1 = int(pg.locator('.score-value').first.inner_text())
     check('a quick right answer earns 100 to 150', 100 <= score1 <= 150)
     check('next round button has focus', eventually(pg, lambda: pg.evaluate("document.activeElement?.textContent") == 'Next round'))
@@ -137,6 +139,7 @@ with sync_playwright() as p:
     pg.keyboard.press('Enter')
     check('wrong answer shows the real sum', eventually(pg, lambda: f'It was {calc(nums)}' in pip(pg)))
     check('wrong answer earns nothing', int(pg.locator('.score-value').first.inner_text()) == score1)
+    check('a wrong answer cracks the floe', pg.locator('.berg-crack').count() == 1 and pg.locator('.berg-pop').count() == 0)
     pg.wait_for_timeout(300)
     pg.click('button:has-text("Next round")')
 
@@ -163,6 +166,9 @@ with sync_playwright() as p:
         pg.fill('.ice-answer-input', str(calc(numbers(pg))))
         pg.keyboard.press('Enter')
         eventually(pg, lambda: pg.locator('.ice-reveal').count() == 1)
+        run = r - 2  # rounds 3, 4 and 5 right in a row
+        check(f'round {r} shows a run of {run}', pg.locator('.ice-streak').inner_text() == f'{run} in a row')
+        check(f'Pip counts the run in round {r}', f'That is {run} in a row.' in pip(pg))
         if r == 4:
             pg.wait_for_timeout(300)
             pg.click('.ice-reveal button')
@@ -176,6 +182,7 @@ with sync_playwright() as p:
     best = pg.evaluate("JSON.parse(localStorage.getItem('xentinel-scores')).state.best")
     check('best is kept per operation mix', 'iceberg-sum/5/asmdq' in best)
     check('results count 5 rounds', pg.locator('.results-stats dd').nth(1).inner_text() == '5')
+    check('results show the best run', pg.locator('.results-stats dd').nth(3).inner_text() == '3')
 
     # ---------- One device, two players ----------
     pg.goto(base + '/play/iceberg-sum?mode=device&depth=shallow&rounds=5')
@@ -187,13 +194,13 @@ with sync_playwright() as p:
     nums = numbers(pg)
     pg.keyboard.press('l')
     check('a key buzzes once the numbers are done', eventually(pg, lambda: pg.locator('.score-chip[data-buzzed]', has_text='Player 2').count() == 1))
-    check('the buzzer gets the answer field', eventually(pg, lambda: pg.locator('.ice-answer label').inner_text() == 'Player 2, your sum'))
+    check('the buzzer gets the answer field', eventually(pg, lambda: pg.locator('.ice-answer label').inner_text() == 'Player 2, your total'))
     pg.keyboard.type(str(calc(nums) + 2))
     pg.keyboard.press('Enter')
     check('a wrong buzz locks that player out', eventually(pg, lambda: pg.locator('.score-chip[data-locked]', has_text='Player 2').count() == 1))
     check('Pip asks the others', eventually(pg, lambda: 'Anyone else?' in pip(pg)))
     pg.get_by_role('button', name='Buzz for Player 1').click()
-    check('tapping a name buzzes too', eventually(pg, lambda: pg.locator('.ice-answer label').inner_text() == 'Player 1, your sum'))
+    check('tapping a name buzzes too', eventually(pg, lambda: pg.locator('.ice-answer label').inner_text() == 'Player 1, your total'))
     pg.keyboard.type(str(calc(nums)))
     pg.keyboard.press('Enter')
     check('the right buzz scores', eventually(pg, lambda: 'Player 1: right' in pg.locator('.ice-result').inner_text()))
@@ -263,7 +270,7 @@ with sync_playwright() as p:
     host.fill('.ice-answer-input', str(calc(hn)))
     host.keyboard.press('Enter')
     check('the clock reveals when someone never answers', eventually(guest, lambda: guest.locator('.ice-reveal').count() == 1, 22000))
-    check('a silent player is shown the sum', f'The sum was {calc(hn)}' in guest.locator('.ice-result').inner_text())
+    check('a silent player is shown the sum', f'The total was {calc(hn)}' in guest.locator('.ice-result').inner_text())
     host.click('button:has-text("End game")')
     check('ending the game shows results everywhere', eventually(guest, lambda: guest.locator('[data-room-phase="results"]').count() == 1))
     check('the right player wins', 'Ana wins' in guest.locator('#results-title').inner_text())

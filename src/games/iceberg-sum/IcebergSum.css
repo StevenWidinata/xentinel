@@ -61,6 +61,41 @@
   box-shadow: inset 0 1px 0 rgb(244 250 250 / 0.4);
 }
 
+/* Each operation's colours, for anything inside the board that carries a term */
+[data-op] {
+  --op-ink: var(--ink);
+  --op-chip: transparent;
+  --op-glyph: var(--snow);
+  --op-ui: var(--text);
+}
+[data-op='add'] {
+  --op-ink: var(--op-add);
+  --op-chip: var(--op-add-chip);
+  --op-ui: var(--op-add-ui);
+}
+[data-op='sub'] {
+  --op-ink: var(--op-sub);
+  --op-chip: var(--op-sub-chip);
+  --op-ui: var(--op-sub-ui);
+}
+[data-op='mul'] {
+  --op-ink: var(--op-mul);
+  --op-chip: var(--op-mul-chip);
+  --op-glyph: var(--ink);
+  --op-ui: var(--op-mul-ui);
+}
+[data-op='div'] {
+  --op-ink: var(--op-div);
+  --op-chip: var(--op-div-chip);
+  --op-ui: var(--op-div-ui);
+}
+[data-op='sq'] {
+  --op-ink: var(--op-sq);
+  --op-chip: var(--op-sq-chip);
+  --op-glyph: var(--ink);
+  --op-ui: var(--op-sq-ui);
+}
+
 /* The floe a number rides on */
 .berg-floe {
   position: absolute;
@@ -72,13 +107,18 @@
   translate: -50% 0;
   clip-path: polygon(10% 24%, 31% 5%, 63% 0, 87% 15%, 100% 52%, 93% 100%, 6% 100%, 0 60%);
   background: linear-gradient(160deg, var(--ice-sun) 0%, var(--ice-hi) 38%, var(--ice-mid) 70%, var(--ice-low) 100%);
-  animation: berg-rise 240ms var(--ease) backwards;
+  transform-origin: 50% 64%;
+  animation: berg-rise 320ms var(--ease) backwards;
   transition:
-    transform 160ms cubic-bezier(0.4, 0, 1, 1),
-    opacity 160ms linear;
+    transform 180ms cubic-bezier(0.4, 0, 1, 1),
+    opacity 180ms linear;
+}
+/* Squaring catches the low sun full on: a warmer face for the one step that is not a number */
+.berg-floe[data-op='sq'] {
+  background: linear-gradient(160deg, #ffe9c2 0%, var(--ice-sun) 34%, var(--ice-hi) 62%, var(--ice-mid) 100%);
 }
 .berg-floe[data-sinking] {
-  transform: translateY(42%);
+  transform: translateY(42%) rotate(3deg);
   opacity: 0;
 }
 .berg-floe-rest {
@@ -86,10 +126,10 @@
 }
 @keyframes berg-rise {
   from {
-    transform: translateY(46%);
+    transform: translateY(46%) rotate(-4deg);
   }
   to {
-    transform: translateY(0);
+    transform: none;
   }
 }
 
@@ -99,6 +139,9 @@
   left: 50%;
   top: 31%;
   translate: -50% -50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.12em;
   white-space: nowrap;
   font-family: var(--font-display);
   font-variation-settings: 'wdth' 88;
@@ -106,14 +149,203 @@
   font-size: clamp(3.5rem, 2rem + 6vw, 6.5rem);
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  color: var(--ink);
+  color: var(--op-ink, var(--ink));
   letter-spacing: -0.02em;
 }
-.berg-n[data-op='sub'] {
-  color: var(--red-ink);
+/* The sign sits on its own chip in the operation's colour */
+.berg-sign {
+  display: inline-grid;
+  place-items: center;
+  width: 0.82em;
+  height: 0.82em;
+  border-radius: 50%;
+  background: var(--op-chip);
+  color: var(--op-glyph);
+  font-size: 0.72em;
+  letter-spacing: 0;
+  box-shadow: inset 0 -0.06em 0 rgb(10 29 36 / 0.22);
+}
+.berg-sq {
+  font-style: normal;
+}
+.berg-sq-2 {
+  display: inline-block;
+  margin-left: 0.04em;
+  font-size: 0.55em;
+  vertical-align: 0.8em;
+  color: var(--op-ink);
 }
 .berg-q {
   color: var(--ink-2);
+}
+
+/* Where a floe breaks the surface: one ring, once */
+.berg-splash {
+  position: absolute;
+  left: 50%;
+  top: var(--waterline);
+  z-index: 3;
+  width: min(64%, 340px);
+  aspect-ratio: 5 / 1;
+  translate: -50% -50%;
+  border: 2px solid color-mix(in srgb, var(--op-chip) 45%, var(--snow));
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: berg-splash 640ms var(--ease);
+}
+.berg-splash[data-op='start'] {
+  border-color: var(--snow);
+}
+@keyframes berg-splash {
+  from {
+    opacity: 0.9;
+    transform: scale(0.45);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+/* Bubbles left behind as a floe goes down */
+.berg-bubbles {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--waterline) + 18%);
+  z-index: 3;
+  width: 120px;
+  height: 0;
+  translate: -50% 0;
+  pointer-events: none;
+}
+.berg-bubbles i {
+  position: absolute;
+  bottom: 0;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid rgb(244 250 250 / 0.7);
+  border-radius: 50%;
+  opacity: 0;
+  animation: berg-bubble 560ms var(--ease);
+}
+.berg-bubbles i:nth-child(1) {
+  left: 18%;
+}
+.berg-bubbles i:nth-child(2) {
+  left: 42%;
+  width: 12px;
+  height: 12px;
+  animation-delay: 60ms;
+}
+.berg-bubbles i:nth-child(3) {
+  left: 64%;
+  width: 6px;
+  height: 6px;
+  animation-delay: 30ms;
+}
+.berg-bubbles i:nth-child(4) {
+  left: 82%;
+  animation-delay: 90ms;
+}
+@keyframes berg-bubble {
+  from {
+    opacity: 0.9;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-46px);
+  }
+}
+
+/* The answer floe: chips of ice fly off it when the sum is right, a crack runs down it when not */
+.berg-floe-sum[data-result='miss'] .berg-n {
+  color: var(--ink-2);
+}
+.berg-crack {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.2;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  vector-effect: non-scaling-stroke;
+  animation: berg-crack 380ms var(--ease) 120ms backwards;
+}
+@keyframes berg-crack {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.berg-shards {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  z-index: 2;
+  pointer-events: none;
+}
+.berg-shards i {
+  position: absolute;
+  width: 14px;
+  height: 10px;
+  clip-path: polygon(0 30%, 55% 0, 100% 45%, 70% 100%, 15% 85%);
+  background: linear-gradient(160deg, var(--ice-sun), var(--ice-mid));
+  opacity: 0;
+  animation: berg-shard 720ms var(--ease);
+}
+.berg-shards i:nth-child(even) {
+  width: 10px;
+  height: 8px;
+}
+@keyframes berg-shard {
+  from {
+    opacity: 1;
+    transform: rotate(var(--a)) translateX(0) rotate(0);
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: rotate(var(--a)) translateX(var(--d)) rotate(var(--r));
+  }
+}
+.berg-pop {
+  position: absolute;
+  left: 50%;
+  top: 6%;
+  z-index: 4;
+  translate: -50% 0;
+  padding: var(--s-1) var(--s-3);
+  border-radius: var(--r-control);
+  background: var(--snow);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-2);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 6px 16px rgb(1 10 14 / 0.22);
+  opacity: 0;
+  animation: berg-pop 1100ms var(--ease);
+}
+@keyframes berg-pop {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  20%,
+  70% {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
 }
 
 .berg-dots {
@@ -138,8 +370,11 @@
 .berg-dots li[data-on] {
   background: var(--snow);
 }
+.berg-dots li[data-on]:not([data-op='start']) {
+  background: color-mix(in srgb, var(--op-chip) 70%, var(--snow));
+}
 
-/* The reveal: each number with the total it made */
+/* The reveal: each number floats back up as a small floe, with the total it made */
 .berg-steps {
   position: absolute;
   left: var(--s-4);
@@ -149,25 +384,50 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: var(--s-1) var(--s-2);
+  gap: var(--s-2);
   margin: 0;
   padding: 0;
   list-style: none;
-  color: var(--snow);
   font-variant-numeric: tabular-nums;
 }
 .berg-steps li {
   display: grid;
   justify-items: center;
-  min-width: 3ch;
+  gap: var(--s-1);
+  animation: berg-step 360ms var(--ease) backwards;
+  animation-delay: calc(var(--i) * 70ms + 120ms);
 }
-.berg-step-op {
-  font-size: var(--step-1);
+@keyframes berg-step {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.berg-step-floe {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 52px;
+  height: 36px;
+  justify-content: center;
+  padding: 0 var(--s-3);
+  clip-path: polygon(6% 18%, 30% 0, 74% 4%, 96% 22%, 100% 70%, 90% 100%, 8% 100%, 0 62%);
+  background: linear-gradient(160deg, var(--ice-sun), var(--ice-hi) 45%, var(--ice-mid));
+  color: var(--op-ink, var(--ink));
+  font-family: var(--font-display);
   font-weight: 600;
+  font-size: var(--step-1);
+  line-height: 1;
+}
+.berg-step-floe .berg-sign {
+  width: 22px;
+  height: 22px;
+  font-size: var(--step-1);
 }
 .berg-step-total {
+  color: var(--snow);
   font-size: var(--step--1);
-  opacity: 0.75;
+  font-weight: 500;
 }
 
 /* Pip hosts from beside the sea */
@@ -276,6 +536,14 @@
 .ice-result[data-kind='miss']::before {
   background: var(--text-3);
 }
+.ice-streak {
+  padding: 2px var(--s-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-tag);
+  color: var(--text-2);
+  font-size: var(--step--1);
+  font-weight: 500;
+}
 .ice-next {
   margin: 0;
   color: var(--text-3);
@@ -336,5 +604,27 @@
   }
   .ice-panel {
     padding: var(--s-4);
+  }
+  /* Six small floes still fit on one row of a phone, under the answer */
+  .berg-steps {
+    left: var(--s-2);
+    right: var(--s-2);
+    bottom: var(--s-6);
+    flex-wrap: nowrap;
+    gap: var(--s-1);
+  }
+  .berg-step-floe {
+    min-width: 0;
+    height: 30px;
+    padding: 0 var(--s-2);
+    font-size: var(--step-0);
+  }
+  .berg-step-floe .berg-sign {
+    width: 18px;
+    height: 18px;
+    font-size: var(--step-0);
+  }
+  .berg-step-total {
+    font-size: 0.75rem;
   }
 }

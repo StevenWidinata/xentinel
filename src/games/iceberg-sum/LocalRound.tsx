@@ -17,7 +17,7 @@ type Outcome =
 type Phase = 'flash' | 'answer' | 'reveal'
 
 /** One round on this device. The match mounts a fresh one for every round */
-export function LocalRound({ mode, depth, options, last, players, buzzed, lockedOut, paused, onBuzzOpen, onPoint, onWrong, onNext }: LocalRoundProps) {
+export function LocalRound({ mode, depth, options, streaks, last, players, buzzed, lockedOut, paused, onBuzzOpen, onPoint, onWrong, onNext }: LocalRoundProps) {
   const t = useT()
   const [seed, setSeed] = useState(newSeed)
   const opsRaw = options.ops
@@ -135,7 +135,15 @@ export function LocalRound({ mode, depth, options, last, players, buzzed, locked
     lineKey = `reveal-${outcome.kind}`
     if (outcome.kind === 'right') {
       pose = 'cheer'
-      line = device ? t('iceberg.pipRight', { name: name(outcome.who), sum: round.sum }) : t('iceberg.pipRightSolo', { sum: round.sum })
+      const run = streaks[outcome.who] ?? 0
+      line =
+        run >= 2
+          ? device
+            ? t('iceberg.pipStreakDevice', { name: name(outcome.who), n: run })
+            : t('iceberg.pipStreak', { sum: round.sum, n: run })
+          : device
+            ? t('iceberg.pipRight', { name: name(outcome.who), sum: round.sum })
+            : t('iceberg.pipRightSolo', { sum: round.sum })
     } else {
       pose = 'think'
       line =
@@ -165,9 +173,15 @@ export function LocalRound({ mode, depth, options, last, players, buzzed, locked
             depth={depth}
             view={
               phase === 'reveal'
-                ? { kind: 'sum', terms: round.terms, totals: round.totals, sum: round.sum }
+                ? {
+                    kind: 'sum',
+                    terms: round.terms,
+                    totals: round.totals,
+                    sum: round.sum,
+                    result: shownOutcome?.kind === 'right' ? { kind: 'right', points: shownOutcome.points } : { kind: 'miss' },
+                  }
                 : phase === 'answer'
-                  ? { kind: 'ask', total: round.terms.length }
+                  ? { kind: 'ask', terms: round.terms }
                   : { kind: 'idle' }
             }
           />
@@ -223,6 +237,9 @@ export function LocalRound({ mode, depth, options, last, players, buzzed, locked
               {shownOutcome.kind === 'right'
                 ? t('iceberg.gained', { name: device ? name(shownOutcome.who) : t('play.you'), n: shownOutcome.points })
                 : t('iceberg.itWas', { sum: round.sum })}
+              {shownOutcome.kind === 'right' && (streaks[shownOutcome.who] ?? 0) >= 2 && (
+                <span className="ice-streak">{t('iceberg.streak', { n: streaks[shownOutcome.who] })}</span>
+              )}
             </p>
             <button ref={nextRef} type="button" className="btn btn-primary" onClick={next}>
               {last ? t('iceberg.seeResults') : t('play.nextRound')}

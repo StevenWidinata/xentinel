@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { useT } from '../../i18n'
 import './Controls.css'
@@ -152,6 +152,8 @@ export interface ToggleOption<V extends string> {
   /** What shows big on the key, such as a sign */
   mark: string
   label: string
+  /** A colour for the mark while the key is on */
+  tone?: string
   disabled?: boolean
 }
 
@@ -178,7 +180,12 @@ export function Toggles<V extends string>({ legend, hint, value, options, onChan
         {options.map((o) => {
           const on = value.includes(o.value)
           return (
-            <label key={o.value} className="choice-option toggle-key" data-disabled={o.disabled || undefined}>
+            <label
+              key={o.value}
+              className="choice-option toggle-key"
+              data-disabled={o.disabled || undefined}
+              style={o.tone ? ({ '--key-tone': o.tone } as CSSProperties) : undefined}
+            >
               <input
                 type="checkbox"
                 checked={on}

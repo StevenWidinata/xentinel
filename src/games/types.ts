@@ -21,6 +21,8 @@ export interface LocalRoundProps {
   mode: 'solo' | 'device'
   depth: Depth
   options: GameOptions
+  /** Right answers in a row so far, per player, counting this round once it is scored */
+  streaks: Record<string, number>
   last: boolean
   players: LocalPlayer[]
   /** Who holds the buzzer on a shared device, from the match */
