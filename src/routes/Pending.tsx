@@ -15,7 +15,7 @@ export function Pending({ title, body, pose = 'think' }: PendingProps) {
   const t = useT()
   usePageTitle(t(title))
   return (
-    <section className="pending container" aria-labelledby="pending-title">
+    <section className="pending-page container" aria-labelledby="pending-title">
       <div className="pending-card">
         <div className="pending-pip">
           <Pip pose={pose} track />

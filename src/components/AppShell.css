@@ -97,10 +97,15 @@
   color: var(--text);
   background: var(--line);
 }
-.topnav-link[aria-current='page'] {
+.topnav-link[aria-current='page'],
+.topnav-link.pending {
   color: var(--text);
   box-shadow: inset 0 -2px 0 var(--red);
   border-radius: var(--r-control) var(--r-control) 2px 2px;
+}
+/* While a page loads for the first time, the link already reads as chosen, a shade quieter */
+.topnav-link.pending {
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--red) 55%, transparent);
 }
 
 /* EN / ID switch */
@@ -183,7 +188,8 @@
     height: 44px;
     font-size: 1.0625rem;
   }
-  .topnav-link[aria-current='page'] {
+  .topnav-link[aria-current='page'],
+  .topnav-link.pending {
     box-shadow: inset 3px 0 0 var(--red);
     border-radius: 2px var(--r-control) var(--r-control) 2px;
     background: var(--line);
