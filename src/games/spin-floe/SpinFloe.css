@@ -76,8 +76,9 @@
   z-index: 1;
   width: var(--cube);
   height: var(--cube);
-  margin-bottom: 6%;
   perspective: calc(var(--cube) * 4.5);
+  /* Moved every frame as it drifts round the sea */
+  will-change: transform;
 }
 .cube-scene[data-hidden] .cube-tilt {
   visibility: hidden;
@@ -339,7 +340,8 @@
 
 @media (max-width: 760px) {
   .spin-sea {
-    --cube: 168px;
+    /* A little smaller on a phone, so it has room to drift */
+    --cube: 152px;
     height: clamp(280px, 46vh, 340px);
   }
   .cube-net-wrap {

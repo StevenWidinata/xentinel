@@ -4,7 +4,7 @@ import { play } from '../../lib/sound'
 import type { RoomState } from '../../rooms/protocol'
 import { AnswerClock } from '../iceberg-sum/Board'
 import type { PipLine, Room, RoomRoundProps } from '../types'
-import { LAP_MS, ROUND_MS, faceOf, isRight, makeCube, readSpinOptions, spinPoints, type FaceId } from './logic'
+import { ROUND_MS, faceOf, isRight, makeCube, readSpinOptions, spinPoints, type FaceId } from './logic'
 import { LATE_MS, REVEAL_MS, answerSchema, firstBoard, readBoard, type Board } from './room'
 import { CubeNet, PickForm, SpinCube } from './Board'
 
@@ -67,7 +67,7 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
     const results: NonNullable<Board['reveal']>['results'] = {}
     for (const id of Object.keys(s.scores)) {
       const a = answers.current.get(id)
-      const points = a && isRight(cube, answerMode, a.face, a.total) ? spinPoints(a.at - startedAt) : 0
+      const points = a && isRight(cube, answerMode, a.face, a.total) ? spinPoints(cube, a.at - startedAt) : 0
       results[id] = { face: a?.face ?? null, total: a?.total ?? null, points }
       scores[id] = (scores[id] ?? 0) + points
     }
@@ -158,7 +158,7 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
   const win = { face: faceName(cube.winner), sum: winner.sum }
   const total = Object.keys(state.scores).length
   const gotIt = revealed ? Object.values(revealed.results).filter((r) => r.points > 0).length : 0
-  const firstLap = left > ROUND_MS - LAP_MS
+  const firstLap = left > ROUND_MS - cube.motion.lapMs
 
   // What Pip says
   useEffect(() => {

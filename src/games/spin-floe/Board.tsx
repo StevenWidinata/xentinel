@@ -37,15 +37,34 @@ function FaceNums({ nums, per }: { nums: number[]; per: number }) {
 }
 
 /**
- * The cube, turning from the moment it mounts. Time only runs while it is not paused;
- * a room passes the shared start time instead, so every phone shows the same face.
- * The rotation is written straight to the element each frame, not through React.
+ * The cube, drifting and turning from the moment it mounts. Time only runs while it is
+ * not paused; a room passes the round's start time instead, so the cube keeps going
+ * even while the tab is in the background. Position and rotation are written straight
+ * to the elements each frame, not through React.
  */
 export function SpinCube({ cube, per, paused, startedAt }: { cube: Cube; per: number; paused: boolean; startedAt?: number }) {
   const t = useT()
   const reduced = useReducedMotion()
   const ref = useRef<HTMLDivElement>(null)
+  const sceneRef = useRef<HTMLDivElement>(null)
+  // How far the cube can drift from the middle of the sea, in px, so it never leaves it
+  const roam = useRef({ x: 0, y: 0 })
   const [front, setFront] = useState<FaceId>(cube.order[0])
+
+  useEffect(() => {
+    const scene = sceneRef.current
+    const sea = scene?.parentElement
+    if (!scene || !sea) return
+    const measure = () => {
+      // A tilted cube takes up more room than a flat face, so leave a margin for it
+      const size = scene.offsetWidth * 1.45
+      roam.current = { x: Math.max(0, (sea.clientWidth - size) / 2), y: Math.max(0, (sea.clientHeight - size) / 2) }
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(sea)
+    return () => ro.disconnect()
+  }, [])
   // Time spent turning so far, kept across pauses
   const elapsed = useRef(0)
 
@@ -56,14 +75,18 @@ export function SpinCube({ cube, per, paused, startedAt }: { cube: Cube; per: nu
     const frame = (now: number) => {
       elapsed.current = startedAt !== undefined ? Date.now() - startedAt : elapsed.current + (now - last)
       last = now
-      const s = spinAt(cube.order, elapsed.current)
+      const s = spinAt(cube, elapsed.current)
       const el = ref.current
-      if (el) {
+      const scene = sceneRef.current
+      if (el && scene) {
         if (reduced) {
-          // No turning: the face fades out and the next one fades in, already facing front
+          // No drifting or turning: the cube stays put, its face fades out and the next one fades in
+          scene.style.transform = ''
           el.style.transform = toCss(facing(s.front))
           el.style.opacity = s.turn === 0 ? '1' : String(Math.abs(1 - 2 * s.turn))
         } else {
+          const { x, y } = roam.current
+          scene.style.transform = `translate3d(${(s.x * x).toFixed(1)}px, ${(s.y * y).toFixed(1)}px, 0) scale(${(1 + s.z * 0.07).toFixed(3)})`
           el.style.transform = toCss(s.q)
           el.style.opacity = '1'
         }
@@ -77,9 +100,9 @@ export function SpinCube({ cube, per, paused, startedAt }: { cube: Cube; per: nu
 
   const shown = faceOf(cube, front)
   return (
-    <div className="cube-scene" data-hidden={paused || undefined}>
+    <div ref={sceneRef} className="cube-scene" data-hidden={paused || undefined}>
       <div className="cube-tilt">
-        <div ref={ref} className="cube" style={{ transform: toCss(spinAt(cube.order, 0).q) }} aria-hidden="true">
+        <div ref={ref} className="cube" style={{ transform: toCss(spinAt(cube, 0).q) }} aria-hidden="true">
           {FACES.map((id) => {
             const face = faceOf(cube, id)
             return (

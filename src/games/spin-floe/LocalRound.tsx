@@ -7,7 +7,7 @@ import { buzzDevice, play } from '../../lib/sound'
 import { newSeed } from '../iceberg-sum/logic'
 import { AnswerClock } from '../iceberg-sum/Board'
 import type { LocalRoundProps } from '../types'
-import { LAP_MS, ROUND_MS, TYPE_MS, faceOf, isRight, makeCube, readSpinOptions, spinPoints, type FaceId } from './logic'
+import { ROUND_MS, TYPE_MS, faceOf, isRight, makeCube, readSpinOptions, spinPoints, type FaceId } from './logic'
 import { CubeNet, PickForm, SpinCube } from './Board'
 
 type Outcome =
@@ -90,7 +90,7 @@ export function SpinRound({ mode, depth, options, streaks, last, players, buzzed
   const answer = (face: FaceId, value: number | null) => {
     const who = device ? buzzed! : 'you'
     if (isRight(cube, answerMode, face, value)) {
-      const points = spinPoints(ROUND_MS - left)
+      const points = spinPoints(cube, ROUND_MS - left)
       onPoint(who, points)
       setOutcome({ kind: 'right', who, points })
       return
@@ -119,7 +119,7 @@ export function SpinRound({ mode, depth, options, streaks, last, players, buzzed
       line = t('cube.pipTryOthers', { face: faceName(miss.face) })
       lineKey = `miss-${miss.id}`
       pose = 'stand'
-    } else if (left < ROUND_MS - LAP_MS) {
+    } else if (left < ROUND_MS - cube.motion.lapMs) {
       line = device ? t('cube.pipBuzz') : t('cube.pipAsk')
       lineKey = 'ask'
       pose = 'stand'

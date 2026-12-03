@@ -87,7 +87,13 @@ with sync_playwright() as p:
     check('exactly one face is heaviest', sums[0] > sums[1])
     said = pg.locator('.cube-scene [aria-live]').inner_text()
     check('the face in front is read out', any(said.startswith(n + ':') for n in NAMES.values()))
-    check('the cube turns to another face', eventually(pg, lambda: pg.locator('.cube-scene [aria-live]').inner_text() != said, 4000))
+    check('the cube turns to another face', eventually(pg, lambda: pg.locator('.cube-scene [aria-live]').inner_text() != said, 8000))
+    spot = pg.locator('.cube-scene').bounding_box()
+    pg.wait_for_timeout(600)
+    moved = pg.locator('.cube-scene').bounding_box()
+    check('the cube drifts round the sea', abs(spot['x'] - moved['x']) + abs(spot['y'] - moved['y']) > 5)
+    sea = pg.locator('.spin-sea').bounding_box()
+    check('and stays inside it', sea['x'] <= moved['x'] and moved['x'] + moved['width'] <= sea['x'] + sea['width'] and sea['y'] <= moved['y'] and moved['y'] + moved['height'] <= sea['y'] + sea['height'])
     check('six face keys to answer with', pg.locator('.cube-pick').count() == 6)
     win = heaviest(fs)
     pick(pg, win)
@@ -243,6 +249,17 @@ with sync_playwright() as p:
     box = mp.locator('.spin-sea').bounding_box()
     inside = all(box['x'] <= f['x'] and f['x'] + f['width'] <= box['x'] + box['width'] for f in (mp.locator('.net-face').nth(i).bounding_box() for i in range(6)))
     check('the unfolded net fits on a phone', inside)
+
+    # ---------- Reduced motion ----------
+    r = b.new_context(viewport={'width': 1280, 'height': 900}, locale='en-US', reduced_motion='reduce')
+    r.add_init_script(INIT)
+    rp = open_page(r)
+    rp.goto(base + '/play/spin-floe?mode=solo&depth=mid')
+    rp.click('button:has-text("Start")')
+    rp.wait_for_selector('.cube-face')
+    spot = rp.locator('.cube-scene').bounding_box()
+    rp.wait_for_timeout(800)
+    check('with reduced motion the cube stays put', rp.locator('.cube-scene').bounding_box() == spot)
 
     b.close()
 

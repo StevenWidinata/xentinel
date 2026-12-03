@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FACES, PER_CHOICES, RANGE, SIDE, STEP_MS, DWELL_MS, facing, isRight, makeCube, readSpinOptions, spinAt, toCss } from './logic'
+import { FACES, MIN_GAP_MS, PER_CHOICES, RANGE, ROUND_MS, SIDE, TURN_MS, bounceWave, isRight, makeCube, readSpinOptions, spinAt, spinPoints, toCss } from './logic'
 import type { Depth } from '../../store/settings'
 
 const DEPTHS: Depth[] = ['shallow', 'mid', 'deep']
@@ -35,22 +35,70 @@ describe('makeCube', () => {
   })
 })
 
-describe('spin', () => {
-  it('rests on each face of the lap in turn, then loops', () => {
-    const cube = makeCube('mid', 7, 4)
-    for (let i = 0; i < 12; i++) {
-      const s = spinAt(cube.order, i * STEP_MS + DWELL_MS / 2)
-      expect(s.front).toBe(cube.order[i % 6])
-      expect(s.turn).toBe(0)
-      expect(s.q).toEqual(facing(cube.order[i % 6]))
+describe('drift', () => {
+  const cubes = Array.from({ length: 400 }, (_, i) => makeCube('mid', (i * 2654435761) >>> 0, 4))
+
+  it('bounces between -1 and 1 like a ball between walls', () => {
+    expect(bounceWave(0)).toBe(0)
+    expect(bounceWave(1)).toBe(1)
+    expect(bounceWave(2)).toBe(0)
+    expect(bounceWave(3)).toBe(-1)
+    expect(bounceWave(-1)).toBe(-1)
+    expect(bounceWave(0.5)).toBeCloseTo(0.5)
+    expect(bounceWave(1.5)).toBeCloseTo(0.5)
+  })
+
+  it('stays inside the sea, and every turn is a whole rotation', () => {
+    for (const cube of cubes.slice(0, 40)) {
+      for (let ms = 0; ms < ROUND_MS * 2; ms += 137) {
+        const s = spinAt(cube, ms)
+        for (const v of [s.x, s.y, s.z]) expect(Math.abs(v)).toBeLessThanOrEqual(1 + 1e-9)
+        expect(Math.hypot(...s.q)).toBeCloseTo(1)
+      }
+    }
+    expect(toCss(spinAt(cubes[0], 1234).q)).toMatch(/^rotate3d\(/)
+  })
+
+  it('turns a new face to the players at every bounce, never two bounces too close', () => {
+    for (const cube of cubes) {
+      const b = cube.motion.bounces
+      b.forEach((x, i) => {
+        expect(x.face).toBe(cube.order[(i + 1) % 6])
+        expect(x.turn).toBeGreaterThan(0)
+        expect(x.turn).toBeLessThanOrEqual(TURN_MS)
+        if (i > 0) expect(x.at - b[i - 1].at).toBeGreaterThanOrEqual(MIN_GAP_MS)
+        if (b[i + 1]) expect(x.at + x.turn).toBeLessThan(b[i + 1].at)
+      })
+      // Settled after a turn, the face that bounce brought round is at the front
+      const settled = spinAt(cube, b[2].at + b[2].turn + 1)
+      expect(settled.front).toBe(b[2].face)
+      expect(settled.turn).toBe(0)
     }
   })
-  it('turns smoothly between faces', () => {
-    const cube = makeCube('mid', 7, 4)
-    const mid = spinAt(cube.order, DWELL_MS + 300)
-    expect(mid.turn).toBeCloseTo(0.5)
-    expect(Math.hypot(...mid.q)).toBeCloseTo(1)
-    expect(toCss(mid.q)).toMatch(/^rotate3d\(/)
+
+  it('shows every face well inside a round', () => {
+    for (const cube of cubes) {
+      expect(cube.motion.lapMs).toBeLessThan(18000)
+      const seen = new Set<string>()
+      for (let ms = 0; ms <= cube.motion.lapMs; ms += 50) seen.add(spinAt(cube, ms).front)
+      expect(seen.size).toBe(6)
+    }
+  })
+
+  it('keeps bouncing long after the clock, for a round held up by buzzes', () => {
+    for (const cube of cubes.slice(0, 20)) expect(cube.motion.bounces[cube.motion.bounces.length - 1].at).toBeGreaterThan(ROUND_MS * 3)
+  })
+
+  it('drifts the same way on every phone', () => {
+    const a = makeCube('deep', 4242, 6)
+    const b = makeCube('deep', 4242, 6)
+    expect(spinAt(a, 7777)).toEqual(spinAt(b, 7777))
+  })
+
+  it('scores the full 150 until every face has been shown, then less', () => {
+    const cube = cubes[0]
+    expect(spinPoints(cube, cube.motion.lapMs - 1)).toBe(150)
+    expect(spinPoints(cube, ROUND_MS)).toBe(100)
   })
 })
 

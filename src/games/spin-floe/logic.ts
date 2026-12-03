@@ -6,8 +6,10 @@ import { pointsFor, rng } from '../iceberg-sum/logic'
   players find the face whose numbers add up highest.
 
   Pure and seeded like Iceberg Sum, so every phone in a room deals the same cube and,
-  from the same start time, shows the same face at the same moment. The spin is the
-  same at every depth; depth only sets how big the numbers are.
+  from the same start time, drifts it along the same path. The cube roams the sea and
+  bounces off its edges; every bounce slowly turns another face toward the players, at
+  a tilt that shows a neighbouring face too. The motion is the same at every depth;
+  depth only sets how big the numbers are.
 */
 
 /** The six faces, named by the shape each one carries */
@@ -42,13 +44,15 @@ export const RANGE: Record<Depth, [number, number]> = {
 export const ROUND_CHOICES = [5, 8, 10] as const
 export const DEFAULT_ROUNDS = 5
 
-/** How long a face rests facing the players, and how long the turn to the next one takes */
-export const DWELL_MS = 1600
-export const TURN_MS = 600
-export const STEP_MS = DWELL_MS + TURN_MS
-/** One lap shows every face once */
-export const LAP_MS = STEP_MS * FACES.length
-/** Time for a round: a little over two laps */
+/** The longest a bounce takes to turn the next face round; a quick run of bounces turns quicker */
+export const TURN_MS = 1500
+/** Bounces closer together than this, as in a corner, count as one */
+export const MIN_GAP_MS = 1100
+/** How far the drift goes per second, in halves of the sea (the sea is 2 across) */
+export const DRIFT_PER_S = 1.25
+/** A full in-and-out swing toward the players and back */
+export const DEPTH_PERIOD_MS = 9000
+/** Time for a round: long enough for every face to come round at least twice */
 export const ROUND_MS = 30000
 /** Time a player who buzzed on a shared device has to answer */
 export const TYPE_MS = 10000
@@ -76,12 +80,36 @@ export interface Face {
   sum: number
 }
 
+/** A bounce: when it happens, and the face it turns toward the players, at what tilt */
+export interface Bounce {
+  at: number
+  face: FaceId
+  q: Quat
+  /** How long the turn takes, never past the next bounce */
+  turn: number
+}
+
+export interface Motion {
+  /** Where the drift starts and how fast it goes, in sea halves and per ms */
+  x0: number
+  y0: number
+  vx: number
+  vy: number
+  z0: number
+  /** The first face, already turned to the players, and its tilt */
+  q0: Quat
+  bounces: Bounce[]
+  /** By when every face has been turned to the players once */
+  lapMs: number
+}
+
 export interface Cube {
   faces: Face[]
   /** The one heaviest face */
   winner: FaceId
   /** The order faces come to the front, repeated every lap */
   order: FaceId[]
+  motion: Motion
 }
 
 /**
@@ -102,7 +130,8 @@ export function makeCube(depth: Depth, seed: number, per: Per): Cube {
     const gap = sums[0] - sums[1]
     if (gap < 1 || gap > closeEnough) continue
     const winner = faces.find((f) => f.sum === sums[0])!.id
-    return { faces, winner, order: tour(next) }
+    const order = tour(next)
+    return { faces, winner, order, motion: makeMotion(seed, order) }
   }
   // Never reached in the tests; a cube that is plainly won still plays
   const next = rng(seed)
@@ -113,7 +142,8 @@ export function makeCube(depth: Depth, seed: number, per: Per): Cube {
   faces[0].nums[0] = hi
   faces[0].sum = faces[0].nums.reduce((a, b) => a + b, 0)
   const top = Math.max(...faces.map((f) => f.sum))
-  return { faces, winner: faces.find((f) => f.sum === top)!.id, order: tour(next) }
+  const order = tour(next)
+  return { faces, winner: faces.find((f) => f.sum === top)!.id, order, motion: makeMotion(seed, order) }
 }
 
 /** A shuffled lap in which no face is followed by the one on its far side, so every turn is a quarter turn */
@@ -187,30 +217,129 @@ export function toCss([w, x, y, z]: Quat) {
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
 
+/** Rotation b, then a */
+export function mul(a: Quat, b: Quat): Quat {
+  const [aw, ax, ay, az] = a
+  const [bw, bx, by, bz] = b
+  return [
+    aw * bw - ax * bx - ay * by - az * bz,
+    aw * bx + ax * bw + ay * bz - az * by,
+    aw * by - ax * bz + ay * bw + az * bx,
+    aw * bz + ax * by - ay * bx + az * bw,
+  ]
+}
+
+/**
+ * Back and forth between -1 and 1 like a ball between two walls: p runs on for ever,
+ * and every odd whole number of it is a bounce
+ */
+export function bounceWave(p: number) {
+  const u = (((p + 1) % 4) + 4) % 4
+  return u < 2 ? u - 1 : 3 - u
+}
+
+/** How far the drift can run before the motion is worked out: well past any round, even one held up by buzzes */
+const HORIZON_MS = 180000
+
+/** A face turned to the players, then tipped a little on a slant so one of its neighbours shows */
+function tilted(face: FaceId, next: () => number): Quat {
+  const dir = next() * Math.PI * 2
+  const deg = 10 + next() * 12
+  return mul(axisAngle(Math.cos(dir), Math.sin(dir), 0, deg), facing(face))
+}
+
+/** The whole drift for a round, from its seed. Its own stream of numbers, so the faces stay as dealt */
+export function makeMotion(seed: number, order: FaceId[]): Motion {
+  const next = rng((seed ^ 0x5bd1e995) >>> 0)
+  // A slanted heading, never close to straight across or straight up, split between the two directions
+  const angle = ((25 + next() * 40) * Math.PI) / 180
+  const share = Math.cos(angle) / (Math.cos(angle) + Math.sin(angle))
+  const speed = DRIFT_PER_S / 1000
+  const vx = speed * share * (next() < 0.5 ? -1 : 1)
+  const vy = speed * (1 - share) * (next() < 0.5 ? -1 : 1)
+  const x0 = next() * 1.2 - 0.6
+  const y0 = next() * 1.2 - 0.6
+  const z0 = next() * 4
+
+  // Every wall the drift meets, in time order: whenever x0 + vx·t or y0 + vy·t reaches an odd number
+  const hits = (p0: number, v: number) => {
+    const out: number[] = []
+    let k = Math.floor((p0 + (v > 0 ? 1 : -1)) / 2)
+    for (;;) {
+      const wall = 2 * k + 1
+      const t = (wall - p0) / v
+      if (t > HORIZON_MS) return out
+      if (t > 0) out.push(t)
+      k += v > 0 ? 1 : -1
+    }
+  }
+  const times = [...hits(x0, vx), ...hits(y0, vy)].sort((a, b) => a - b)
+  const kept: number[] = []
+  for (const t of times) if (t - (kept[kept.length - 1] ?? -Infinity) >= MIN_GAP_MS) kept.push(t)
+
+  const q0 = tilted(order[0], next)
+  const bounces: Bounce[] = kept.map((at, i) => ({
+    at,
+    face: order[(i + 1) % order.length],
+    q: tilted(order[(i + 1) % order.length], next),
+    turn: Math.min(TURN_MS, ((kept[i + 1] ?? at + TURN_MS * 2) - at) * 0.85),
+  }))
+  const fifth = bounces[order.length - 2]
+  return { x0, y0, vx, vy, z0, q0, bounces, lapMs: fifth ? fifth.at + fifth.turn : HORIZON_MS }
+}
+
 export interface SpinState {
   q: Quat
-  /** The face at the front, or the one arriving once a turn is past halfway */
+  /** The face turned to the players, or the one arriving once a turn is past halfway */
   front: FaceId
   /** 0 while a face rests, 0 to 1 through a turn */
   turn: number
+  /** Where the cube is in the sea, -1 to 1 across and down, and -1 (far) to 1 (near) */
+  x: number
+  y: number
+  z: number
 }
 
-/** Where the cube is at a moment of the round, ms after it started */
-export function spinAt(order: FaceId[], ms: number): SpinState {
-  const k = Math.floor(Math.max(0, ms) / STEP_MS)
-  const within = Math.max(0, ms) - k * STEP_MS
-  const from = order[k % order.length]
-  const to = order[(k + 1) % order.length]
-  if (within < DWELL_MS) return { q: facing(from), front: from, turn: 0 }
-  const turn = (within - DWELL_MS) / TURN_MS
-  return { q: slerp(facing(from), facing(to), ease(turn)), front: turn < 0.5 ? from : to, turn }
+/** Where the cube is and which way it faces, ms after the round started */
+export function spinAt(cube: Pick<Cube, 'order' | 'motion'>, ms: number): SpinState {
+  const t = Math.max(0, ms)
+  const m = cube.motion
+  const x = bounceWave(m.x0 + m.vx * t)
+  const y = bounceWave(m.y0 + m.vy * t)
+  const z = bounceWave(m.z0 + (4 * t) / DEPTH_PERIOD_MS)
+
+  // The last bounce so far, by a binary search: the list is long
+  let lo = 0
+  let hi = m.bounces.length
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1
+    if (m.bounces[mid].at <= t) lo = mid + 1
+    else hi = mid
+  }
+  const k = lo - 1
+  const to = k >= 0 ? m.bounces[k] : null
+  const fromQ = k >= 1 ? m.bounces[k - 1].q : m.q0
+  const fromFace = k >= 1 ? m.bounces[k - 1].face : cube.order[0]
+  let q = to ? to.q : m.q0
+  let front = to ? to.face : cube.order[0]
+  let turn = 0
+  if (to && t - to.at < to.turn) {
+    turn = (t - to.at) / to.turn
+    q = slerp(fromQ, to.q, ease(turn))
+    front = turn < 0.5 ? fromFace : to.face
+  }
+
+  // A slow sway on top, so the cube is never quite still between bounces
+  const sway = mul(axisAngle(0, 1, 0, 4 * Math.sin(t / 1100)), axisAngle(1, 0, 0, 3 * Math.sin(t / 1700)))
+  return { q: mul(sway, q), front, turn, x, y, z }
 }
 
 /**
  * A quicker right answer scores more. The clock for speed starts once the cube has
  * shown every face, so nobody is rushed into guessing before the first lap is done.
  */
-export const spinPoints = (msTaken: number) => pointsFor(Math.max(0, msTaken - LAP_MS), ROUND_MS - LAP_MS)
+export const spinPoints = (cube: Cube, msTaken: number) =>
+  pointsFor(Math.max(0, msTaken - cube.motion.lapMs), Math.max(1000, ROUND_MS - cube.motion.lapMs))
 
 /** Is this answer right? In face mode the face is enough; in total mode its total must match too */
 export function isRight(cube: Cube, mode: AnswerMode, face: FaceId, total?: number | null) {
