@@ -2,6 +2,8 @@ import type { BoardInfo } from '../types'
 import { DEFAULT_ROUNDS, ROUND_CHOICES, readSpinOptions } from './logic'
 import { SpinOptions } from './Options'
 import { SpinRound } from './LocalRound'
+import { SpinRoomRound } from './RoomRound'
+import { firstBoard } from './room'
 
 export const spinFloe: BoardInfo = {
   rounds: ROUND_CHOICES,
@@ -21,4 +23,6 @@ export const spinFloe: BoardInfo = {
   },
   Options: SpinOptions,
   Local: SpinRound,
+  Room: SpinRoomRound,
+  firstBoard,
 }

@@ -1,11 +1,13 @@
-"""Spin Floe, played for real: solo in both answer modes, and one shared device.
+"""Spin Floe, played for real: solo in both answer modes, one shared device, and a room of two phones.
 
 The test reads every face's numbers off the cube, adds them up like a player would,
 and picks the heaviest.
+The room part needs a build with Supabase keys (or VITE_ROOMS_LOCAL=1).
 
     npm run build && npx vite preview --port 4179
     python tests/e2e/flows_spin_floe.py http://localhost:4179
 """
+import re
 import sys
 from playwright.sync_api import sync_playwright
 
@@ -54,7 +56,7 @@ def heaviest(fs):
 
 
 def pip(pg):
-    return pg.locator('.ice-host .speech-line').first.text_content() or ''
+    return pg.locator('.ice-host .speech-line, .room-pip .speech-line').first.text_content() or ''
 
 
 def pick(pg, face):
@@ -172,6 +174,60 @@ with sync_playwright() as p:
     pick(pg, win)
     check('the right buzz scores', eventually(pg, lambda: 'Player 1: right' in pg.locator('.ice-result').inner_text()))
     check('only the right player scores', int(pg.locator('.score-chip', has_text='Player 2').locator('.score-value').inner_text()) == 0)
+
+    # ---------- Room: two phones ----------
+    host = open_page(ctx)
+    host.goto(base + '/rooms?game=spin-floe')
+    host.fill('#create-name', 'Ana')
+    host.click('button:has-text("Open room")')
+    host.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+    code = re.search(r'room=([A-Z0-9]{6})', host.url).group(1)
+    check('lobby offers match lengths', host.get_by_role('group', name='Rounds', exact=True).locator('input[value="5"]').is_checked())
+    host.get_by_role('group', name='Numbers per face').locator('label', has_text='3').click()
+    check('lobby shows the setup', eventually(host, lambda: '3 per face, pick the face' in host.locator('.lobby-game').inner_text()))
+
+    guest = open_page(ctx)
+    guest.goto(f'{base}/rooms?join={code}')
+    guest.fill('#join-name', 'Budi')
+    guest.click('button:has-text("Join room")')
+    guest.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+    check('guest sees the setup', eventually(guest, lambda: '3 per face, pick the face' in guest.locator('.lobby-game').inner_text()))
+    check('guest cannot change it', guest.get_by_role('group', name='Numbers per face').count() == 0)
+    eventually(host, lambda: host.locator('button:has-text("Start game")').is_enabled())
+    host.click('button:has-text("Start game")')
+
+    host.wait_for_selector('.cube-face', timeout=20000)
+    guest.wait_for_selector('.cube-face', timeout=20000)
+    hf, gf = faces(host), faces(guest)
+    check('every phone gets the same cube', hf == gf and all(len(v) == 3 for v in hf.values()))
+    check('no buzzer in a room that plays the cube', host.locator('.buzzer').count() == 0)
+    win = heaviest(gf)
+    wrong = next(k for k in gf if k != win)
+    pick(guest, wrong)
+    check('guest waits after picking', eventually(guest, lambda: f'You picked the {wrong}. Waiting for the others' in guest.locator('.ice-status').inner_text()))
+    check('the guest sees how many have answered', eventually(guest, lambda: '1 of 2 answered' in guest.locator('.ice-status').inner_text()))
+    check('the host can still pick', host.locator('.cube-pick').count() == 6)
+    pick(host, win)
+    check('everyone answered, so the cube unfolds', eventually(host, lambda: host.locator('.net-face').count() == 6))
+    check('host is told they were right', eventually(host, lambda: host.locator('.ice-result[data-kind=right]').count() == 1))
+    check('guest is told what they picked', eventually(guest, lambda: f'You picked the {wrong}. The {win} was heaviest, at {sum(gf[win])}' in guest.locator('.ice-result').inner_text()))
+    check('the guest net marks their pick', guest.locator(f'.net-face[data-face="{wrong}"][data-pick]').count() == 1)
+    check('Pip tells the room how many got it', eventually(guest, lambda: f'1 of 2 got it. The {win}, at {sum(gf[win])}.' in pip(guest)))
+    check('a pick in the first lap scores the full 150', eventually(guest, lambda: guest.locator('.room-scores .seat', has_text='Ana').locator('.seat-score').inner_text().split()[0] == '150'))
+    check('guest score stays at zero', guest.locator('.room-scores .seat', has_text='Budi').locator('.seat-score').inner_text().startswith('0'))
+    host.click('button:has-text("Next round now")')
+    check('next round starts on every phone', eventually(guest, lambda: guest.locator('.net-face').count() == 0 and '2 of 5' in guest.locator('.match-head').inner_text()))
+
+    # Round 2: the guest stays silent; the clock reveals it anyway
+    host.wait_for_selector('.cube-face', timeout=20000)
+    hf = faces(host)
+    pick(host, heaviest(hf))
+    check('the clock reveals when someone never answers', eventually(guest, lambda: guest.locator('.ice-reveal').count() == 1, 40000))
+    win = heaviest(hf)
+    check('a silent player is shown the heaviest face', f'The {win} was heaviest, at {sum(hf[win])}' in guest.locator('.ice-result').inner_text())
+    host.click('button:has-text("End game")')
+    check('ending the game shows results everywhere', eventually(guest, lambda: guest.locator('[data-room-phase="results"]').count() == 1))
+    check('the right player wins', 'Ana wins' in guest.locator('#results-title').inner_text())
 
     # ---------- Phone width ----------
     m = b.new_context(viewport={'width': 375, 'height': 740}, locale='en-US', is_mobile=True, has_touch=True)
