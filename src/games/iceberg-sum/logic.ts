@@ -18,8 +18,6 @@ const LETTER: Record<Op, string> = { add: 'a', sub: 's', mul: 'm', div: 'd', sq:
 export const DEFAULT_OPS: readonly Op[] = ['add', 'sub', 'mul']
 
 export interface Level {
-  /** How many numbers surface in a round, the first included */
-  count: number
   /** Size of the first number and of each number added or taken away, inclusive */
   range: [number, number]
   /** What a total is multiplied or divided by, inclusive */
@@ -33,9 +31,33 @@ export interface Level {
 }
 
 export const LEVELS: Record<Depth, Level> = {
-  shallow: { count: 4, range: [1, 9], factor: [2, 3], sqMax: 9, cap: 100, ms: 1300 },
-  mid: { count: 5, range: [1, 12], factor: [2, 4], sqMax: 10, cap: 200, ms: 1100 },
-  deep: { count: 6, range: [1, 20], factor: [2, 5], sqMax: 12, cap: 400, ms: 900 },
+  shallow: { range: [1, 9], factor: [2, 3], sqMax: 9, cap: 100, ms: 1300 },
+  mid: { range: [1, 12], factor: [2, 4], sqMax: 10, cap: 200, ms: 1100 },
+  deep: { range: [1, 20], factor: [2, 5], sqMax: 12, cap: 400, ms: 900 },
+}
+
+/** How many numbers surface in a round, the first included; players pick, at any depth */
+export const COUNT_CHOICES = [5, 10, 15, 20] as const
+export type Count = (typeof COUNT_CHOICES)[number]
+export const DEFAULT_COUNT: Count = 10
+
+/**
+ * The longest round a set of operations can deal while every total stays whole and
+ * under the cap. Multiplying alone (squares or not) only grows and dividing alone only
+ * shrinks, so they run out of room fast; taking away with dividing only shrinks too.
+ */
+export function longestFor(ops: readonly Op[]): Count {
+  const only = (...allowed: Op[]) => ops.every((o) => allowed.includes(o))
+  if (only('mul', 'sq') || only('div')) return 5
+  if (only('sub', 'div') && ops.includes('div')) return 10
+  return 20
+}
+
+/** Reads a count from a URL or a room, no longer than the operations can deal */
+export const readCount = (raw: string | null | undefined, ops: readonly Op[]): Count => {
+  const n = Number(raw)
+  const picked = (COUNT_CHOICES as readonly number[]).includes(n) ? (n as Count) : DEFAULT_COUNT
+  return Math.min(picked, longestFor(ops)) as Count
 }
 
 export const ROUND_CHOICES = [5, 8, 10, 15] as const
@@ -118,7 +140,7 @@ export function apply(total: number, term: Term): number {
 }
 
 /** How many times a round is dealt again before giving up on a seed; the tests make sure it never comes to that */
-const ATTEMPTS = 400
+const ATTEMPTS = 2000
 
 /**
  * Deals one round from a seed. Each step picks one of the operations that can apply
@@ -127,17 +149,26 @@ const ATTEMPTS = 400
  * If a round paints itself into a corner, it is dealt again from the next seed in line,
  * so every phone still lands on the same round.
  */
-export function makeRound(depth: Depth, seed: number, ops: readonly Op[] = DEFAULT_OPS): Round {
+export function makeRound(depth: Depth, seed: number, ops: readonly Op[] = DEFAULT_OPS, count: number = DEFAULT_COUNT): Round {
   const set = validOps(ops) ? ops : DEFAULT_OPS
+  const n = Math.max(2, Math.min(count, longestFor(set)))
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
-    const round = tryRound(LEVELS[depth], (seed + Math.imul(attempt, 0x9e3779b9)) >>> 0, set)
+    const round = tryRound(LEVELS[depth], n, (seed + Math.imul(attempt, 0x9e3779b9)) >>> 0, set)
     if (round) return round
   }
-  // Out of luck on every attempt: a plain sum with the depth's own sizes
-  return tryRound(LEVELS[depth], seed, ['add'])!
+  // Out of luck on every attempt, which the tests make sure never happens: a gentle up and down that always fits
+  const terms: Term[] = [{ op: 'start', n: 2 }]
+  for (let i = 1; i < n; i++) terms.push(i % 2 ? { op: 'add', n: 2 } : { op: 'sub', n: 1 })
+  const totals: number[] = []
+  terms.reduce((total, term) => {
+    const next = apply(total, term)
+    totals.push(next)
+    return next
+  }, 0)
+  return { terms, totals, sum: totals[totals.length - 1] }
 }
 
-function tryRound(level: Level, seed: number, ops: readonly Op[]): Round | null {
+function tryRound(level: Level, count: number, seed: number, ops: readonly Op[]): Round | null {
   const next = rng(seed)
   const between = (lo: number, hi: number) => lo + Math.floor(next() * (hi - lo + 1))
   const pick = <T,>(xs: readonly T[]) => xs[Math.floor(next() * xs.length)]
@@ -150,7 +181,7 @@ function tryRound(level: Level, seed: number, ops: readonly Op[]): Round | null 
   let start: number
   if (!has('add') && !has('mul') && has('div')) {
     start = 1
-    for (let i = 1; i < level.count; i++) {
+    for (let i = 1; i < count; i++) {
       const f = between(fLo, fHi)
       if (start * f > level.cap) break
       start *= f
@@ -158,12 +189,12 @@ function tryRound(level: Level, seed: number, ops: readonly Op[]): Round | null 
     if (has('sub')) start = Math.min(level.cap, start + between(0, hi))
     if (start < 2) start = between(Math.max(2, lo), hi)
   } else if (!has('add') && !has('mul') && has('sub')) {
-    start = between(hi, Math.min(level.cap, hi * (level.count - 1)))
+    start = between(hi, Math.min(level.cap, hi * (count - 1)))
   } else if (!has('add') && !has('sub') && !has('div')) {
     // Only multiplying (and squaring): start small enough for every step to fit under the cap,
     // with the factors as low as they go while never repeating one straight after itself
     let least = 1
-    for (let i = 1; i < level.count; i++) least *= i % 2 ? fLo : fLo + 1
+    for (let i = 1; i < count; i++) least *= i % 2 ? fLo : fLo + 1
     start = between(Math.max(2, lo), Math.max(2, Math.min(hi, Math.floor(level.cap / least))))
   } else {
     start = between(lo, hi)
@@ -174,7 +205,7 @@ function tryRound(level: Level, seed: number, ops: readonly Op[]): Round | null 
   let total = start
   const used = new Set<Op>()
 
-  for (let i = 1; i < level.count; i++) {
+  for (let i = 1; i < count; i++) {
     const prev = terms[i - 1]
     // Every way this step could go, by operation
     const choices = new Map<Op, number[]>()
@@ -201,7 +232,7 @@ function tryRound(level: Level, seed: number, ops: readonly Op[]): Round | null 
   }
 
   // A round should show off the mix it was asked for: two or more operations if they can fit
-  const wanted = Math.min(ops.length, level.count - 1, 2)
+  const wanted = Math.min(ops.length, count - 1, 2)
   if (used.size < wanted) return null
   return { terms, totals, sum: total }
 }

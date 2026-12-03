@@ -133,7 +133,8 @@ export function Berg({ view, depth }: { view: BergView; depth: Depth }) {
 function Steps({ terms, totals }: { terms: Term[]; totals: number[] }) {
   const t = useT()
   return (
-    <ol className="berg-steps" translate="no" aria-label={t('iceberg.steps')}>
+    // A long round's steps scroll sideways, so the list takes focus to be scrolled from the keyboard
+    <ol className="berg-steps" translate="no" aria-label={t('iceberg.steps')} tabIndex={terms.length > 5 ? 0 : undefined}>
       {terms.map((term, i) => (
         <li key={i} data-op={term.op} style={{ '--i': i } as CSSProperties}>
           <span className="berg-step-floe">

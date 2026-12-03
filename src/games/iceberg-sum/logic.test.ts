@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LEVELS, OPS, apply, makeRound, opsKey, readOps, validOps, type Op } from './logic'
+import { COUNT_CHOICES, LEVELS, OPS, apply, longestFor, makeRound, opsKey, readCount, readOps, validOps, type Op } from './logic'
 import type { Depth } from '../../store/settings'
 
 const DEPTHS: Depth[] = ['shallow', 'mid', 'deep']
@@ -18,11 +18,11 @@ describe('makeRound', () => {
 
   for (const depth of DEPTHS) {
     for (const ops of SETS) {
-      it(`${depth} ${opsKey(ops)}: whole totals, within the cap, only picked operations`, () => {
+      it(`${depth} ${opsKey(ops)}: every count, whole totals, within the cap, only picked operations`, () => {
         const level = LEVELS[depth]
-        for (let seed = 0; seed < 2000; seed++) {
-          const r = makeRound(depth, seed * 2654435761, ops)
-          expect(r.terms.length).toBe(level.count)
+        for (const count of COUNT_CHOICES) for (let seed = 0; seed < 400; seed++) {
+          const r = makeRound(depth, seed * 2654435761, ops, count)
+          expect(r.terms.length).toBe(Math.min(count, longestFor(ops)))
           expect(r.terms[0].op).toBe('start')
           let total = 0
           r.terms.forEach((term, i) => {
@@ -43,7 +43,7 @@ describe('makeRound', () => {
     for (const depth of DEPTHS) {
       for (const ops of SETS.filter((s) => !s.includes('add'))) {
         for (let seed = 0; seed < 500; seed++) {
-          const r = makeRound(depth, seed * 40503, ops)
+          const r = makeRound(depth, seed * 40503, ops, 20)
           expect(r.terms.slice(1).every((t) => t.op !== 'add')).toBe(true)
         }
       }
@@ -63,6 +63,21 @@ describe('makeRound', () => {
       if (new Set(r.terms.slice(1).map((t) => t.op)).size >= 2) mixed++
     }
     expect(mixed).toBe(500)
+  })
+})
+
+describe('numbers per round', () => {
+  it('reads a picked count, and 10 for anything else', () => {
+    for (const n of COUNT_CHOICES) expect(readCount(String(n), ['add', 'sub'])).toBe(n)
+    for (const raw of [null, '', '7', '25', 'ten', '-5']) expect(readCount(raw, ['add', 'sub'])).toBe(10)
+  })
+  it('keeps the count to what the operations can deal', () => {
+    expect(readCount('20', ['mul'])).toBe(5)
+    expect(readCount('20', ['mul', 'sq'])).toBe(5)
+    expect(readCount('15', ['div'])).toBe(5)
+    expect(readCount('20', ['sub', 'div'])).toBe(10)
+    expect(readCount('20', ['sub'])).toBe(20)
+    expect(readCount('20', ['mul', 'div'])).toBe(20)
   })
 })
 

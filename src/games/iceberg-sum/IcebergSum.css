@@ -382,15 +382,30 @@
   bottom: var(--s-8);
   z-index: 3;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
   gap: var(--s-2);
   margin: 0;
-  padding: 0;
+  padding: 0 0 var(--s-1);
   list-style: none;
+  /* A long round scrolls sideways from its first number; a short one sits centred */
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(244 250 250 / 0.35) transparent;
   font-variant-numeric: tabular-nums;
 }
+.berg-steps li:first-child {
+  margin-inline-start: auto;
+}
+.berg-steps li:last-child {
+  margin-inline-end: auto;
+}
+.berg-steps:focus-visible {
+  outline: 2px solid var(--snow);
+  outline-offset: 2px;
+  border-radius: var(--r-tag);
+}
 .berg-steps li {
+  flex: none;
   display: grid;
   justify-items: center;
   gap: var(--s-1);
@@ -610,7 +625,6 @@
     left: var(--s-2);
     right: var(--s-2);
     bottom: var(--s-6);
-    flex-wrap: nowrap;
     gap: var(--s-1);
   }
   .berg-step-floe {

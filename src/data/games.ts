@@ -65,7 +65,7 @@ export const GAMES: Game[] = [
       en: {
         tagline: 'Numbers surface one at a time. Keep the running total in your head.',
         steps: [
-          'Pick the operations: + − × ÷ and x². Depth sets the pace and how big the numbers get.',
+          'Pick the operations: + − × ÷ and x², and how many numbers come up: 5, 10, 15 or 20. Depth sets the pace and how big the numbers get.',
           'The first number starts the total. Each one after it changes it, in order, like a calculator: 6, +4, ×3 makes 30.',
           'Type the total when the last number sinks. It is always a whole number, and a quicker right answer scores more.',
         ],
@@ -73,7 +73,7 @@ export const GAMES: Game[] = [
       id: {
         tagline: 'Angka muncul satu per satu. Simpan totalnya di kepala.',
         steps: [
-          'Pilih operasinya: + − × ÷ dan x². Kedalaman menentukan tempo dan besar angkanya.',
+          'Pilih operasinya: + − × ÷ dan x², dan berapa angka yang muncul: 5, 10, 15, atau 20. Kedalaman menentukan tempo dan besar angkanya.',
           'Angka pertama jadi total awal. Tiap angka berikutnya mengubahnya berurutan, seperti kalkulator: 6, +4, ×3 jadi 30.',
           'Ketik totalnya begitu angka terakhir tenggelam. Hasilnya selalu bilangan bulat, dan makin cepat benar makin besar poinnya.',
         ],

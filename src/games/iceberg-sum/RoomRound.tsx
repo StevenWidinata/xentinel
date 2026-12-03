@@ -3,7 +3,7 @@ import { useT } from '../../i18n'
 import { play } from '../../lib/sound'
 import type { RoomState } from '../../rooms/protocol'
 import type { PipLine, Room, RoomRoundProps } from '../types'
-import { ANSWER_MS, flashLength, makeRound, pointsFor, readOps } from './logic'
+import { ANSWER_MS, flashLength, makeRound, pointsFor, readCount, readOps } from './logic'
 import { LATE_MS, REVEAL_MS, answerSchema, firstBoard, readBoard, type Board } from './room'
 import { AnswerClock, AnswerForm, Berg, FlashRun } from './Board'
 
@@ -35,9 +35,13 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
   const { depth } = state
   const roundNo = state.round
   const { seed } = board
-  // The operations are fixed for the whole match, so every phone deals the same round
+  // The operations and count are fixed for the whole match, so every phone deals the same round
   const opsRaw = state.options?.ops
-  const round = useMemo(() => makeRound(depth, seed, readOps(opsRaw)), [depth, seed, opsRaw])
+  const countRaw = state.options?.count
+  const round = useMemo(() => {
+    const ops = readOps(opsRaw)
+    return makeRound(depth, seed, ops, readCount(countRaw, ops))
+  }, [depth, seed, opsRaw, countRaw])
   const [startedAt] = useState(() => Date.now())
   const flashEnd = startedAt + flashLength(depth, round.terms.length)
   const answers = useRef(new Map<string, { value: number; at: number }>())

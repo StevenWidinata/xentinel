@@ -5,7 +5,7 @@ import { Keycap } from '../../components/ui/Controls'
 import { useT } from '../../i18n'
 import { buzzDevice, play } from '../../lib/sound'
 import type { LocalRoundProps } from '../types'
-import { ANSWER_MS, TYPE_MS, makeRound, newSeed, pointsFor, readOps } from './logic'
+import { ANSWER_MS, TYPE_MS, makeRound, newSeed, pointsFor, readCount, readOps } from './logic'
 import { AnswerClock, AnswerForm, Berg, FlashRun } from './Board'
 
 type Outcome =
@@ -21,7 +21,11 @@ export function LocalRound({ mode, depth, options, streaks, last, players, buzze
   const t = useT()
   const [seed, setSeed] = useState(newSeed)
   const opsRaw = options.ops
-  const round = useMemo(() => makeRound(depth, seed, readOps(opsRaw)), [depth, seed, opsRaw])
+  const countRaw = options.count
+  const round = useMemo(() => {
+    const ops = readOps(opsRaw)
+    return makeRound(depth, seed, ops, readCount(countRaw, ops))
+  }, [depth, seed, opsRaw, countRaw])
   const [stage, setStage] = useState<'flash' | 'answer'>('flash')
   const [left, setLeft] = useState(ANSWER_MS)
   // The typing clock belongs to whoever holds the buzzer, so a new buzz always starts it full
