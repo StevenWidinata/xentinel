@@ -69,7 +69,8 @@ export interface BoardInfo {
   /** The setup controls for the game's own choices */
   Options: ComponentType<OptionsProps>
   Local: ComponentType<LocalRoundProps>
-  Room: ComponentType<RoomRoundProps>
+  /** Games not yet built for rooms leave these out, and play on the buzzer board in a room */
+  Room?: ComponentType<RoomRoundProps>
   /** A room's shared board as a match starts */
-  firstBoard: () => unknown
+  firstBoard?: () => unknown
 }

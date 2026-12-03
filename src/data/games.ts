@@ -121,17 +121,17 @@ export const GAMES: Game[] = [
       en: {
         tagline: 'A cube of numbers never stops turning. Find its heaviest face.',
         steps: [
-          'A cube spins slowly with four numbers on every face.',
-          'Work out which face adds up highest.',
-          'Lock in the face and its total before the others.',
+          'A cube keeps turning, one face to the front at a time, with numbers on every face. Pick 3, 4, 6 or 9 per face.',
+          'Add up each face as it comes round and find the heaviest one. Depth sets how big the numbers are.',
+          'Pick the face, or the face and its total if you chose that. A quicker right answer scores more.',
         ],
       },
       id: {
         tagline: 'Kubus angka terus berputar. Temukan sisi yang paling berat.',
         steps: [
-          'Kubus berputar pelan, tiap sisinya berisi empat angka.',
-          'Cari sisi dengan jumlah terbesar.',
-          'Kunci sisi dan totalnya sebelum yang lain.',
+          'Kubus terus berputar, satu sisi menghadap ke depan bergantian, tiap sisi berisi angka. Pilih 3, 4, 6, atau 9 per sisi.',
+          'Jumlahkan tiap sisi saat lewat dan cari yang paling berat. Kedalaman menentukan besar angkanya.',
+          'Pilih sisinya, atau sisi dan totalnya kalau kamu memilih itu. Makin cepat benar, makin besar poinnya.',
         ],
       },
     },

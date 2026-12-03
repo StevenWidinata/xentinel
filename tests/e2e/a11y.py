@@ -11,12 +11,15 @@ PAGES = [
     ('library-list', '/games?view=list', None),
     ('library-empty', '/games?q=zzzz', None),
     ('detail', '/games/spin-floe', None),
-    ('setup', '/play/spin-floe?mode=device', None),
-    ('arena', '/play/spin-floe?mode=device', 'ARENA'),
-    ('paused', '/play/spin-floe?mode=device', 'PAUSED'),
+    ('setup', '/play/echo-count?mode=device', None),
+    ('arena', '/play/echo-count?mode=device', 'ARENA'),
+    ('paused', '/play/echo-count?mode=device', 'PAUSED'),
     ('results', '/play/echo-count?mode=solo', 'RESULTS'),
     ('howto', '/play/echo-count?mode=solo', 'HOWTO'),
     ('iceberg-setup', '/play/iceberg-sum?mode=solo&ops=sd', None),
+    ('spin-setup', '/play/spin-floe?mode=solo&per=9&answer=total', None),
+    ('spin-play', '/play/spin-floe?mode=solo&per=9&answer=total', 'SPIN_PLAY'),
+    ('spin-reveal', '/play/spin-floe?mode=device', 'SPIN_REVEAL'),
     ('iceberg-answer', '/play/iceberg-sum?mode=solo&depth=shallow', 'ICE_ANSWER'),
     ('iceberg-reveal', '/play/iceberg-sum?mode=solo&depth=shallow', 'ICE_REVEAL'),
     ('iceberg-buzz', '/play/iceberg-sum?mode=device&depth=shallow', 'ICE_BUZZ'),
@@ -34,7 +37,7 @@ with sync_playwright() as p:
     for theme in ['deep', 'ice']:
         for name, path, action in PAGES:
             ctx = b.new_context(viewport={'width': 1280, 'height': 800}, locale='en-US', reduced_motion='reduce', bypass_csp=True)
-            seen = ['spin-floe'] if action != 'HOWTO' else []
+            seen = ['spin-floe', 'echo-count'] if action != 'HOWTO' else []
             ctx.add_init_script(f"localStorage.setItem('xentinel-settings', JSON.stringify({{state: {{theme: '{theme}', muted: true, countdown: false}}, version: 1}})); localStorage.setItem('xentinel-seen-howto', JSON.stringify({json.dumps(seen + ['echo-count', 'iceberg-sum'] if action != 'HOWTO' else [])}))")
             pg = ctx.new_page()
             pg.goto(base + path); pg.wait_for_timeout(700)
@@ -45,6 +48,16 @@ with sync_playwright() as p:
                 pg.wait_for_selector('.ice-keys' if action == 'ICE_BUZZ' else '.ice-answer-input', timeout=15000)
                 if action == 'ICE_REVEAL':
                     pg.fill('.ice-answer-input', '0'); pg.keyboard.press('Enter'); pg.wait_for_timeout(400)
+            elif action in ('SPIN_PLAY', 'SPIN_REVEAL'):
+                pg.click('.setup-actions .btn-primary')
+                pg.wait_for_selector('.cube-face', timeout=15000)
+                if action == 'SPIN_REVEAL':
+                    pg.keyboard.press('a'); pg.wait_for_selector('.cube-pick')
+                    pg.locator('.cube-pick').first.click(); pg.wait_for_timeout(300)
+                    if pg.locator('.net-face').count() == 0:  # the first pick was wrong: the other player tries
+                        pg.get_by_role('button', name='Buzz for Player 2').click(); pg.wait_for_selector('.cube-pick')
+                        pg.locator('.cube-pick').nth(1).click()
+                    pg.wait_for_selector('.net-face', timeout=5000); pg.wait_for_timeout(600)
             elif action in ('ARENA', 'PAUSED', 'RESULTS', 'HOWTO'):
                 pg.click('.setup-actions .btn-primary'); pg.wait_for_timeout(400)
                 if action == 'PAUSED':

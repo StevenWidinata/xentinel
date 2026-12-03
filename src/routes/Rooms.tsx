@@ -15,7 +15,7 @@ import { buzzDevice, play } from '../lib/sound'
 import { CODE_RE, NAME_MAX, cleanName, makeCode, type Member, type RoomState } from '../rooms/protocol'
 import { roomsBackend } from '../rooms/transport'
 import { rememberHosting, useRoom, type RoomEvent } from '../rooms/useRoom'
-import { boardFor } from '../games'
+import { roomBoardFor as boardFor } from '../games'
 import type { PipLine } from '../games/types'
 import './Rooms.css'
 

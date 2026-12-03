@@ -1,0 +1,358 @@
+/* ---------- Spin Floe ----------
+   The one rich thing on the screen: a cube of ice turning over the polar-hour sea.
+   Each face carries a shape and its own colour; everything around it keeps the
+   quiet panels Iceberg Sum uses (.ice-board, .ice-panel and friends). */
+
+[data-face] {
+  --face: var(--ink);
+  --face-ui: var(--text);
+}
+[data-face='circle'] {
+  --face: #10778a;
+  --face-ui: #6fd3de;
+}
+[data-face='triangle'] {
+  --face: #d42b34;
+  --face-ui: #ff8a8f;
+}
+[data-face='square'] {
+  --face: #9a5a00;
+  --face-ui: #f6b75c;
+}
+[data-face='diamond'] {
+  --face: #2a62a8;
+  --face-ui: #9cc0ff;
+}
+[data-face='star'] {
+  --face: #2e7a38;
+  --face-ui: #8fd18a;
+}
+[data-face='cross'] {
+  --face: #3d5560;
+  --face-ui: #c7d6da;
+}
+[data-theme='ice'] [data-face] {
+  --face-ui: var(--face);
+}
+
+.face-shape {
+  display: block;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: var(--face);
+}
+
+/* The sea the cube turns over */
+.spin-sea {
+  --waterline: 72%;
+  --cube: clamp(176px, 20vw, 228px);
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: clamp(320px, 52vh, 440px);
+  overflow: hidden;
+  border-radius: var(--r-panel);
+  background:
+    linear-gradient(180deg, transparent var(--waterline), rgb(28 135 150 / 0.85) var(--waterline), rgb(10 66 81 / 0.96)),
+    linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 46%, var(--sky-haze) var(--waterline));
+  isolation: isolate;
+}
+.spin-sea::before {
+  /* The low sun along the horizon */
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--waterline) - 2px);
+  height: 3px;
+  background: linear-gradient(90deg, transparent 8%, var(--sun) 50%, transparent 92%);
+  opacity: 0.8;
+}
+
+/* The cube */
+.cube-scene {
+  position: relative;
+  z-index: 1;
+  width: var(--cube);
+  height: var(--cube);
+  margin-bottom: 6%;
+  perspective: calc(var(--cube) * 4.5);
+}
+.cube-scene[data-hidden] .cube-tilt {
+  visibility: hidden;
+}
+.cube-tilt {
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  /* Seen a little from above and to one side, so it reads as a cube even while a face rests */
+  transform: rotateX(-12deg) rotateY(16deg);
+}
+.cube {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.cube-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  padding: calc(var(--cube) * 0.06);
+  border-radius: 10px;
+  background: linear-gradient(155deg, var(--ice-sun) 0%, var(--ice-hi) 40%, var(--ice-mid) 100%);
+  box-shadow:
+    inset 0 0 0 1px rgb(10 29 36 / 0.08),
+    inset 0 5px 0 var(--face);
+  backface-visibility: hidden;
+}
+.cube-face .face-shape {
+  width: calc(var(--cube) * 0.13);
+  height: calc(var(--cube) * 0.13);
+}
+/* Its shadow on the water, just below the cube */
+.cube-shadow {
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: calc(100% + var(--cube) * 0.06);
+  width: calc(var(--cube) * 1.1);
+  height: calc(var(--cube) * 0.18);
+  translate: -50% 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(3 23 31 / 0.5), transparent);
+}
+
+/* Numbers on a face */
+.face-nums {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  align-content: center;
+  justify-items: center;
+  gap: 0.25em 0.5em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-variation-settings: 'wdth' 88;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.face-nums[data-per='3'],
+.face-nums[data-per='6'],
+.face-nums[data-per='9'] {
+  grid-template-columns: repeat(3, 1fr);
+}
+.cube-face .face-nums {
+  font-size: calc(var(--cube) * 0.17);
+}
+.cube-face .face-nums[data-per='6'] {
+  font-size: calc(var(--cube) * 0.15);
+}
+.cube-face .face-nums[data-per='9'] {
+  font-size: calc(var(--cube) * 0.13);
+}
+
+/* The reveal: the cube opens out flat, tiles sliding out from the front face */
+.cube-net-wrap {
+  --tile: clamp(72px, 9.5vw, 112px);
+  position: relative;
+  z-index: 1;
+}
+.cube-net {
+  display: grid;
+  grid-template-columns: repeat(4, var(--tile));
+  grid-template-rows: repeat(3, var(--tile));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  /* The net is centred on its front face, the way the cube stood */
+  translate: calc((var(--tile) + 4px) / -2) 0;
+}
+.net-face {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 8px;
+  background: linear-gradient(155deg, var(--ice-sun) 0%, var(--ice-hi) 40%, var(--ice-mid) 100%);
+  box-shadow:
+    inset 0 0 0 1px rgb(10 29 36 / 0.08),
+    inset 0 4px 0 var(--face);
+  animation: net-open 460ms var(--ease) backwards;
+  animation-delay: calc(var(--i) * 40ms);
+}
+@keyframes net-open {
+  from {
+    opacity: 0;
+    transform: translate(calc(var(--fx) * -100%), calc(var(--fy) * -100%)) scale(0.7);
+  }
+}
+.net-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding-top: 2px;
+}
+.net-face .face-shape {
+  width: 16px;
+  height: 16px;
+}
+.net-sum {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-1);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.net-face .face-nums {
+  gap: 1px 4px;
+  color: var(--ink-2);
+  font-size: calc(var(--tile) * 0.14);
+  font-weight: 500;
+}
+.net-face .face-nums[data-per='9'],
+.net-face .face-nums[data-per='6'] {
+  font-size: max(11px, calc(var(--tile) * 0.12));
+}
+.net-face[data-win] {
+  outline: 3px solid var(--snow);
+  outline-offset: 2px;
+  z-index: 1;
+}
+.net-face[data-pick] {
+  outline: 2px dashed var(--snow);
+  outline-offset: 2px;
+}
+.net-face:not([data-win]):not([data-pick]) {
+  opacity: 0.82;
+}
+.net-tag {
+  position: absolute;
+  left: 50%;
+  bottom: -10px;
+  translate: -50% 0;
+  padding: 1px 6px;
+  border-radius: var(--r-tag);
+  background: var(--snow);
+  color: var(--ink);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Picking a face */
+.spin-answer > .cube-picks {
+  flex: 1 1 420px;
+}
+.cube-picks,
+.cube-picks-set {
+  display: grid;
+  gap: var(--s-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.cube-picks legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin-bottom: var(--s-2);
+}
+.cube-pick-row {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--s-2);
+}
+.cube-pick {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--s-1);
+  min-height: 64px;
+  padding: var(--s-2) var(--s-1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--panel-raised);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--step--1);
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--line-strong);
+  transition:
+    border-color var(--t-fast) var(--ease),
+    background-color var(--t-fast) var(--ease),
+    box-shadow var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+.cube-pick .face-shape {
+  width: 26px;
+  height: 26px;
+  fill: var(--face-ui);
+}
+.cube-pick:hover {
+  border-color: var(--face-ui);
+}
+.cube-pick:active,
+.cube-pick:has(input:checked) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--line-strong);
+}
+.cube-pick:has(input:checked) {
+  border-color: var(--face-ui);
+  background: var(--panel-sunk);
+  box-shadow: inset 0 0 0 1px var(--face-ui);
+}
+.cube-pick:focus-visible,
+.cube-pick:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.cube-pick input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.cube-total {
+  display: grid;
+  gap: var(--s-2);
+}
+.cube-picks .field-error {
+  margin: 0;
+  color: var(--accent-text);
+  font-size: var(--step--1);
+}
+
+@media (max-width: 760px) {
+  .spin-sea {
+    --cube: 168px;
+    height: clamp(280px, 46vh, 340px);
+  }
+  .cube-net-wrap {
+    --tile: min(72px, calc((100vw - 96px) / 4));
+  }
+  /* Too narrow to centre on the front face: the whole net is centred instead */
+  .cube-net {
+    translate: none;
+  }
+  .cube-pick-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .cube-pick {
+    min-height: 56px;
+  }
+}

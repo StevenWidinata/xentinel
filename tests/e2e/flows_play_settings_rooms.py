@@ -101,8 +101,8 @@ with sync_playwright() as p:
     check('quit returns to setup', pg.locator('.setup-card').count() == 1)
 
     # ---------- Play: one device buzzers ----------
-    pg.goto(base + '/play/spin-floe?mode=device'); pg.wait_for_timeout(500)
-    pg.evaluate("localStorage.setItem('xentinel-seen-howto', JSON.stringify(['spin-floe']))")
+    pg.goto(base + '/play/echo-count?mode=device'); pg.wait_for_timeout(500)
+    pg.evaluate("localStorage.setItem('xentinel-seen-howto', JSON.stringify(['echo-count']))")
     pg.click('.setup-actions >> text=Start'); pg.wait_for_timeout(400)
     pg.keyboard.press('l'); pg.wait_for_timeout(100)
     check('buzzer key highlights player 2', pg.locator('.score-chip').nth(1).get_attribute('data-buzzed') is not None)
