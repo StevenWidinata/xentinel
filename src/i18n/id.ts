@@ -317,6 +317,11 @@ export const id: Dict = {
     pipNobody: 'Tidak ada yang benar. Jawabannya {sum}.',
     pipLocked: 'Terkunci. Sekarang kita tunggu.',
     pipRoomReveal: '{n} dari {total} benar. Jawabannya {sum}.',
+    steps: 'Cara totalnya terbentuk',
+    ops: 'Operasi',
+    opsHint: 'Pilih campuran apa saja. Sisakan minimal satu dari + − × ÷',
+    op: { add: 'Tambah', sub: 'Kurang', mul: 'Kali', div: 'Bagi', sq: 'Kuadrat' },
+    say: { start: '{n}', add: 'tambah {n}', sub: 'kurang {n}', mul: 'kali {n}', div: 'bagi {n}', sq: 'dikuadratkan' },
   },
   rooms: {
     title: "Room",

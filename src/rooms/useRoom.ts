@@ -273,7 +273,9 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
 
   const actions = useMemo(() => ({
     /** A game with its own board brings its own round count; the others keep five */
-    setGame: (game: string, rounds = 5) => publish((s) => ({ ...s, game, rounds })),
+    setGame: (game: string, rounds = 5) => publish((s) => ({ ...s, game, rounds, options: undefined })),
+    /** A game's own choices, such as Iceberg Sum's operations; each game reads them through its own checks */
+    setOption: (id: string, value: string) => publish((s) => ({ ...s, options: { ...s.options, [id]: value } })),
     setRounds: (rounds: number) => publish((s) => ({ ...s, rounds: Math.max(1, Math.min(20, rounds)) })),
     setDepth: (depth: RoomState['depth']) => publish((s) => ({ ...s, depth })),
     setSize: (size: number) => publish((s) => ({ ...s, size })),

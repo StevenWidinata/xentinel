@@ -3,33 +3,10 @@ import { Pip, type PipPose } from '../../components/Pip'
 import { SpeechBubble } from '../../components/SpeechBubble'
 import { Keycap } from '../../components/ui/Controls'
 import { useT } from '../../i18n'
-import type { Depth } from '../../store/settings'
 import { buzzDevice, play } from '../../lib/sound'
-import { ANSWER_MS, TYPE_MS, makeRound, newSeed, pointsFor } from './logic'
+import type { LocalRoundProps } from '../types'
+import { ANSWER_MS, TYPE_MS, makeRound, newSeed, pointsFor, readOps } from './logic'
 import { AnswerClock, AnswerForm, Berg, FlashRun } from './Board'
-
-export interface LocalPlayer {
-  id: string
-  name: string
-  scarf: string
-  key?: string
-}
-
-interface Props {
-  mode: 'solo' | 'device'
-  depth: Depth
-  last: boolean
-  players: LocalPlayer[]
-  /** Who holds the buzzer on a shared device, from the match */
-  buzzed: string | null
-  lockedOut: string[]
-  paused: boolean
-  /** Tells the match whether buzzer keys and name taps count right now */
-  onBuzzOpen: (open: boolean) => void
-  onPoint: (id: string, points: number) => void
-  onWrong: (id: string) => void
-  onNext: () => void
-}
 
 type Outcome =
   | { kind: 'right'; who: string; points: number }
@@ -40,10 +17,11 @@ type Outcome =
 type Phase = 'flash' | 'answer' | 'reveal'
 
 /** One round on this device. The match mounts a fresh one for every round */
-export function LocalRound({ mode, depth, last, players, buzzed, lockedOut, paused, onBuzzOpen, onPoint, onWrong, onNext }: Props) {
+export function LocalRound({ mode, depth, options, last, players, buzzed, lockedOut, paused, onBuzzOpen, onPoint, onWrong, onNext }: LocalRoundProps) {
   const t = useT()
   const [seed, setSeed] = useState(newSeed)
-  const round = useMemo(() => makeRound(depth, seed), [depth, seed])
+  const opsRaw = options.ops
+  const round = useMemo(() => makeRound(depth, seed, readOps(opsRaw)), [depth, seed, opsRaw])
   const [stage, setStage] = useState<'flash' | 'answer'>('flash')
   const [left, setLeft] = useState(ANSWER_MS)
   // The typing clock belongs to whoever holds the buzzer, so a new buzz always starts it full
@@ -175,7 +153,7 @@ export function LocalRound({ mode, depth, last, players, buzzed, lockedOut, paus
         {phase === 'flash' && !paused ? (
           <FlashRun
             key={seed}
-            numbers={round.numbers}
+            terms={round.terms}
             depth={depth}
             onDone={() => {
               setStage('answer')
@@ -187,9 +165,9 @@ export function LocalRound({ mode, depth, last, players, buzzed, lockedOut, paus
             depth={depth}
             view={
               phase === 'reveal'
-                ? { kind: 'sum', numbers: round.numbers, sum: round.sum }
+                ? { kind: 'sum', terms: round.terms, totals: round.totals, sum: round.sum }
                 : phase === 'answer'
-                  ? { kind: 'ask', total: round.numbers.length }
+                  ? { kind: 'ask', total: round.terms.length }
                   : { kind: 'idle' }
             }
           />

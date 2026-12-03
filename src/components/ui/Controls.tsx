@@ -147,6 +147,56 @@ export function Choice<V extends string>({
   )
 }
 
+export interface ToggleOption<V extends string> {
+  value: V
+  /** What shows big on the key, such as a sign */
+  mark: string
+  label: string
+  disabled?: boolean
+}
+
+interface TogglesProps<V extends string> {
+  legend: string
+  hint?: string
+  value: readonly V[]
+  options: ToggleOption<V>[]
+  onChange: (next: V[]) => void
+}
+
+/** A row of keys that each switch on or off, for picking any mix */
+export function Toggles<V extends string>({ legend, hint, value, options, onChange }: TogglesProps<V>) {
+  const hintId = useId()
+  return (
+    <fieldset className="choice toggles" aria-describedby={hint ? hintId : undefined}>
+      <legend className="ctl-label">{legend}</legend>
+      {hint && (
+        <p id={hintId} className="ctl-hint choice-hint">
+          {hint}
+        </p>
+      )}
+      <div className="choice-options">
+        {options.map((o) => {
+          const on = value.includes(o.value)
+          return (
+            <label key={o.value} className="choice-option toggle-key" data-disabled={o.disabled || undefined}>
+              <input
+                type="checkbox"
+                checked={on}
+                disabled={o.disabled}
+                onChange={() => onChange(on ? value.filter((v) => v !== o.value) : options.map((x) => x.value).filter((v) => v === o.value || value.includes(v)))}
+              />
+              <span className="toggle-mark" aria-hidden="true" translate="no">
+                {o.mark}
+              </span>
+              <span className="toggle-label">{o.label}</span>
+            </label>
+          )
+        })}
+      </div>
+    </fieldset>
+  )
+}
+
 /* ---------- Dialog: native <dialog>, so focus trapping and Escape come for free ---------- */
 
 interface DialogProps {

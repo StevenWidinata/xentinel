@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useT } from '../../i18n'
 import { useSettings, type Depth } from '../../store/settings'
 import { play } from '../../lib/sound'
-import { LEAD_MS, LEVELS, chain, readAnswer, shown } from './logic'
+import { LEAD_MS, LEVELS, readAnswer, shown, type Term } from './logic'
 import './IcebergSum.css'
 
 /*
@@ -12,23 +12,23 @@ import './IcebergSum.css'
 
 export type BergView =
   | { kind: 'idle' }
-  | { kind: 'number'; n: number; i: number; total: number; sinking: boolean }
+  | { kind: 'number'; term: Term; i: number; total: number; sinking: boolean }
   | { kind: 'ask'; total: number }
-  | { kind: 'sum'; numbers: number[]; sum: number }
+  | { kind: 'sum'; terms: Term[]; totals: number[]; sum: number }
 
 export function Berg({ view, depth }: { view: BergView; depth: Depth }) {
   const t = useT()
-  const total = view.kind === 'number' || view.kind === 'ask' ? view.total : view.kind === 'sum' ? view.numbers.length : 0
+  const total = view.kind === 'number' || view.kind === 'ask' ? view.total : view.kind === 'sum' ? view.terms.length : 0
   const surfaced = view.kind === 'number' ? view.i + 1 : total
-  // Screen readers hear each number as it surfaces, and the sum when it is revealed
-  const spoken = view.kind === 'number' && !view.sinking ? shown(view.n, view.i === 0) : view.kind === 'sum' ? `= ${view.sum}` : ''
+  // Screen readers hear each number as it surfaces, in words, and the sum when it is revealed
+  const spoken = view.kind === 'number' && !view.sinking ? t(`iceberg.say.${view.term.op}`, { n: view.term.n }) : view.kind === 'sum' ? `= ${view.sum}` : ''
   return (
     <div className="berg" data-kind={view.kind} style={{ '--berg-ms': `${LEVELS[depth].ms}ms` } as React.CSSProperties}>
       <div className="berg-sun" aria-hidden="true" />
       {view.kind === 'number' && (
         <div key={view.i} className="berg-floe" data-sinking={view.sinking || undefined} aria-hidden="true">
-          <span className="berg-n" data-sign={view.n < 0 ? 'minus' : undefined}>
-            {shown(view.n, view.i === 0)}
+          <span className="berg-n" data-op={view.term.op}>
+            {shown(view.term)}
           </span>
         </div>
       )}
@@ -50,11 +50,7 @@ export function Berg({ view, depth }: { view: BergView; depth: Depth }) {
           ))}
         </ol>
       )}
-      {view.kind === 'sum' && (
-        <p className="berg-chain" translate="no">
-          {chain(view.numbers)} = <strong>{view.sum}</strong>
-        </p>
-      )}
+      {view.kind === 'sum' && <Steps terms={view.terms} totals={view.totals} />}
       <p className="visually-hidden" aria-live="assertive" aria-atomic="true">
         {spoken}
       </p>
@@ -62,8 +58,23 @@ export function Berg({ view, depth }: { view: BergView; depth: Depth }) {
   )
 }
 
+/** The reveal: every number with the total it made, so a slip is easy to find */
+function Steps({ terms, totals }: { terms: Term[]; totals: number[] }) {
+  const t = useT()
+  return (
+    <ol className="berg-steps" translate="no" aria-label={t('iceberg.steps')}>
+      {terms.map((term, i) => (
+        <li key={i} data-op={term.op}>
+          <span className="berg-step-op">{shown(term)}</span>
+          {i > 0 && <span className="berg-step-total">{totals[i]}</span>}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
 /** Plays a round's numbers once from the moment it mounts; remount it to play again */
-export function FlashRun({ numbers, depth, onDone }: { numbers: number[]; depth: Depth; onDone: () => void }) {
+export function FlashRun({ terms, depth, onDone }: { terms: Term[]; depth: Depth; onDone: () => void }) {
   const [step, setStep] = useState<{ i: number; sinking: boolean }>({ i: -1, sinking: false })
   const done = useRef(onDone)
   useEffect(() => {
@@ -72,7 +83,7 @@ export function FlashRun({ numbers, depth, onDone }: { numbers: number[]; depth:
   useEffect(() => {
     const { ms } = LEVELS[depth]
     const timers: number[] = []
-    numbers.forEach((_, i) => {
+    terms.forEach((_, i) => {
       const at = LEAD_MS + i * ms
       timers.push(window.setTimeout(() => {
         setStep({ i, sinking: false })
@@ -81,12 +92,12 @@ export function FlashRun({ numbers, depth, onDone }: { numbers: number[]; depth:
       // Each number sinks a little before the next one, so two in a row never blur together
       timers.push(window.setTimeout(() => setStep({ i, sinking: true }), at + ms * 0.8))
     })
-    timers.push(window.setTimeout(() => done.current(), LEAD_MS + numbers.length * ms))
+    timers.push(window.setTimeout(() => done.current(), LEAD_MS + terms.length * ms))
     return () => timers.forEach((id) => window.clearTimeout(id))
-  }, [numbers, depth])
+  }, [terms, depth])
 
   const view: BergView =
-    step.i < 0 ? { kind: 'idle' } : { kind: 'number', n: numbers[step.i], i: step.i, total: numbers.length, sinking: step.sinking }
+    step.i < 0 ? { kind: 'idle' } : { kind: 'number', term: terms[step.i], i: step.i, total: terms.length, sinking: step.sinking }
   return <Berg view={view} depth={depth} />
 }
 

@@ -15,8 +15,7 @@ import { useReducedMotion } from '../hooks/usePreferences'
 import { buzzDevice, play } from '../lib/sound'
 import { Pending } from './Pending'
 import { usePageTitle } from '../hooks/usePageTitle'
-import { boardFor } from '../games'
-import { LocalRound } from '../games/iceberg-sum/LocalRound'
+import { boardFor, type BoardInfo, type GameOptions } from '../games'
 import './Play.css'
 
 const ROUNDS = 5
@@ -136,8 +135,16 @@ function PlayGame({ game }: { game: Game }) {
   // Games with their own board let players pick the match length
   const roundsParam = Number(params.get('rounds'))
   const rounds = board ? (board.rounds.includes(roundsParam) ? roundsParam : board.defaultRounds) : ROUNDS
-  // Best scores for those games are kept per match length, so a long match never beats a short one unfairly
-  const scoreKey = board ? `${game.slug}/${rounds}` : game.slug
+  // A game's own choices, such as Iceberg Sum's operations
+  const optionsKey = board ? board.optionIds.map((id) => `${id}=${params.get(id) ?? ''}`).join('&') : ''
+  const options: GameOptions = useMemo(
+    () => (board ? board.readOptions(Object.fromEntries(board.optionIds.map((id) => [id, params.get(id)]))) : {}),
+    // optionsKey stands in for the params it was built from
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [board, optionsKey],
+  )
+  // Best scores for those games are kept per match length and per choice, so a long match never beats a short one unfairly
+  const scoreKey = board ? [game.slug, rounds, board.scoreTag(options)].filter(Boolean).join('/') : game.slug
   const best = useScores((s) => s.best[scoreKey])
 
   const setParam = (k: string, v: string) => {
@@ -337,6 +344,9 @@ function PlayGame({ game }: { game: Game }) {
           roundChoices={board?.rounds}
           rounds={rounds}
           onRounds={(n) => setParam('rounds', String(n))}
+          board={board}
+          options={options}
+          onOption={setParam}
           onStart={begin}
           onHowTo={() => setHowTo('setup')}
         />
@@ -353,10 +363,11 @@ function PlayGame({ game }: { game: Game }) {
           onChip={mode === 'device' && buzzOpen ? buzz : undefined}
           board={
             board && (
-              <LocalRound
+              <board.Local
                 key={`${matchId}-${match.round}`}
                 mode={mode === 'device' ? 'device' : 'solo'}
                 depth={depth}
+                options={options}
                 last={match.round >= rounds}
                 players={players}
                 buzzed={match.buzzed}
@@ -398,6 +409,7 @@ function PlayGame({ game }: { game: Game }) {
           result={result}
           rounds={board ? rounds : undefined}
           totalRounds={rounds}
+          summary={board ? board.summary(options, t) : undefined}
           onAgain={launch}
           onSetup={() => setPhase('setup')}
         />
@@ -489,6 +501,10 @@ interface SetupProps {
   roundChoices?: readonly number[]
   rounds: number
   onRounds: (n: number) => void
+  /** The game's own board, whose own choices show under the depth */
+  board: BoardInfo | null
+  options: GameOptions
+  onOption: (id: string, value: string) => void
   onStart: () => void
   onHowTo: () => void
 }
@@ -496,7 +512,7 @@ interface SetupProps {
 const MODE_LINE = { solo: 'pip.setupSolo', device: 'pip.setupDevice', room: 'pip.setupRoom' } as const
 const DEPTH_LINE = { shallow: 'pip.setupShallow', mid: 'pip.setupMid', deep: 'pip.setupDeep' } as const
 
-function Setup({ game, mode, depth, players, onMode, onDepth, roundChoices, rounds, onRounds, onStart, onHowTo }: SetupProps) {
+function Setup({ game, mode, depth, players, onMode, onDepth, roundChoices, rounds, onRounds, board, options, onOption, onStart, onHowTo }: SetupProps) {
   const t = useT()
   const copy = useGameCopy(game)
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -555,6 +571,8 @@ function Setup({ game, mode, depth, players, onMode, onDepth, roundChoices, roun
               { value: 'deep', label: t('depth.deep') },
             ]}
           />
+
+          {board && mode !== 'room' && <board.Options options={options} onChange={onOption} />}
 
           {roundChoices && mode !== 'room' && (
             <Choice
@@ -789,11 +807,13 @@ interface ResultsProps {
   /** Set for games whose best scores are kept per match length */
   rounds?: number
   totalRounds: number
+  /** The game's own choices, named in a few signs or words */
+  summary?: string
   onAgain: () => void
   onSetup: () => void
 }
 
-function Results({ game, mode, depth, players, match, result, rounds, totalRounds, onAgain, onSetup }: ResultsProps) {
+function Results({ game, mode, depth, players, match, result, rounds, totalRounds, summary, onAgain, onSetup }: ResultsProps) {
   const t = useT()
   const ranked = [...players].sort((a, b) => (match.scores[b.id] ?? 0) - (match.scores[a.id] ?? 0))
   const top = match.scores[ranked[0].id] ?? 0
@@ -826,6 +846,11 @@ function Results({ game, mode, depth, players, match, result, rounds, totalRound
         <div className="results-main">
           <p className="results-kicker">
             {game.name}, {t(`depth.${depth}`)}
+            {summary && (
+              <>
+                , <span translate="no">{summary}</span>
+              </>
+            )}
           </p>
           <h1 id="results-title">
             {solo ? t('play.soloScore', { n: soloScore }) : tied ? t('play.tie') : t('play.winner', { name: ranked[0].name })}

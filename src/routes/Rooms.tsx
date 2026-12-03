@@ -16,8 +16,7 @@ import { CODE_RE, NAME_MAX, cleanName, makeCode, type Member, type RoomState } f
 import { roomsBackend } from '../rooms/transport'
 import { rememberHosting, useRoom, type RoomEvent } from '../rooms/useRoom'
 import { boardFor } from '../games'
-import { RoomRound, type PipLine } from '../games/iceberg-sum/RoomRound'
-import { firstBoard } from '../games/iceberg-sum/room'
+import type { PipLine } from '../games/types'
 import './Rooms.css'
 
 const roomGames = GAMES.filter((g) => g.modes.includes('room'))
@@ -519,6 +518,9 @@ function Lobby({ code, room, onLeave }: { code: string; room: Room; onLeave: () 
             {game.name}
             <span>{t(`depth.${state.depth}`)}</span>
             {board && <span>{t('rooms.roundsCount', { n: state.rounds })}</span>}
+            {board && (
+              <span translate="no">{board.summary(board.readOptions(state.options), t)}</span>
+            )}
           </p>
           <h1 id="lobby-title" className="visually-hidden">
             {t('rooms.lobbyTitle', { code })}
@@ -599,6 +601,7 @@ function Lobby({ code, room, onLeave }: { code: string; room: Room; onLeave: () 
                   { value: 'deep', label: t('depth.deep') },
                 ]}
               />
+              {board && <board.Options options={board.readOptions(state.options)} onChange={room.actions.setOption} />}
               {board && (
                 <Choice
                   legend={t('play.rounds')}
@@ -620,7 +623,7 @@ function Lobby({ code, room, onLeave }: { code: string; room: Room; onLeave: () 
         <div className="lobby-actions">
           {room.isHost ? (
             <>
-              <button type="button" className="btn btn-primary" disabled={!canStart} aria-describedby={canStart ? undefined : 'start-needs'} onClick={() => room.actions.start(board ? firstBoard() : undefined)}>
+              <button type="button" className="btn btn-primary" disabled={!canStart} aria-describedby={canStart ? undefined : 'start-needs'} onClick={() => room.actions.start(board ? board.firstBoard() : undefined)}>
                 {t('rooms.startGame')}
               </button>
               {!canStart && (
@@ -723,7 +726,7 @@ function Match({ room, onLeave }: { room: Room; onLeave: () => void }) {
           {state.phase === 'countdown' && room.countdownFrom && <Countdown from={room.countdownFrom} />}
           {board ? (
             <>
-              <RoomRound room={room} onPip={onPip} />
+              <board.Room room={room} onPip={onPip} />
               {room.isHost && (
                 <div className="judge" role="group" aria-label={t('rooms.judge')}>
                   <button type="button" className="btn btn-quiet" onClick={room.actions.end}>

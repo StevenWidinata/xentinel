@@ -60,6 +60,8 @@ export const roomStateSchema = z.object({
   scores: z.record(clientId, z.number().int().min(-99999).max(99999)),
   buzzed: clientId.nullable(),
   lockedOut: z.array(clientId).max(MAX_ROOM),
+  /** A game's own setup choices, set in the lobby; each game reads them through its own checks */
+  options: z.record(z.string().regex(/^[a-z]{1,16}$/), z.string().regex(/^[a-z0-9-]{0,40}$/)).optional(),
   /** A game's own shared state; each game checks it against its own schema before use */
   board: z.unknown().optional(),
 })

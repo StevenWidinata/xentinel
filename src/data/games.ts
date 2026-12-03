@@ -65,17 +65,17 @@ export const GAMES: Game[] = [
       en: {
         tagline: 'Numbers surface one at a time. Keep the running total in your head.',
         steps: [
-          'Numbers surface one by one at a steady pace. Depth sets how fast and how big.',
-          'Keep a running total in your head, no paper. A red number is taken away.',
-          'Type the sum when the last number sinks. A quicker right answer scores more.',
+          'Pick the operations: + − × ÷ and x². Depth sets the pace and how big the numbers get.',
+          'The first number starts the total. Each one after it changes it, in order, like a calculator: 6, +4, ×3 makes 30.',
+          'Type the total when the last number sinks. It is always a whole number, and a quicker right answer scores more.',
         ],
       },
       id: {
         tagline: 'Angka muncul satu per satu. Simpan totalnya di kepala.',
         steps: [
-          'Angka muncul bergantian dengan tempo tetap. Kedalaman menentukan cepat dan besarnya.',
-          'Jumlahkan di kepala, tanpa kertas. Angka merah berarti dikurangi.',
-          'Ketik hasilnya begitu angka terakhir tenggelam. Makin cepat benar, makin besar poinnya.',
+          'Pilih operasinya: + − × ÷ dan x². Kedalaman menentukan tempo dan besar angkanya.',
+          'Angka pertama jadi total awal. Tiap angka berikutnya mengubahnya berurutan, seperti kalkulator: 6, +4, ×3 jadi 30.',
+          'Ketik totalnya begitu angka terakhir tenggelam. Hasilnya selalu bilangan bulat, dan makin cepat benar makin besar poinnya.',
         ],
       },
     },

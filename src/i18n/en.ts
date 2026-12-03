@@ -315,6 +315,11 @@ export const en = {
     pipNobody: 'Nobody. It was {sum}.',
     pipLocked: 'Locked in. Now we wait.',
     pipRoomReveal: '{n} of {total} got it. It was {sum}.',
+    steps: 'How the total grew',
+    ops: 'Operations',
+    opsHint: 'Pick any mix. Keep at least one of + − × ÷',
+    op: { add: 'Add', sub: 'Take away', mul: 'Multiply', div: 'Divide', sq: 'Square' },
+    say: { start: '{n}', add: 'plus {n}', sub: 'minus {n}', mul: 'times {n}', div: 'divided by {n}', sq: 'squared' },
   },
   rooms: {
     title: "Rooms",

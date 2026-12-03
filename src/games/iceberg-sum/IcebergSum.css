@@ -109,7 +109,7 @@
   color: var(--ink);
   letter-spacing: -0.02em;
 }
-.berg-n[data-sign='minus'] {
+.berg-n[data-op='sub'] {
   color: var(--red-ink);
 }
 .berg-q {
@@ -139,21 +139,35 @@
   background: var(--snow);
 }
 
-.berg-chain {
+/* The reveal: each number with the total it made */
+.berg-steps {
   position: absolute;
   left: var(--s-4);
   right: var(--s-4);
   bottom: var(--s-8);
   z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s-1) var(--s-2);
   margin: 0;
+  padding: 0;
+  list-style: none;
   color: var(--snow);
-  font-size: var(--step-1);
   font-variant-numeric: tabular-nums;
-  text-align: center;
-  overflow-wrap: anywhere;
 }
-.berg-chain strong {
+.berg-steps li {
+  display: grid;
+  justify-items: center;
+  min-width: 3ch;
+}
+.berg-step-op {
+  font-size: var(--step-1);
   font-weight: 600;
+}
+.berg-step-total {
+  font-size: var(--step--1);
+  opacity: 0.75;
 }
 
 /* Pip hosts from beside the sea */

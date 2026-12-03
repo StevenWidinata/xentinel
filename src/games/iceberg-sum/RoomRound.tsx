@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { PipPose } from '../../components/Pip'
 import { useT } from '../../i18n'
 import { play } from '../../lib/sound'
 import type { RoomState } from '../../rooms/protocol'
-import type { useRoom } from '../../rooms/useRoom'
-import { ANSWER_MS, flashLength, makeRound, pointsFor } from './logic'
+import type { PipLine, Room, RoomRoundProps } from '../types'
+import { ANSWER_MS, flashLength, makeRound, pointsFor, readOps } from './logic'
 import { LATE_MS, REVEAL_MS, answerSchema, firstBoard, readBoard, type Board } from './room'
 import { AnswerClock, AnswerForm, Berg, FlashRun } from './Board'
 
@@ -14,15 +13,7 @@ import { AnswerClock, AnswerForm, Berg, FlashRun } from './Board'
   (even one who takes over mid-round) has them all; only the host scores and moves on.
 */
 
-type Room = ReturnType<typeof useRoom>
-
-export interface PipLine {
-  text: string
-  key: string
-  pose: PipPose
-}
-
-export function RoomRound({ room, onPip }: { room: Room; onPip: (line: PipLine) => void }) {
+export function RoomRound({ room, onPip }: RoomRoundProps) {
   const state = room.state!
   const board = readBoard(state)
   if (!board || state.phase !== 'playing') {
@@ -44,9 +35,11 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
   const { depth } = state
   const roundNo = state.round
   const { seed } = board
-  const round = useMemo(() => makeRound(depth, seed), [depth, seed])
+  // The operations are fixed for the whole match, so every phone deals the same round
+  const opsRaw = state.options?.ops
+  const round = useMemo(() => makeRound(depth, seed, readOps(opsRaw)), [depth, seed, opsRaw])
   const [startedAt] = useState(() => Date.now())
-  const flashEnd = startedAt + flashLength(depth, round.numbers.length)
+  const flashEnd = startedAt + flashLength(depth, round.terms.length)
   const answers = useRef(new Map<string, { value: number; at: number }>())
   // The listener below outlives renders, so it reads who is here through a ref
   const members = useRef(room.members)
@@ -176,11 +169,11 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
     <div className="ice-board" data-phase={revealed ? 'reveal' : flashed ? 'answer' : 'flash'}>
       <div className="ice-stage">
         {revealed ? (
-          <Berg depth={depth} view={{ kind: 'sum', numbers: round.numbers, sum: revealed.sum }} />
+          <Berg depth={depth} view={{ kind: 'sum', terms: round.terms, totals: round.totals, sum: revealed.sum }} />
         ) : flashed ? (
-          <Berg depth={depth} view={{ kind: 'ask', total: round.numbers.length }} />
+          <Berg depth={depth} view={{ kind: 'ask', total: round.terms.length }} />
         ) : (
-          <FlashRun numbers={round.numbers} depth={depth} onDone={() => setFlashed(true)} />
+          <FlashRun terms={round.terms} depth={depth} onDone={() => setFlashed(true)} />
         )}
       </div>
 
