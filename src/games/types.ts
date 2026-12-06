@@ -33,6 +33,8 @@ export interface LocalRoundProps {
   onBuzzOpen: (open: boolean) => void
   onPoint: (id: string, points: number) => void
   onWrong: (id: string) => void
+  /** Takes a player out of the rest of the round without counting a miss, as after a claim that still stands */
+  onHold?: (id: string) => void
   onNext: () => void
 }
 
@@ -51,6 +53,8 @@ export interface RoomRoundProps {
 
 export interface OptionsProps {
   options: GameOptions
+  /** Some choices only work at some depths */
+  depth: Depth
   onChange: (id: string, value: string) => void
 }
 
@@ -60,8 +64,8 @@ export interface BoardInfo {
   defaultRounds: number
   /** The ids of the game's own choices, as URL params and room keys */
   optionIds: readonly string[]
-  /** Fills in defaults and drops anything unreadable, from a URL or a room */
-  readOptions: (raw: Partial<Record<string, string | null>> | undefined) => GameOptions
+  /** Fills in defaults and drops anything unreadable, from a URL or a room; with a depth, also anything that can't play at it */
+  readOptions: (raw: Partial<Record<string, string | null>> | undefined, depth?: Depth) => GameOptions
   /** Part of the best-score key, so different choices never compete with each other */
   scoreTag: (options: GameOptions) => string
   /** A short line naming the choices, for the lobby and the results */

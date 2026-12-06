@@ -601,7 +601,7 @@ function Lobby({ code, room, onLeave }: { code: string; room: Room; onLeave: () 
                   { value: 'deep', label: t('depth.deep') },
                 ]}
               />
-              {board && <board.Options options={board.readOptions(state.options)} onChange={room.actions.setOption} />}
+              {board && <board.Options options={board.readOptions(state.options, state.depth)} depth={state.depth} onChange={room.actions.setOption} />}
               {board && (
                 <Choice
                   legend={t('play.rounds')}

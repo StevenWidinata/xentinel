@@ -171,6 +171,9 @@ describe('merging tiles', () => {
     // A tile that was merged away, or never existed, isn't an answer
     expect(answerValue(numbers, steps, 4, { ops: [...OPS], all: false })).toBeNull()
     expect(answerValue(numbers, [{ a: 1, op: 'sub', b: 0 }], 4, { ops: [...OPS], all: false })).toBeNull()
+    // A dealt number on its own is never an answer
+    expect(answerValue(numbers, steps.slice(0, 1), 0, { ops: [...OPS], all: false })).toBeNull()
+    expect(answerValue(numbers, [], 2, { ops: [...OPS], all: false })).toBeNull()
     expect(describeSteps(numbers, steps)).toEqual(['75 − 3 = 72', '8 × 2 = 16', '72 + 16 = 88'])
   })
 

@@ -10,8 +10,10 @@
 .ctl-row[data-disabled] .slider-value {
   color: var(--text-3);
 }
-.ctl-row[data-disabled] .slider input {
+.ctl-row[data-disabled] .slider input,
+.switch:disabled {
   opacity: 0.4;
+  cursor: not-allowed;
 }
 .ctl-text {
   display: grid;
@@ -68,10 +70,10 @@
   background: #fff;
   transform: translateX(18px);
 }
-.switch:hover {
+.switch:hover:not(:disabled) {
   border-color: var(--text-3);
 }
-.switch[aria-checked='true']:hover {
+.switch[aria-checked='true']:hover:not(:disabled) {
   border-color: var(--red-press);
 }
 

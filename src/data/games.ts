@@ -175,19 +175,19 @@ export const GAMES: Game[] = [
     preview: 'target',
     copy: {
       en: {
-        tagline: 'Six numbers, one target. Build a calculation that lands on it.',
+        tagline: 'A handful of numbers, one target. Build a calculation that lands on it.',
         steps: [
-          'You get six numbers and a target.',
-          'Combine them with + − × ÷, each number once.',
-          'Exact hits score most, the closest miss still scores.',
+          'You get 4 to 10 numbers and a target.',
+          'Merge two at a time with + − × ÷. Each number once.',
+          'An exact hit scores 10, within 5 scores 7, within 10 scores 5.',
         ],
       },
       id: {
-        tagline: 'Enam angka, satu target. Susun hitungan yang tepat sasaran.',
+        tagline: 'Segenggam angka, satu target. Susun hitungan yang tepat sasaran.',
         steps: [
-          'Kamu dapat enam angka dan satu target.',
-          'Gabungkan dengan + − × ÷, tiap angka sekali.',
-          'Tepat sasaran dapat poin terbanyak, yang paling dekat tetap dapat poin.',
+          'Kamu dapat 4 sampai 10 angka dan satu target.',
+          'Gabungkan dua sekaligus dengan + − × ÷. Tiap angka sekali.',
+          'Tepat sasaran dapat 10, selisih 5 dapat 7, selisih 10 dapat 5.',
         ],
       },
     },

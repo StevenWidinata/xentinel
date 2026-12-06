@@ -1,11 +1,13 @@
 import type { BoardInfo } from './types'
 import { icebergSum } from './iceberg-sum'
 import { spinFloe } from './spin-floe'
+import { targetTide } from './target-tide'
 
 /** Games that have their own board. Every other game still plays on the placeholder board */
 const BOARDS: Record<string, BoardInfo> = {
   'iceberg-sum': icebergSum,
   'spin-floe': spinFloe,
+  'target-tide': targetTide,
 }
 
 export const boardFor = (slug: string): BoardInfo | null => BOARDS[slug] ?? null

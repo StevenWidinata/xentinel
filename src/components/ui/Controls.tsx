@@ -10,12 +10,13 @@ interface SwitchRowProps {
   hint?: string
   checked: boolean
   onChange: (next: boolean) => void
+  disabled?: boolean
 }
 
-export function SwitchRow({ label, hint, checked, onChange }: SwitchRowProps) {
+export function SwitchRow({ label, hint, checked, onChange, disabled }: SwitchRowProps) {
   const id = useId()
   return (
-    <div className="ctl-row">
+    <div className="ctl-row" data-disabled={disabled || undefined}>
       <div className="ctl-text">
         <span id={`${id}-l`} className="ctl-label">
           {label}
@@ -33,6 +34,7 @@ export function SwitchRow({ label, hint, checked, onChange }: SwitchRowProps) {
         aria-checked={checked}
         aria-labelledby={`${id}-l`}
         aria-describedby={hint ? `${id}-h` : undefined}
+        disabled={disabled}
         onClick={() => onChange(!checked)}
       >
         <span className="switch-thumb" />

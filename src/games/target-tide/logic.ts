@@ -35,6 +35,9 @@ export const TIME_CHOICES = [30, 45, 60, 90] as const
 export type Time = (typeof TIME_CHOICES)[number]
 export const DEFAULT_TIME: Time = 60
 
+/** Time a player who buzzed on a shared device has to build their answer */
+export const BUILD_MS = 30000
+
 export const ROUND_CHOICES = [3, 5, 8] as const
 export const DEFAULT_ROUNDS = 5
 
@@ -348,12 +351,14 @@ export function pointsFor(value: number | null, target: number): number {
 }
 
 /**
- * What a finished build is worth: the value of the tile picked as the answer,
- * or nothing when it can't be checked or, with "use every number", tiles are left over
+ * What a finished build is worth: the value of the tile picked as the answer. Nothing
+ * when it can't be checked, when the tile is a dealt number rather than one made from
+ * a merge (a dealt 100 against a target of 104 would score with no working at all), or
+ * when "use every number" is on and tiles are left over
  */
 export function answerValue(numbers: readonly number[], steps: readonly Step[], answer: number, o: Pick<TideOptions, 'ops' | 'all'>): number | null {
   const played = replay(numbers, steps, o.ops)
-  if (!played) return null
+  if (!played || answer < numbers.length) return null
   if (o.all && played.tiles.length !== 1) return null
   return played.tiles.find((t) => t.id === answer)?.value ?? null
 }

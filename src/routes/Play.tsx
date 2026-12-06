@@ -64,6 +64,7 @@ type Action =
   | { type: 'buzz'; id: string }
   | { type: 'point'; id: string; amount?: number }
   | { type: 'wrong'; id: string }
+  | { type: 'hold'; id: string }
   | { type: 'nextRound'; seconds: number }
   | { type: 'clearFlash' }
 
@@ -112,6 +113,8 @@ function reducer(s: MatchState, a: Action): MatchState {
         lockedOut: [...s.lockedOut, a.id],
         flash: { id: a.id, kind: 'wrong' },
       }
+    case 'hold':
+      return { ...s, buzzed: null, lockedOut: [...s.lockedOut, a.id] }
     case 'nextRound':
       return {
         ...s,
@@ -161,10 +164,10 @@ function PlayGame({ game }: { game: Game }) {
   // A game's own choices, such as Iceberg Sum's operations
   const optionsKey = board ? board.optionIds.map((id) => `${id}=${params.get(id) ?? ''}`).join('&') : ''
   const options: GameOptions = useMemo(
-    () => (board ? board.readOptions(Object.fromEntries(board.optionIds.map((id) => [id, params.get(id)]))) : {}),
+    () => (board ? board.readOptions(Object.fromEntries(board.optionIds.map((id) => [id, params.get(id)])), depth) : {}),
     // optionsKey stands in for the params it was built from
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [board, optionsKey],
+    [board, optionsKey, depth],
   )
   // Best scores for those games are kept per match length and per choice, so a long match never beats a short one unfairly
   const scoreKey = board ? [game.slug, rounds, board.scoreTag(options)].filter(Boolean).join('/') : game.slug
@@ -400,6 +403,7 @@ function PlayGame({ game }: { game: Game }) {
                 onBuzzOpen={setBuzzOpen}
                 onPoint={award}
                 onWrong={(id) => dispatch({ type: 'wrong', id })}
+                onHold={(id) => dispatch({ type: 'hold', id })}
                 onNext={() => (match.round >= rounds ? finish() : dispatch({ type: 'nextRound', seconds }))}
               />
             )
@@ -596,7 +600,7 @@ function Setup({ game, mode, depth, players, onMode, onDepth, roundChoices, roun
             ]}
           />
 
-          {board && mode !== 'room' && <board.Options options={options} onChange={onOption} />}
+          {board && mode !== 'room' && <board.Options options={options} depth={depth} onChange={onOption} />}
 
           {roundChoices && mode !== 'room' && (
             <Choice
