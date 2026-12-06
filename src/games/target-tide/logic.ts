@@ -350,6 +350,20 @@ export function pointsFor(value: number | null, target: number): number {
   return 0
 }
 
+/** The most an exact hit in a room can add for speed */
+export const ROOM_BONUS = 3
+
+/**
+ * Points in a room: the same by distance, and an exact hit adds up to 3 more the
+ * sooner it lands, so the quickest exact answer scores a little more than a slow one
+ */
+export function roomPoints(value: number | null, target: number, msTaken: number, roundMs: number): number {
+  const base = pointsFor(value, target)
+  if (base !== 10) return base
+  const share = Math.max(0, Math.min(1, 1 - msTaken / roundMs))
+  return base + Math.round(ROOM_BONUS * share)
+}
+
 /**
  * What a finished build is worth: the value of the tile picked as the answer. Nothing
  * when it can't be checked, when the tile is a dealt number rather than one made from

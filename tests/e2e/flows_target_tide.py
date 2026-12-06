@@ -1,11 +1,14 @@
-"""Target Tide, played for real: solo and one shared device (rooms come in the next phase).
+"""Target Tide, played for real: solo, one shared device, and a room of two phones.
 
 The test reads the target and the numbers off the sea, works out every number the
 deal can make with a small search, and taps the merges in like a player would.
 
     npm run build && npx vite preview --port 4179
     python tests/e2e/flows_target_tide.py http://localhost:4179
+
+The room part needs a build with Supabase keys (or VITE_ROOMS_LOCAL=1).
 """
+import re
 import sys
 from playwright.sync_api import sync_playwright
 
@@ -115,7 +118,11 @@ def points(off):
 
 
 def pip(pg):
-    return pg.locator('.ice-host .speech-line').first.text_content() or ''
+    return pg.locator('.ice-host .speech-line, .room-pip .speech-line').first.text_content() or ''
+
+
+def seat(pg, who):
+    return int(pg.locator('.room-scores .seat', has_text=who).locator('.seat-score').inner_text().split()[0])
 
 
 with sync_playwright() as p:
@@ -276,6 +283,74 @@ with sync_playwright() as p:
         check('the claim that is not closer scores nothing', eventually(pg, lambda: score(pg, 'Player 1') == 10 + points(off)) and score(pg, 'Player 2') == 0)
     else:
         results.append('SKIP  no near value in this deal for the standing-claim round')
+
+    # ---------- Room: two phones ----------
+    host = open_page(ctx)
+    host.goto(base + '/rooms?game=target-tide')
+    host.fill('#create-name', 'Ana')
+    host.click('button:has-text("Open room")')
+    host.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+    code = re.search(r'room=([A-Z0-9]{6})', host.url).group(1)
+    host.get_by_role('group', name='Numbers', exact=True).locator('label', has_text='4').click()
+    host.get_by_role('group', name='Seconds per round', exact=True).locator('label', has_text='30').click()
+    check('lobby shows the setup', eventually(host, lambda: '4 numbers, 1 big, + − × ÷, 30 s' in host.locator('.lobby-game').inner_text()))
+
+    guest = open_page(ctx)
+    guest.goto(f'{base}/rooms?join={code}')
+    guest.fill('#join-name', 'Budi')
+    guest.click('button:has-text("Join room")')
+    guest.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+    check('guest sees the setup', eventually(guest, lambda: '4 numbers, 1 big' in guest.locator('.lobby-game').inner_text()))
+    check('guest cannot change it', guest.get_by_role('group', name='Numbers', exact=True).count() == 0)
+    eventually(host, lambda: host.locator('button:has-text("Start game")').is_enabled())
+    host.click('button:has-text("Start game")')
+
+    host.wait_for_selector('.tide-floe', timeout=20000)
+    guest.wait_for_selector('.tide-floe', timeout=20000)
+    target, nums = sea(host)
+    check('every phone gets the same deal', sea(guest) == (target, nums) and len(nums) == 4)
+    check('no buzzer in a room that builds', host.locator('.buzzer').count() == 0)
+    check('everyone can build at once', host.locator('.tide-floe[tabindex="0"]').count() == 4 and guest.locator('.tide-floe[tabindex="0"]').count() == 4)
+    ways = reachable(nums)
+    near = sorted((v for v in ways if 0 < abs(v - target) <= 10 and v not in nums), key=lambda v: abs(v - target))
+    gv = near[0] if near else next(v for v in ways if v != target and v not in nums)
+    goff = abs(gv - target)
+    build(guest, ways[gv])
+    guest.click(f'button:has-text("Answer {gv}")')
+    check('guest waits after answering', eventually(guest, lambda: f'You answered {gv}, {goff} away. Waiting for the others' in guest.locator('.ice-status').inner_text()))
+    check('the guest sees how many have answered', eventually(guest, lambda: '1 of 2 answered' in guest.locator('.ice-status').inner_text()))
+    check('the answered build stays on the sea, still', guest.locator('.tide-floe[tabindex="0"]').count() == 0)
+    build(host, ways[target])
+    host.click(f'button:has-text("Answer {target}")')
+    check('everyone answered, so the working is revealed', eventually(guest, lambda: guest.locator('.tide-rank').count() == 2))
+    check('closest first', guest.locator('.tide-rank').first.locator('.tide-rank-name').inner_text() == 'Ana')
+    check('your own row is marked', guest.locator('.tide-rank[data-me] .tide-rank-name').inner_text() == 'Budi (you)')
+    check('each row shows its working', guest.locator('.tide-rank').first.locator('.tide-rank-way').inner_text().count('=') == len(ways[target]))
+    ana = seat(guest, 'Ana')
+    check('a quick exact hit scores a little over 10', 11 <= ana <= 13)
+    check('the host is told so', f'You: on target, +{ana}' in host.locator('.ice-result').inner_text())
+    check('a near answer scores by distance, no speed bonus', eventually(guest, lambda: seat(guest, 'Budi') == points(goff)))
+    check('Pip names who got there first', eventually(guest, lambda: '1 on target. Ana got there first.' in pip(guest)))
+    check('no other way is shown after an exact hit', guest.locator('.tide-working[data-tone=way]').count() == 0)
+    host.click('button:has-text("Next round now")')
+    check('next round starts on every phone', eventually(guest, lambda: guest.locator('.tide-rank').count() == 0 and '2 of 5' in guest.locator('.match-head').inner_text()))
+
+    # Round 2: the guest builds but never presses Answer, the host does nothing; the clock sends the guest's build
+    guest.wait_for_selector('.tide-floe[tabindex="0"]', timeout=20000)
+    target, nums = sea(guest)
+    a, c = sorted(nums)[:2]
+    if a + c == target:
+        a, c = sorted(nums)[1:3]
+    build(guest, [(a, 'add', c)])
+    check('time up sends the closest number built', eventually(guest, lambda: guest.locator('.tide-rank').count() == 2, 40000))
+    first = guest.locator('.tide-rank').first
+    check('the build that went in is ranked first', first.locator('.tide-rank-name').inner_text() == 'Budi (you)' and str(a + c) in first.locator('.tide-rank-value').inner_text())
+    check('a player with nothing built shows no answer', 'No answer' in guest.locator('.tide-rank').nth(1).inner_text())
+    check('the host is told no answer counted', 'No answer counted' in host.locator('.ice-result').inner_text())
+    check('one way to the target is shown', guest.locator('.tide-working[data-tone=way]').count() == 1)
+    host.click('button:has-text("End game")')
+    check('ending the game shows results everywhere', eventually(guest, lambda: guest.locator('[data-room-phase="results"]').count() == 1))
+    check('the right player wins', 'Ana wins' in guest.locator('#results-title').inner_text() or ana < seat(guest, 'Budi'))
 
     # ---------- Phone width ----------
     m = b.new_context(viewport={'width': 375, 'height': 740}, locale='en-US', is_mobile=True, has_touch=True)

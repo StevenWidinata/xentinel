@@ -19,6 +19,7 @@ import {
   pointsFor,
   readTideOptions,
   replay,
+  roomPoints,
   startTiles,
   trim,
   writeTideOptions,
@@ -199,5 +200,18 @@ describe('pointsFor', () => {
     expect(pointsFor(240, 250)).toBe(5)
     expect(pointsFor(239, 250)).toBe(0)
     expect(pointsFor(null, 250)).toBe(0)
+  })
+})
+
+describe('roomPoints', () => {
+  it('adds up to 3 for a quick exact hit, and nothing for speed otherwise', () => {
+    expect(roomPoints(250, 250, 0, 60000)).toBe(13)
+    expect(roomPoints(250, 250, 30000, 60000)).toBe(12)
+    expect(roomPoints(250, 250, 60000, 60000)).toBe(10)
+    // An answer that arrives in the grace after the clock never goes below the base
+    expect(roomPoints(250, 250, 61500, 60000)).toBe(10)
+    expect(roomPoints(253, 250, 0, 60000)).toBe(7)
+    expect(roomPoints(260, 250, 0, 60000)).toBe(5)
+    expect(roomPoints(null, 250, 0, 60000)).toBe(0)
   })
 })

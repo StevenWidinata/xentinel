@@ -185,3 +185,46 @@ export function Working({ title, numbers, steps, tone }: { title: string; number
     </div>
   )
 }
+
+/* ---------- A room's reveal: everyone's working, closest first ---------- */
+
+export interface RankRow {
+  id: string
+  name: string
+  value: number | null
+  off: number | null
+  points: number
+  steps: readonly Step[]
+}
+
+export function Ranking({ rows, numbers, me }: { rows: RankRow[]; numbers: readonly number[]; me: string }) {
+  const t = useT()
+  return (
+    <div className="tide-ranking">
+      <p className="tide-working-title">{t('tide.ranking')}</p>
+      <ol>
+        {rows.map((r, i) => (
+          <li key={r.id} className="tide-rank" data-me={r.id === me || undefined} data-scored={r.points > 0 || undefined} style={{ '--i': i } as CSSProperties}>
+            <span className="tide-rank-n" aria-hidden="true">
+              {r.value === null ? '' : i + 1}
+            </span>
+            <div className="tide-rank-body">
+              <p className="tide-rank-head">
+                <span className="tide-rank-name">{r.id === me ? t('tide.youName', { name: r.name }) : r.name}</span>
+                <span className="tide-rank-value" translate="no">
+                  {r.value === null ? t('tide.noAnswerShort') : r.off === 0 ? t('tide.rankExact', { value: r.value }) : t('tide.rankNear', { value: r.value, off: r.off ?? 0 })}
+                </span>
+              </p>
+              {r.steps.length > 0 && (
+                <p className="tide-rank-way" translate="no">
+                  {describe(numbers, r.steps).join(' · ')}
+                </p>
+              )}
+            </div>
+            <span className="tide-rank-points">{r.points > 0 ? `+${r.points}` : '0'}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}

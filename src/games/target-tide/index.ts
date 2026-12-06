@@ -2,6 +2,8 @@ import type { BoardInfo } from '../types'
 import { DEFAULT_ROUNDS, OPS, ROUND_CHOICES, SIGN, opsKey, playable, readTideOptions, writeTideOptions } from './logic'
 import { TideOptions } from './Options'
 import { TideRound } from './LocalRound'
+import { TideRoomRound } from './RoomRound'
+import { firstBoard } from './room'
 
 export const targetTide: BoardInfo = {
   rounds: ROUND_CHOICES,
@@ -25,4 +27,6 @@ export const targetTide: BoardInfo = {
   },
   Options: TideOptions,
   Local: TideRound,
+  Room: TideRoomRound,
+  firstBoard,
 }

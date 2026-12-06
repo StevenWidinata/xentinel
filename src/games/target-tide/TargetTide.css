@@ -326,6 +326,66 @@
   color: var(--text-2);
 }
 
+/* A room's reveal: one row per player, closest first; your own row carries the red rule the score chip uses */
+.tide-ranking {
+  flex: 1 1 22rem;
+  min-width: 0;
+}
+.tide-ranking ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.tide-rank {
+  display: grid;
+  grid-template-columns: 1.75rem 1fr auto;
+  gap: var(--s-2) var(--s-3);
+  padding: var(--s-3) var(--s-2);
+  border-bottom: 1px solid var(--line);
+  box-shadow: inset 3px 0 0 transparent;
+}
+.tide-rank[data-me] {
+  box-shadow: inset 3px 0 0 var(--red);
+}
+.tide-rank-n {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.tide-rank-body {
+  min-width: 0;
+}
+.tide-rank-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s-1) var(--s-3);
+  margin: 0;
+}
+.tide-rank-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.tide-rank-value {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.tide-rank-points {
+  color: var(--text-3);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.tide-rank[data-scored] .tide-rank-points {
+  color: var(--text);
+}
+.tide-rank-way {
+  margin: var(--s-1) 0 0;
+  color: var(--text-2);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+}
+
 @media (max-width: 760px) {
   .tide-sea {
     min-height: clamp(280px, 46vh, 360px);
