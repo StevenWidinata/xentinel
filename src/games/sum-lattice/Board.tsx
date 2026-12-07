@@ -214,3 +214,36 @@ export function SmallGrid({ title, grid, givens, tone }: { title: string; grid: 
     </div>
   )
 }
+
+/* ---------- A room's reveal: everyone who solved it, fastest first ---------- */
+
+export interface RankRow {
+  id: string
+  name: string
+  solved: boolean
+  points: number
+  ms: number | null
+}
+
+export function Ranking({ rows, me }: { rows: RankRow[]; me: string }) {
+  const t = useT()
+  return (
+    <div className="lat-ranking">
+      <p className="lat-small-title">{t('lattice.ranking')}</p>
+      <ol>
+        {rows.map((r, i) => (
+          <li key={r.id} className="lat-rank" data-me={r.id === me || undefined} data-scored={r.points > 0 || undefined} style={{ '--i': i } as CSSProperties}>
+            <span className="lat-rank-n" aria-hidden="true">
+              {r.solved ? i + 1 : ''}
+            </span>
+            <span className="lat-rank-name">{r.id === me ? t('lattice.youName', { name: r.name }) : r.name}</span>
+            <span className="lat-rank-time">
+              {r.solved ? t(i === 0 ? 'lattice.rankFirst' : 'lattice.rankTime', { s: ((r.ms ?? 0) / 1000).toFixed(1) }) : t('lattice.rankNot')}
+            </span>
+            <span className="lat-rank-points">{r.points > 0 ? `+${r.points}` : '0'}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}

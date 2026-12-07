@@ -1,11 +1,14 @@
-"""Sum Lattice, played for real: solo and one shared device.
+"""Sum Lattice, played for real: solo, one shared device, and a room of two phones.
 
 The test reads the totals and the placed digits off the board, finds every grid that
 solves it by trying each order of 1 to 9, and types or taps the digits in like a player.
 
     npm run build && npx vite preview --port 4179
     python tests/e2e/flows_sum_lattice.py http://localhost:4179
+
+The room part needs a build with Supabase keys (or VITE_ROOMS_LOCAL=1).
 """
+import re
 import sys
 from itertools import permutations
 from playwright.sync_api import sync_playwright
@@ -76,7 +79,11 @@ def score(pg, who=None):
 
 
 def pip(pg):
-    return pg.locator('.ice-host .speech-line').first.text_content() or ''
+    return pg.locator('.ice-host .speech-line, .room-pip .speech-line').first.text_content() or ''
+
+
+def seat(pg, who):
+    return int(pg.locator('.room-scores .seat', has_text=who).locator('.seat-score').inner_text().split()[0])
 
 
 with sync_playwright() as p:
@@ -207,6 +214,69 @@ with sync_playwright() as p:
         pg.click('button:has-text("Pass")')
     check('with everyone out, nobody filled it in', eventually(pg, lambda: 'Nobody filled it in' in pg.locator('.ice-result').inner_text()))
     check('and one way is shown', pg.locator('.lat-small[data-tone=way]').count() == 1)
+
+    # ---------- Room: two phones ----------
+    host = open_page(ctx)
+    host.goto(base + '/rooms?game=sum-lattice')
+    host.fill('#create-name', 'Ana')
+    host.click('button:has-text("Open room")')
+    host.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+    code = re.search(r'room=([A-Z0-9]{6})', host.url).group(1)
+    host.get_by_role('group', name='Seconds per round', exact=True).locator('label', has_text='60').click()
+    check('lobby shows the clock', eventually(host, lambda: '60 s per round' in host.locator('.lobby-game').inner_text()))
+
+    guest = open_page(ctx)
+    guest.goto(f'{base}/rooms?join={code}')
+    guest.fill('#join-name', 'Budi')
+    guest.click('button:has-text("Join room")')
+    guest.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+    check('guest sees the clock', eventually(guest, lambda: '60 s per round' in guest.locator('.lobby-game').inner_text()))
+    check('guest cannot change it', guest.get_by_role('group', name='Seconds per round', exact=True).count() == 0)
+    eventually(host, lambda: host.locator('button:has-text("Start game")').is_enabled())
+    host.click('button:has-text("Start game")')
+
+    host.wait_for_selector('.lat-cell', timeout=20000)
+    guest.wait_for_selector('.lat-cell', timeout=20000)
+    rows, cols, givens = board(host)
+    check('every phone gets the same puzzle', board(guest) == (rows, cols, givens))
+    check('no buzzer in a room that fills in', host.locator('.buzzer').count() == 0)
+    open_n = 9 - len(givens)
+    check('everyone can fill in at once', host.locator('.lat-cell[tabindex="0"]').count() == 1 and guest.locator('.lat-cell[tabindex="0"]').count() == 1)
+    ways = solutions(rows, cols, givens)
+    fill(guest, ways[0], givens)
+    check('a solved grid goes in at once', eventually(guest, lambda: 'Solved. Waiting for the others' in guest.locator('.ice-status').inner_text()))
+    check('the guest sees how many have answered', eventually(guest, lambda: '1 of 2 answered' in guest.locator('.ice-status').inner_text()))
+    check('the solved grid stays on the sea, still', guest.locator('.lat-cell[tabindex="0"]').count() == 0 and guest.locator('.lat-cell[data-filled]').count() == open_n)
+    check('Pip says it is locked in', eventually(guest, lambda: 'Locked in.' in pip(guest)))
+    host.wait_for_timeout(600)
+    fill(host, ways[-1], givens)
+    check('everyone answered, so the ranking is revealed', eventually(guest, lambda: guest.locator('.lat-rank').count() == 2))
+    check('fastest first', guest.locator('.lat-rank').first.locator('.lat-rank-name').inner_text() == 'Budi (you)')
+    check('the first solver is named', ', first' in guest.locator('.lat-rank').first.locator('.lat-rank-time').inner_text())
+    budi = seat(guest, 'Budi')
+    ana = seat(guest, 'Ana')
+    check('everyone who solves it scores, with a bit for speed', 10 <= ana <= budi <= 15 and budi >= 11)
+    check('the host is told their time', re.search(rf'Solved in [0-9.]+ s, \+{ana}', host.locator('.ice-result').inner_text()) is not None)
+    check('Pip names who got there first', eventually(guest, lambda: '2 solved it. Budi got there first.' in pip(guest)))
+    check('no other way is shown to someone who solved it', guest.locator('.lat-small[data-tone=way]').count() == 0)
+    host.click('button:has-text("Next round now")')
+    check('next round starts on every phone', eventually(guest, lambda: guest.locator('.lat-rank').count() == 0 and '2 of 5' in guest.locator('.match-head').inner_text()))
+
+    # Round 2: both pass, so it reveals without waiting for the clock
+    guest.wait_for_selector('.lat-cell[tabindex="0"]', timeout=20000)
+    host.wait_for_selector('.lat-cell[tabindex="0"]', timeout=20000)
+    guest.click('button:has-text("Pass")')
+    check('passing waits for the others', eventually(guest, lambda: 'You passed. Waiting for the others' in guest.locator('.ice-status').inner_text()))
+    host.click('button:has-text("Pass")')
+    check('with everyone passed, the round is revealed', eventually(guest, lambda: guest.locator('.lat-rank').count() == 2))
+    check('nobody solved it', guest.locator('.lat-rank-time', has_text='Not solved').count() == 2)
+    check('the guest is told they passed', 'You passed. No points' in guest.locator('.ice-result').inner_text())
+    check('and shown one way', guest.locator('.lat-small[data-tone=way]').count() == 1)
+    check('scores stay', seat(guest, 'Budi') == budi and seat(guest, 'Ana') == ana)
+    check('Pip says nobody had it', eventually(guest, lambda: 'Nobody had it.' in pip(guest)))
+    host.click('button:has-text("End game")')
+    check('ending the game shows results everywhere', eventually(guest, lambda: guest.locator('[data-room-phase="results"]').count() == 1))
+    check('the faster player wins', budi == ana or 'Budi wins' in guest.locator('#results-title').inner_text())
 
     # ---------- Phone ----------
     phone = b.new_context(viewport={'width': 390, 'height': 844}, locale='en-US', has_touch=True)

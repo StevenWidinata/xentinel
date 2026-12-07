@@ -59,7 +59,7 @@ python tests/e2e/flows_play_settings_rooms.py http://localhost:4179
 python tests/e2e/flows_rooms.py http://localhost:4179   # real Supabase if .env.local has keys, else build with VITE_ROOMS_LOCAL=1
 python tests/e2e/flows_keyboard.py http://localhost:4179
 python tests/e2e/flows_iceberg.py http://localhost:4179   # solo, one device and a two-phone room
-python tests/e2e/flows_sum_lattice.py http://localhost:4179   # solo, one device and a phone
+python tests/e2e/flows_sum_lattice.py http://localhost:4179   # solo, one device, a two-phone room and a phone
 python tests/e2e/a11y.py http://localhost:4179 node_modules/axe-core/axe.min.js
 python tests/e2e/vitals.py http://localhost:4179
 ```

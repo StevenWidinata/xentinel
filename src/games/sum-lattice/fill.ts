@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { play } from '../../lib/sound'
-import { CELLS, SIZE, checkGrid, colOf, place, rowOf, startGrid, type Check, type Grid, type Puzzle } from './logic'
+import { CELLS, SIZE, checkGrid, colOf, isSolved, place, rowOf, startGrid, type Check, type Grid, type Puzzle } from './logic'
 
 /*
   A grid being filled in: the digits put in so far and the square the next one goes
@@ -35,7 +35,8 @@ function nextEmpty(p: Pick<Puzzle, 'givens'>, grid: readonly number[], from: num
 
 export const firstOpen = (p: Pick<Puzzle, 'givens'>) => Array.from({ length: CELLS }, (_, i) => i).find((c) => open(p, c)) ?? null
 
-export function useFill(puzzle: Puzzle): Fill {
+/** A grid to fill in; onSolved hears the grid the moment a digit makes it hit every total */
+export function useFill(puzzle: Puzzle, onSolved?: (grid: Grid) => void): Fill {
   const [grid, setGrid] = useState<Grid>(() => startGrid(puzzle))
   const [selected, setSelected] = useState<number | null>(() => firstOpen(puzzle))
   const check = useMemo(() => checkGrid(puzzle, grid), [puzzle, grid])
@@ -48,6 +49,7 @@ export function useFill(puzzle: Puzzle): Fill {
     const next = place(puzzle, grid, selected, digit)
     setGrid(next)
     play('tap')
+    if (isSolved(puzzle, next)) onSolved?.(next)
     // Straight on to the next empty square, so a row can be typed in one go
     const after = nextEmpty(puzzle, next, selected)
     if (after !== null) setSelected(after)

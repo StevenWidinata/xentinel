@@ -235,7 +235,7 @@ export const GAMES: Game[] = [
         steps: [
           'Fill a 3 × 3 grid with the digits 1 to 9, each once. Shallow places 3 for you, mid 1, deep none.',
           'Every row and column must hit the total on its edge.',
-          'Any grid that hits every total counts, and scores 10.',
+          'Any grid that hits every total scores 10. In a room, everyone who solves it scores, up to 5 more for speed.',
         ],
       },
       id: {
@@ -243,7 +243,7 @@ export const GAMES: Game[] = [
         steps: [
           'Isi grid 3 × 3 dengan angka 1 sampai 9, masing-masing sekali. Dangkal menaruh 3 untukmu, sedang 1, dalam tidak ada.',
           'Setiap baris dan kolom harus pas dengan total di tepinya.',
-          'Grid apa pun yang pas di semua total dihitung, dan dapat 10.',
+          'Grid apa pun yang pas di semua total dapat 10. Di room, semua yang berhasil dapat poin, plus sampai 5 untuk kecepatan.',
         ],
       },
     },
