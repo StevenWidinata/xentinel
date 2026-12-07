@@ -1,0 +1,362 @@
+/* ---------- Sum Lattice ----------
+   The rich thing on the screen is the sea: the digits still to place float on the
+   hazy sky above the low-sun band, and the lattice is a sheet of ice blocks frozen
+   into the water, its totals on the water beside and under it. A total catches the
+   sun once its line hits it. Everything else sits in the arena's quiet panels. */
+
+.lat-sea {
+  --block: 80px;
+  --gap: 8px;
+  display: grid;
+  grid-template-rows: auto 3px 1fr;
+  min-height: clamp(360px, 54vh, 480px);
+  overflow: hidden;
+  border-radius: var(--r-panel);
+  background: var(--sky-haze);
+  isolation: isolate;
+}
+
+/* The digits to place, on the haze just above the waterline */
+.lat-sky {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  padding: var(--s-8) var(--s-4) var(--s-4);
+  color: var(--ink);
+  /* Dark only along the top edge, so the digits all sit on the haze */
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 10%, var(--sky-haze) 34%);
+}
+.lat-tray {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s-2);
+}
+.lat-tray-slot {
+  display: flex;
+}
+.lat-digit {
+  --lift: 0px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: linear-gradient(165deg, var(--ice-sun) 0%, var(--ice-hi) 45%, var(--ice-mid) 100%);
+  box-shadow:
+    inset 0 -4px 0 rgb(74 163 178 / 0.45),
+    0 4px 0 -2px rgb(3 23 31 / 0.25);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-2);
+  font-variation-settings: 'wdth' 90;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  cursor: pointer;
+  transform: translateY(var(--lift));
+  transition:
+    transform var(--t-fast) var(--ease),
+    opacity var(--t-fast) var(--ease),
+    box-shadow var(--t-fast) var(--ease);
+}
+.lat-digit:hover:not([aria-disabled]) {
+  --lift: -2px;
+}
+.lat-digit:active:not([aria-disabled]) {
+  --lift: 1px;
+}
+/* A digit already in the grid has gone down to it: it sits low and pale on the haze */
+.lat-digit[data-used] {
+  --lift: 4px;
+  opacity: 0.4;
+  box-shadow: none;
+}
+.lat-digit[aria-disabled] {
+  cursor: default;
+}
+.lat-sea:not([data-live]) .lat-digit:not([data-used]) {
+  opacity: 0.75;
+}
+
+.lat-sun {
+  background: linear-gradient(90deg, transparent 8%, var(--sun) 50%, transparent 92%);
+  opacity: 0.85;
+}
+
+/* The water, and the lattice frozen into it */
+.lat-water {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: var(--s-6) var(--s-4) var(--s-8);
+  background: linear-gradient(180deg, rgb(28 135 150 / 0.92), rgb(10 66 81 / 0.98) 75%);
+  box-shadow: inset 0 1px 0 rgb(244 250 250 / 0.4);
+}
+.lat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, var(--block)) 56px;
+  grid-template-rows: repeat(3, var(--block)) 48px;
+  gap: var(--gap);
+  /* Centred on the blocks, not on the blocks and their totals */
+  margin-left: calc(56px + var(--gap));
+}
+
+.lat-cell {
+  --lift: 0px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--r-control);
+  /* An empty block is thin ice: the water shows through */
+  background: rgb(207 233 236 / 0.2);
+  box-shadow: inset 0 0 0 1px rgb(244 250 250 / 0.28);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-3);
+  font-variation-settings: 'wdth' 90;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  cursor: pointer;
+  transform: translateY(var(--lift));
+  transition:
+    transform var(--t-fast) var(--ease),
+    background-color var(--t-fast) var(--ease),
+    box-shadow var(--t-fast) var(--ease);
+}
+/* A filled block has frozen solid */
+.lat-cell[data-filled] {
+  background: linear-gradient(165deg, var(--ice-hi) 0%, var(--ice-mid) 72%, var(--ice-low) 100%);
+  box-shadow:
+    inset 0 -5px 0 rgb(74 163 178 / 0.55),
+    0 5px 0 -2px rgb(3 23 31 / 0.35);
+}
+/* A digit placed for you is older, thicker ice, set a little deeper in the sheet */
+.lat-cell[data-given] {
+  background: linear-gradient(165deg, var(--ice-mid) 0%, var(--ice-low) 100%);
+  box-shadow: inset 0 -5px 0 rgb(10 66 81 / 0.35);
+  color: var(--ink-2);
+  cursor: default;
+}
+.lat-sea[data-live] .lat-cell:hover:not([aria-disabled]) {
+  --lift: -2px;
+}
+.lat-sea[data-live] .lat-cell:not([data-filled]):hover:not([aria-disabled]) {
+  background: rgb(207 233 236 / 0.3);
+}
+/* The square digits go into lifts and catches the low sun */
+.lat-cell[aria-pressed='true'] {
+  --lift: -4px;
+  outline: 3px solid var(--sun);
+  outline-offset: 2px;
+}
+.lat-cell[aria-pressed='true']:focus-visible {
+  outline-color: var(--focus);
+}
+.lat-cell[aria-disabled] {
+  cursor: default;
+}
+.lat-cell[data-repeat] {
+  color: var(--red-ink);
+}
+
+/* The totals, on the water beside each row and under each column */
+.lat-total {
+  display: grid;
+  align-items: center;
+  color: var(--snow);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-2);
+  font-variation-settings: 'wdth' 90;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  transition: color var(--t-fast) var(--ease);
+}
+.lat-total[data-side='row'] {
+  justify-items: start;
+  padding-left: var(--s-2);
+}
+.lat-total[data-side='col'] {
+  justify-items: center;
+  align-items: start;
+  padding-top: var(--s-2);
+}
+.lat-total > span[aria-hidden] {
+  position: relative;
+}
+/* A line on its total catches the sun, with the sun's rule under the figure */
+.lat-total[data-state='ok'] {
+  color: var(--sun);
+}
+.lat-total[data-state='ok'] > span[aria-hidden]::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--sun);
+}
+/* Past it already, or full and off it: red ink on the water */
+.lat-total[data-state='over'],
+.lat-total[data-state='off'] {
+  color: var(--red-soft);
+}
+
+/* Paused: the lattice goes under */
+.lat-hidden {
+  margin: 0;
+  color: var(--snow);
+  text-align: center;
+}
+
+/* ---------- The panel ---------- */
+
+.lat-panel-play {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-4) var(--s-6);
+}
+.lat-panel-play > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.lat-filler {
+  display: grid;
+  gap: var(--s-3);
+}
+.lat-for {
+  margin: 0;
+  font-weight: 600;
+}
+
+.lat-fill {
+  display: grid;
+  gap: var(--s-3);
+}
+.lat-status {
+  margin: 0;
+  color: var(--text-2);
+}
+.lat-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-2);
+}
+.lat-tool {
+  min-height: 40px;
+}
+.lat-keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1);
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--step--1);
+}
+.lat-keys .keycap + .keycap {
+  margin-left: 0;
+}
+
+/* ---------- The reveal ---------- */
+
+.lat-reveal {
+  display: grid;
+  gap: var(--s-5);
+}
+.lat-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-4) var(--s-10);
+}
+.lat-small-title {
+  margin: 0 0 var(--s-2);
+  color: var(--text-2);
+  font-size: var(--step--1);
+}
+.lat-small-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 36px);
+  grid-auto-rows: 36px;
+  gap: var(--s-1);
+}
+.lat-small-grid > span {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-tag);
+  background: var(--panel-raised);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-1);
+  font-variant-numeric: tabular-nums;
+}
+.lat-small-grid > span[data-given] {
+  color: var(--text-3);
+}
+
+@media (max-width: 760px) {
+  .lat-sea {
+    --block: 64px;
+    --gap: 6px;
+    min-height: 0;
+  }
+  .lat-sky {
+    padding: var(--s-6) var(--s-2) var(--s-3);
+  }
+  /* All nine on one line, inside the sea's rounded corners */
+  .lat-tray {
+    flex-wrap: nowrap;
+    gap: var(--s-1);
+    width: 100%;
+    padding: 0 var(--s-2);
+  }
+  .lat-tray-slot {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 44px;
+  }
+  .lat-digit {
+    width: 100%;
+    height: 44px;
+    font-size: var(--step-1);
+  }
+  .lat-tools {
+    gap: 0;
+  }
+  .lat-tool {
+    padding-inline: var(--s-2);
+  }
+  .lat-water {
+    padding: var(--s-4) var(--s-2) var(--s-6);
+  }
+  .lat-grid {
+    grid-template-columns: repeat(3, var(--block)) 44px;
+    grid-template-rows: repeat(3, var(--block)) 40px;
+    margin-left: calc(44px + var(--gap));
+  }
+  .lat-cell {
+    font-size: var(--step-2);
+  }
+  .lat-total {
+    font-size: var(--step-1);
+  }
+  /* The keys are for a keyboard; a phone has the digits on the sky */
+  .lat-keys {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lat-digit,
+  .lat-cell,
+  .lat-total {
+    transition: none;
+  }
+}

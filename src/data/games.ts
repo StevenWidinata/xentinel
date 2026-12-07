@@ -233,17 +233,17 @@ export const GAMES: Game[] = [
       en: {
         tagline: 'Place 1 to 9 so every row and column hits its total.',
         steps: [
-          'Fill a 3 × 3 grid with the digits 1 to 9, each once.',
-          'Every row and column must match the total on its edge.',
-          'The first valid grid wins the round.',
+          'Fill a 3 × 3 grid with the digits 1 to 9, each once. Shallow places 3 for you, mid 1, deep none.',
+          'Every row and column must hit the total on its edge.',
+          'Any grid that hits every total counts, and scores 10.',
         ],
       },
       id: {
         tagline: 'Susun 1 sampai 9 agar setiap baris dan kolom pas dengan totalnya.',
         steps: [
-          'Isi grid 3 × 3 dengan angka 1 sampai 9, masing-masing sekali.',
-          'Setiap baris dan kolom harus sama dengan total di tepinya.',
-          'Grid benar pertama memenangkan ronde.',
+          'Isi grid 3 × 3 dengan angka 1 sampai 9, masing-masing sekali. Dangkal menaruh 3 untukmu, sedang 1, dalam tidak ada.',
+          'Setiap baris dan kolom harus pas dengan total di tepinya.',
+          'Grid apa pun yang pas di semua total dihitung, dan dapat 10.',
         ],
       },
     },
