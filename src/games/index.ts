@@ -2,6 +2,7 @@ import type { BoardInfo } from './types'
 import { cardCurrent } from './card-current'
 import { cipherSums } from './cipher-sums'
 import { flickerField } from './flicker-field'
+import { foldLines } from './fold-lines'
 import { icebergSum } from './iceberg-sum'
 import { spinFloe } from './spin-floe'
 import { sumLattice } from './sum-lattice'
@@ -13,6 +14,7 @@ const BOARDS: Record<string, BoardInfo> = {
   'card-current': cardCurrent,
   'cipher-sums': cipherSums,
   'flicker-field': flickerField,
+  'fold-lines': foldLines,
   'spin-floe': spinFloe,
   'target-tide': targetTide,
   'sum-lattice': sumLattice,

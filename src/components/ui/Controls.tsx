@@ -151,8 +151,8 @@ export function Choice<V extends string>({
 
 export interface ToggleOption<V extends string> {
   value: V
-  /** What shows big on the key, such as a sign */
-  mark: string
+  /** What shows big on the key, such as a sign, or a small drawing in the current colour */
+  mark: ReactNode
   label: string
   /** A colour for the mark while the key is on */
   tone?: string

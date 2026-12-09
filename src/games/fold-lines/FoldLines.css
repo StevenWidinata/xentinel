@@ -1,0 +1,268 @@
+/* ---------- Fold Lines ----------
+   The rich thing on the screen is the sea: the question waits on the hazy sky, and the
+   net lies on the water as a sheet of ice cut into squares. It tips away and folds as
+   the study ends; the water then keeps only what the question is about, and the net
+   comes back at the reveal with its answer marked. Answers sit in the arena's panel. */
+
+.fl-sea {
+  display: grid;
+  grid-template-rows: auto 3px 1fr;
+  min-height: clamp(360px, 54vh, 520px);
+  overflow: hidden;
+  border-radius: var(--r-panel);
+  background: var(--sky-haze);
+  isolation: isolate;
+}
+
+.fl-sky {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: var(--s-1);
+  min-height: 7.5rem;
+  padding: var(--s-8) var(--s-6) var(--s-4);
+  color: var(--ink);
+  text-align: center;
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 10%, var(--sky-haze) 30%);
+}
+.fl-sky-label {
+  color: var(--ink-2);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+.fl-sky-text {
+  max-width: 36ch;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-2);
+  line-height: 1.15;
+  text-wrap: balance;
+  font-variant-numeric: tabular-nums;
+}
+/* While the net is up, the count reads big, like the other games' totals */
+.fl-sea:is([data-phase='study'], [data-phase='fold']) .fl-sky-text {
+  font-size: clamp(2rem, 1.6rem + 2vw, 3.25rem);
+  line-height: 0.95;
+}
+
+.fl-sun {
+  background: linear-gradient(90deg, transparent 8%, var(--sun) 50%, transparent 92%);
+  opacity: 0.85;
+}
+
+.fl-water {
+  display: grid;
+  place-items: center;
+  padding: var(--s-6) var(--s-4) var(--s-8);
+  background: linear-gradient(180deg, rgb(28 135 150 / 0.92), rgb(10 66 81 / 0.98) 75%);
+  box-shadow: inset 0 1px 0 rgb(244 250 250 / 0.4);
+}
+/* While a question is up the sea only needs room for what it is about, so the answers stay close below */
+.fl-sea[data-phase='ask'] {
+  min-height: 0;
+}
+.fl-sea[data-phase='ask'] .fl-water {
+  min-height: 240px;
+}
+.fl-sea[data-phase='ask'] .fl-water:has(> .fl-water-note) {
+  min-height: 0;
+}
+.fl-water-note {
+  margin: 0;
+  color: var(--snow);
+  text-align: center;
+}
+
+/* ---------- The net ---------- */
+
+.fl-net-wrap {
+  display: grid;
+  place-items: center;
+  width: 100%;
+}
+.fl-net {
+  display: block;
+  width: min(100%, calc(var(--w) * 72px));
+  max-height: calc(var(--h) * 72px);
+  overflow: visible;
+}
+.fl-square-face {
+  fill: var(--ice-hi);
+  stroke: rgb(10 66 81 / 0.55);
+  stroke-width: 3;
+}
+.fl-square .fl-mark {
+  color: var(--ink);
+}
+/* The reveal: what was asked about carries the sun's rule, the answer goes green */
+.fl-square[data-mark='ask'] .fl-square-face {
+  stroke: var(--sun);
+  stroke-width: 7;
+}
+.fl-square[data-mark='answer'] .fl-square-face {
+  fill: #c9efdc;
+  stroke: #2f9e6a;
+  stroke-width: 7;
+}
+/* The study ends: the sheet tips away from you and goes under, as if folding up */
+.fl-net-wrap[data-folding] .fl-net {
+  animation: fl-fold 700ms cubic-bezier(0.5, 0, 0.75, 0) forwards;
+  transform-origin: 50% 60%;
+}
+@keyframes fl-fold {
+  to {
+    opacity: 0;
+    transform: perspective(700px) rotateX(72deg) scale(0.35);
+  }
+}
+
+/* ---------- Tiles and cubes ---------- */
+
+.fl-tiles {
+  display: flex;
+  gap: var(--s-4);
+}
+.fl-tile {
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border-radius: var(--r-control);
+  background: linear-gradient(165deg, var(--ice-hi) 0%, var(--ice-mid) 72%, var(--ice-low) 100%);
+  box-shadow:
+    inset 0 -5px 0 rgb(74 163 178 / 0.55),
+    0 5px 0 -2px rgb(3 23 31 / 0.35);
+  color: var(--ink);
+}
+
+.fl-cube {
+  display: block;
+  overflow: visible;
+}
+.fl-cube-face rect {
+  stroke: rgb(10 29 36 / 0.55);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+.fl-cube-face[data-side='top'] rect {
+  fill: var(--ice-hi);
+}
+.fl-cube-face[data-side='left'] rect {
+  fill: var(--ice-mid);
+}
+.fl-cube-face[data-side='right'] rect {
+  fill: var(--ice-low);
+}
+.fl-cube-face .fl-mark {
+  color: var(--ink);
+}
+.fl-cube-q {
+  fill: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 56px;
+}
+
+/* ---------- Answers ---------- */
+
+.fl-ask {
+  display: grid;
+  gap: var(--s-4);
+}
+.fl-ask-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-3) var(--s-6);
+}
+.fl-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.fl-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 48px;
+  padding: var(--s-2) var(--s-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-control);
+  background: var(--panel-raised);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    transform 120ms ease;
+}
+.fl-choice:hover:not([aria-disabled]) {
+  border-color: var(--text-2);
+}
+.fl-choice:active:not([aria-disabled]) {
+  transform: translateY(1px);
+}
+.fl-choice:focus-visible {
+  outline: 3px solid var(--focus, var(--red));
+  outline-offset: 2px;
+}
+.fl-choice[aria-disabled] {
+  cursor: default;
+}
+/* On a shared device the answers show before anyone buzzes, quieter, to think over */
+.fl-panel .fl-choice[aria-disabled]:not([data-state]) {
+  opacity: 0.6;
+}
+.fl-choices[data-kind='touch'] .fl-choice {
+  min-width: 6.5rem;
+  justify-content: center;
+}
+.fl-choices[data-kind='cube'] .fl-choice {
+  padding: var(--s-3);
+}
+.fl-choices[data-kind='cube'] .fl-cube {
+  width: 124px;
+  height: auto;
+}
+.fl-choice[data-state='right'] {
+  border-color: #2f9e6a;
+  box-shadow: inset 0 0 0 2px #2f9e6a;
+}
+.fl-choice[data-state='wrong'] {
+  border-color: var(--red-soft);
+  box-shadow: inset 0 0 0 2px var(--red-soft);
+}
+.fl-choice-word {
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .fl-sea {
+    min-height: 0;
+  }
+  .fl-sky {
+    min-height: 6rem;
+    padding: var(--s-6) var(--s-4) var(--s-3);
+  }
+  .fl-sky-text {
+    font-size: var(--step-1);
+  }
+  .fl-water {
+    min-height: 220px;
+    padding: var(--s-4) var(--s-3) var(--s-6);
+  }
+  .fl-net {
+    width: min(100%, calc(var(--w) * 60px));
+  }
+  .fl-choices[data-kind='cube'] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fl-choices[data-kind='cube'] .fl-choice {
+    justify-content: center;
+  }
+}
