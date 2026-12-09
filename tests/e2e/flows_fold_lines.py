@@ -1,4 +1,4 @@
-"""Fold Lines, played for real: solo and one shared device (rooms come in the next phase).
+"""Fold Lines, played for real: solo, one shared device, and a room of two phones.
 
 The test reads the net off the page the way a screen reader would, folds it its own way,
 and works out every answer itself, so the game's folding is checked from outside:
@@ -6,6 +6,8 @@ and works out every answer itself, so the game's folding is checked from outside
   Wrapping a net round a cube is the same as rolling a die across the net and stamping
   each square onto whichever face touches it. The net on screen is the printed side;
   the die rolls on the back, which is the same net mirrored left to right.
+
+The room part needs a build with Supabase keys (or VITE_ROOMS_LOCAL=1).
 
     npm run build && npx vite preview --port 4179
     python tests/e2e/flows_fold_lines.py http://localhost:4179
@@ -127,7 +129,11 @@ def score(pg, who=None):
 
 
 def pip(pg):
-    return pg.locator('.ice-host .speech-line').first.text_content() or ''
+    return pg.locator('.ice-host .speech-line, .room-pip .speech-line').first.text_content() or ''
+
+
+def seat(pg, who):
+    return int(pg.locator('.room-scores .seat', has_text=who).locator('.seat-score').inner_text().split()[0])
 
 
 def sky(pg):
@@ -290,6 +296,72 @@ with sync_playwright() as p:
     eventually(pg, lambda: pg.locator('.fl-choices').get_attribute('aria-label') == 'Player 2, pick one')
     click_choice(pg, next(c for c in choices(pg) if c != right))
     check('when everyone misses, Pip gives the answer', eventually(pg, lambda: f'Nobody. It was {right}.' in pip(pg)) and 'Nobody had it' in pg.locator('.ice-result').inner_text())
+
+    # ---------- Room: two phones ----------
+    host = open_page(ctx)
+    host.goto(base + '/rooms?game=fold-lines')
+    host.get_by_role('group', name='Depth', exact=True).locator('label', has_text='Deep').click()
+    host.fill('#create-name', 'Ana')
+    host.click('button:has-text("Open room")')
+    host.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+    code = re.search(r'room=([A-Z0-9]{6})', host.url).group(1)
+    hk = host.get_by_role('group', name='Questions', exact=True)
+    for name in ['Touching', 'On top', 'Which cube']:
+        hk.locator('label', has_text=name).click()
+        host.wait_for_timeout(200)
+    host.get_by_role('group', name='Seconds to answer', exact=True).locator('label', has_text='10').click()
+    check('lobby shows the setup', eventually(host, lambda: 'opposite, 10 s to answer' in host.locator('.lobby-game').inner_text()))
+
+    guest = open_page(ctx)
+    guest.goto(f'{base}/rooms?join={code}')
+    guest.fill('#join-name', 'Budi')
+    guest.click('button:has-text("Join room")')
+    guest.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+    check('guest sees the setup', eventually(guest, lambda: 'opposite, 10 s to answer' in guest.locator('.lobby-game').inner_text()))
+    check('guest cannot change it', guest.get_by_role('group', name='Questions', exact=True).count() == 0)
+    eventually(host, lambda: host.locator('button:has-text("Start game")').is_enabled())
+    host.click('button:has-text("Start game")')
+
+    host.wait_for_selector('.fl-net', timeout=20000)
+    guest.wait_for_selector('.fl-net', timeout=20000)
+    check('every phone gets the same net', host.locator('.fl-net').get_attribute('aria-label') == guest.locator('.fl-net').get_attribute('aria-label'))
+    check('no buzzer in a room where everyone answers', host.locator('.buzzer').count() == 0)
+    side = study(guest)
+    host.wait_for_selector('.fl-choice')
+    check('every phone asks the same question', sky(host) == sky(guest) and sky(guest).startswith('Which symbol is opposite'))
+    right = answer_of(guest, side)
+    wrong = next(c for c in choices(guest) if c != right)
+    click_choice(guest, wrong)
+    check('guest waits after picking', eventually(guest, lambda: f'You picked {wrong}. Waiting for the others' in guest.locator('.ice-status').inner_text()))
+    check('the guest sees how many have answered', eventually(guest, lambda: '1 of 2 answered' in guest.locator('.ice-status').inner_text()))
+    check('a pick that went in cannot change', guest.locator('.fl-choice[aria-disabled]').count() == 5)
+    click_choice(host, right)
+    check('everyone answered, so the answers are revealed', eventually(guest, lambda: guest.locator('.fl-rank').count() == 2))
+    check('right answers first', guest.locator('.fl-rank').first.locator('.fl-rank-name').inner_text() == 'Ana')
+    check('your own row is marked', guest.locator('.fl-rank[data-me] .fl-rank-name').inner_text() == 'Budi (you)')
+    check('each row says what was picked', re.match(r'Right, \d+\.\d s', guest.locator('.fl-rank').first.locator('.fl-rank-how').inner_text()) is not None and guest.locator('.fl-rank').nth(1).locator('.fl-rank-how').inner_text() == f'{wrong}, not right')
+    ana = seat(guest, 'Ana')
+    check('a quick right answer scores a little over 10', 11 <= ana <= 13)
+    check('the host is told so', f'You: right, +{ana}' in host.locator('.ice-result').inner_text())
+    check('the guest is told the answer', f'Not that one. It was {right}' in guest.locator('.ice-result').inner_text() and seat(guest, 'Budi') == 0)
+    check('each phone marks its own pick and the answer', guest.locator('.fl-choice[data-state=wrong]').count() == 1 and guest.locator('.fl-choice[data-state=right]').count() == 1 and host.locator('.fl-choice[data-state=wrong]').count() == 0)
+    check('the net comes back marked on every phone', guest.locator('.fl-square[data-mark=answer]').count() == 1 and host.locator('.fl-square[data-mark=answer]').count() == 1)
+    check('Pip names the quickest', eventually(guest, lambda: '1 got it. Ana was quickest.' in pip(guest)))
+    host.click('button:has-text("Next round now")')
+    check('next round starts on every phone', eventually(guest, lambda: guest.locator('.fl-rank').count() == 0 and '2 of 8' in guest.locator('.match-head').inner_text()))
+
+    # Round 2: nobody answers, and the clock ends it
+    side = study(guest)
+    right = answer_of(guest, side)
+    check('time up reveals with no answers', eventually(guest, lambda: guest.locator('.fl-rank').count() == 2, 16000))
+    check('no answer shows as such', guest.locator('.fl-rank', has_text='No answer').count() == 2)
+    check('the host is told the answer', f'No answer. It was {right}' in host.locator('.ice-result').inner_text())
+    check('Pip gives the answer', eventually(guest, lambda: f'Nobody got it. It was {right}.' in pip(guest)))
+    host.click('button:has-text("End game")')
+    check('ending the game shows results everywhere', eventually(guest, lambda: guest.locator('[data-room-phase="results"]').count() == 1))
+    check('the right player wins', 'Ana' in guest.locator('#results-title').inner_text())
+    host.close()
+    guest.close()
 
     # ---------- Reduced motion: the net still folds away ----------
     rm = b.new_context(viewport={'width': 1280, 'height': 900}, locale='en-US', reduced_motion='reduce')

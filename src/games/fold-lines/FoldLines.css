@@ -240,7 +240,68 @@
   white-space: nowrap;
 }
 
+/* A room's reveal: the result and countdown, then one row per player, right answers first; your own row carries the red rule the score chip uses */
+.fl-ranking-title {
+  margin: 0 0 var(--s-2);
+  color: var(--text-2);
+  font-size: var(--step--1);
+}
+.fl-ranking ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.fl-rank {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto 2.5rem;
+  align-items: baseline;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-2);
+  border-bottom: 1px solid var(--line);
+  box-shadow: inset 3px 0 0 transparent;
+}
+.fl-rank[data-me] {
+  box-shadow: inset 3px 0 0 var(--red);
+}
+.fl-rank-n {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.fl-rank-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.fl-rank-how {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.fl-rank-points {
+  color: var(--text-3);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.fl-rank[data-scored] .fl-rank-points {
+  color: var(--text);
+}
+
 @media (max-width: 760px) {
+  .fl-rank {
+    grid-template-columns: 1.25rem minmax(0, 1fr) 2.5rem;
+    gap: var(--s-1) var(--s-2);
+  }
+  /* On a phone the answer drops under the name */
+  .fl-rank-how {
+    grid-row: 2;
+    grid-column: 2;
+    font-size: var(--step--1);
+  }
+  .fl-rank-points {
+    grid-row: 1;
+    grid-column: 3;
+  }
   .fl-sea {
     min-height: 0;
   }

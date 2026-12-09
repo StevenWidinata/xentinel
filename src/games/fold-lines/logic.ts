@@ -316,6 +316,9 @@ export function makeRound(depth: Depth, seed: number, o: FoldOptions = DEFAULT_O
   return { cube, question }
 }
 
+/** Every answer a question offers, as they travel: symbols, yes and no, or the cubes by number */
+export const choiceIds = (q: Question): string[] => (q.kind === 'cube' ? q.choices.map((_, i) => String(i)) : [...q.choices])
+
 /** The answer as it travels and is checked: a symbol, yes or no, or which cube by number */
 export const answerOf = (q: Question): string => String(q.answer)
 export const isRight = (q: Question, given: string) => given === answerOf(q)

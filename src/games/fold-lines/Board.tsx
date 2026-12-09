@@ -274,3 +274,52 @@ export function useAnswerText() {
     return t(`fold.symbol.${q.answer}`)
   }
 }
+
+/** Any answer in words: a symbol's name, yes or no, or which cube */
+export function useChoiceText() {
+  const t = useT()
+  return (q: Question, id: string) => {
+    if (q.kind === 'touch') return t(`fold.${id as 'yes' | 'no'}`)
+    if (q.kind === 'cube') return t('fold.cubeN', { n: Number(id) + 1 })
+    return t(`fold.symbol.${id as Symbol}`)
+  }
+}
+
+/* ---------- A room's reveal: right answers first, quickest first ---------- */
+
+export interface RankRow {
+  id: string
+  name: string
+  choice: string | null
+  right: boolean
+  points: number
+  ms: number | null
+}
+
+export function Ranking({ rows, q, me }: { rows: RankRow[]; q: Question; me: string }) {
+  const t = useT()
+  const text = useChoiceText()
+  return (
+    <div className="fl-ranking">
+      <p className="fl-ranking-title">{t('fold.ranking')}</p>
+      <ol>
+        {rows.map((r, i) => (
+          <li key={r.id} className="fl-rank" data-me={r.id === me || undefined} data-scored={r.points > 0 || undefined}>
+            <span className="fl-rank-n" aria-hidden="true">
+              {r.right ? i + 1 : ''}
+            </span>
+            <span className="fl-rank-name">{r.id === me ? t('fold.youName', { name: r.name }) : r.name}</span>
+            <span className="fl-rank-how">
+              {r.choice === null
+                ? t('fold.rankNone')
+                : r.right
+                  ? t('fold.rankRight', { s: ((r.ms ?? 0) / 1000).toFixed(1) })
+                  : t('fold.rankWrong', { answer: text(q, r.choice) })}
+            </span>
+            <span className="fl-rank-points">{r.points > 0 ? `+${r.points}` : '0'}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}

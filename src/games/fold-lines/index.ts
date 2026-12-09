@@ -2,6 +2,8 @@ import type { BoardInfo } from '../types'
 import { DEFAULT_ROUNDS, ROUND_CHOICES, kindsKey, readFoldOptions, writeFoldOptions } from './logic'
 import { FoldOptions } from './Options'
 import { FoldRound } from './LocalRound'
+import { FoldRoomRound } from './RoomRound'
+import { firstBoard } from './room'
 
 export const foldLines: BoardInfo = {
   rounds: ROUND_CHOICES,
@@ -20,4 +22,6 @@ export const foldLines: BoardInfo = {
   },
   Options: FoldOptions,
   Local: FoldRound,
+  Room: FoldRoomRound,
+  firstBoard,
 }
