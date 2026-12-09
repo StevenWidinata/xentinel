@@ -126,6 +126,7 @@ describe('solveAll', () => {
     expect(new Set(ways.map((g) => g.join(''))).size).toBe(ways.length)
   })
 
+  // Every order of 1 to 9 is a heavy run: it can pass 5 seconds while other test files share the machine
   it('finds the same grids as trying every order of 1 to 9', () => {
     // Every order, filed under its totals, so each puzzle only checks the orders that hit them
     const byTotals = new Map<string, number[][]>()
@@ -144,7 +145,7 @@ describe('solveAll', () => {
     // 72 grids keep every row and column on 15, and 8 of them have 8 bottom right
     expect(countWays({ ...MAGIC, givens: {} })).toBe(72)
     expect(countWays(MAGIC)).toBe(8)
-  })
+  }, 30000)
 
   it('stops counting at the limit', () => {
     expect(countWays({ ...MAGIC, givens: {} }, 3)).toBe(3)
