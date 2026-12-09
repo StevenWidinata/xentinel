@@ -256,25 +256,26 @@ export const GAMES: Game[] = [
     name: 'Card Current',
     group: 'memory',
     difficulty: 'deep',
-    modes: ALL,
-    players: { device: [2, 4], room: [2, 12] },
+    // Solo and rooms only: on a shared screen, whoever rebuilds second has watched the first
+    modes: ['solo', 'room'],
+    players: { room: [2, 12] },
     minutes: 12,
     preview: 'cards',
     copy: {
       en: {
         tagline: 'Memorise a shuffled deck, then rebuild it card by card.',
         steps: [
-          'Study a shuffled deck, one card at a time.',
-          'The deck sinks. Rebuild the order from memory.',
-          'Every card in the right place scores.',
+          'A shuffled run of playing cards turns over, one card at a time.',
+          'The deck sinks. Rebuild the order from memory, card by card.',
+          'Every card in its right place scores a point, and a whole deck in order adds 5.',
         ],
       },
       id: {
         tagline: 'Hafalkan dek kartu yang diacak, lalu susun ulang satu per satu.',
         steps: [
-          'Pelajari dek yang diacak, satu kartu sekali lihat.',
-          'Deknya tenggelam. Susun ulang urutannya dari ingatan.',
-          'Setiap kartu di posisi yang benar dapat poin.',
+          'Sederet kartu remi yang diacak terbuka satu per satu.',
+          'Deknya tenggelam. Susun ulang urutannya dari ingatan, kartu demi kartu.',
+          'Setiap kartu di posisi yang benar dapat 1 poin, dan dek yang urut sempurna dapat tambahan 5.',
         ],
       },
     },
