@@ -1,0 +1,444 @@
+/* ---------- Cipher Sums ----------
+   The rich thing on the screen is the sea: the digits float on the hazy sky above the
+   low-sun band as ice keys, and the sum is cut into the water below as ice blocks, one
+   column per place, written out the way it would be by hand. A block is thin ice with
+   its letter until it gets a digit, then freezes solid. A column that doesn't add up at
+   a check runs red top to bottom. Everything else sits in the arena's quiet panels. */
+
+.cip-sea {
+  --tile: 64px;
+  --op: 36px;
+  --gap: 8px;
+  display: grid;
+  grid-template-rows: auto 3px 1fr;
+  min-height: clamp(360px, 54vh, 480px);
+  overflow: hidden;
+  border-radius: var(--r-panel);
+  background: var(--sky-haze);
+  isolation: isolate;
+}
+
+/* The digits, on the haze just above the waterline */
+.cip-sky {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  padding: var(--s-8) var(--s-4) var(--s-4);
+  color: var(--ink);
+  /* Dark only along the top edge, so the digits all sit on the haze */
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 10%, var(--sky-haze) 34%);
+}
+.cip-tray {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s-2);
+}
+.cip-tray-slot {
+  display: flex;
+}
+.cip-digit {
+  --lift: 0px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: linear-gradient(165deg, var(--ice-sun) 0%, var(--ice-hi) 45%, var(--ice-mid) 100%);
+  box-shadow:
+    inset 0 -4px 0 rgb(74 163 178 / 0.45),
+    0 4px 0 -2px rgb(3 23 31 / 0.25);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-2);
+  font-variation-settings: 'wdth' 90;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  cursor: pointer;
+  transform: translateY(var(--lift));
+  transition:
+    transform var(--t-fast) var(--ease),
+    opacity var(--t-fast) var(--ease),
+    box-shadow var(--t-fast) var(--ease);
+}
+.cip-digit:hover:not([aria-disabled]) {
+  --lift: -2px;
+}
+.cip-digit:active:not([aria-disabled]) {
+  --lift: 1px;
+}
+/* A digit on a letter has gone down to it: it sits low and pale, and can still be moved */
+.cip-digit[data-used] {
+  --lift: 4px;
+  opacity: 0.45;
+  box-shadow: none;
+}
+/* A digit a cracked letter holds is settled for good */
+.cip-digit[data-fixed] {
+  opacity: 0.25;
+}
+.cip-digit[aria-disabled] {
+  cursor: default;
+}
+/* Nobody is cracking it here and now: every key sits back, so none looks like one to press */
+.cip-sea:not([data-live]) .cip-digit {
+  --lift: 0px;
+  opacity: 0.45;
+  box-shadow: none;
+}
+.cip-sea:not([data-live]) .cip-digit[data-fixed] {
+  opacity: 0.25;
+}
+
+.cip-sun {
+  background: linear-gradient(90deg, transparent 8%, var(--sun) 50%, transparent 92%);
+  opacity: 0.85;
+}
+
+/* The water, and the sum cut into it */
+.cip-water {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: var(--s-4);
+  padding: var(--s-4) var(--s-5) var(--s-8);
+  background: linear-gradient(180deg, rgb(28 135 150 / 0.92), rgb(10 66 81 / 0.98) 75%);
+  box-shadow: inset 0 1px 0 rgb(244 250 250 / 0.4);
+}
+.cip-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+  color: var(--snow);
+}
+.cip-step {
+  margin: 0;
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+.cip-known {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-3);
+  margin: 0;
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+}
+.cip-known-pair {
+  display: inline-flex;
+  gap: 0.35em;
+  color: rgb(244 250 250 / 0.72);
+}
+.cip-known-pair b {
+  color: var(--snow);
+  font-weight: 600;
+}
+
+.cip-sum {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--op) repeat(var(--cols), var(--tile));
+  grid-template-rows: repeat(var(--terms), var(--tile)) 4px var(--tile);
+  gap: var(--gap);
+  place-self: center;
+  /* Centred on the blocks, not on the blocks and the sign */
+  margin-left: calc(-1 * (var(--op) + var(--gap)));
+}
+
+.cip-tile {
+  --lift: 0px;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--r-control);
+  /* A letter without a digit is thin ice: the water shows through */
+  background: rgb(207 233 236 / 0.2);
+  box-shadow: inset 0 0 0 1px rgb(244 250 250 / 0.28);
+  color: var(--snow);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-variation-settings: 'wdth' 90;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  cursor: pointer;
+  transform: translateY(var(--lift));
+  transition:
+    transform var(--t-fast) var(--ease),
+    background-color var(--t-fast) var(--ease),
+    box-shadow var(--t-fast) var(--ease);
+}
+.cip-tile-big {
+  font-size: var(--step-3);
+}
+.cip-tile-d {
+  font-size: var(--step-3);
+}
+/* Once a digit is on it, the letter steps into the corner */
+.cip-tile-l {
+  position: absolute;
+  top: 5px;
+  left: 7px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  opacity: 0.7;
+}
+/* A letter with a digit has frozen solid */
+.cip-tile[data-filled] {
+  background: linear-gradient(165deg, var(--ice-hi) 0%, var(--ice-mid) 72%, var(--ice-low) 100%);
+  box-shadow:
+    inset 0 -5px 0 rgb(74 163 178 / 0.55),
+    0 5px 0 -2px rgb(3 23 31 / 0.35);
+  color: var(--ink);
+}
+/* A letter cracked in an earlier sum is older, thicker ice, set a little deeper */
+.cip-tile[data-locked] {
+  background: linear-gradient(165deg, var(--ice-mid) 0%, var(--ice-low) 100%);
+  box-shadow: inset 0 -5px 0 rgb(10 66 81 / 0.35);
+  color: var(--ink-2);
+  cursor: default;
+}
+.cip-sea[data-live] .cip-tile:hover:not([aria-disabled]) {
+  --lift: -2px;
+}
+.cip-sea[data-live] .cip-tile:not([data-filled]):hover:not([aria-disabled]) {
+  background: rgb(207 233 236 / 0.3);
+}
+/* Every block of the letter the next digit goes on lifts and catches the low sun */
+.cip-tile[data-picked] {
+  --lift: -4px;
+  outline: 3px solid var(--sun);
+  outline-offset: 2px;
+}
+.cip-tile[data-picked]:focus-visible {
+  outline-color: var(--focus);
+}
+.cip-tile[aria-disabled] {
+  cursor: default;
+}
+
+.cip-op {
+  display: grid;
+  place-items: center;
+  color: var(--snow);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-3);
+  line-height: 1;
+}
+.cip-rule {
+  align-self: center;
+  height: 3px;
+  border-radius: 2px;
+  background: rgb(244 250 250 / 0.75);
+}
+
+/* What a check found: a column that adds up gets the sun's rule under it, one that doesn't runs red */
+.cip-mark {
+  z-index: 0;
+  margin: -4px;
+  border-radius: calc(var(--r-control) + 4px);
+}
+.cip-mark[data-state='off'] {
+  background: rgb(212 43 52 / 0.32);
+  box-shadow: inset 0 0 0 2px var(--red-soft);
+}
+/* A short bar under the column, clear of the outline the letter being worked on gets */
+.cip-mark[data-state='ok'] {
+  position: relative;
+}
+.cip-mark[data-state='ok']::after {
+  content: '';
+  position: absolute;
+  left: 25%;
+  right: 25%;
+  bottom: -6px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--sun);
+}
+
+/* Paused: the sum goes under */
+.cip-hidden {
+  grid-row: 1 / -1;
+  align-self: center;
+  margin: 0;
+  color: var(--snow);
+  text-align: center;
+}
+
+/* ---------- The panel ---------- */
+
+.cip-panel-play {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-4) var(--s-6);
+}
+.cip-panel-play > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.cip-solver {
+  display: grid;
+  gap: var(--s-3);
+}
+.cip-for {
+  margin: 0;
+  font-weight: 600;
+}
+.cip-solve {
+  display: grid;
+  gap: var(--s-3);
+}
+.cip-status {
+  margin: 0;
+  color: var(--text-2);
+}
+.cip-status[data-off] {
+  color: var(--text);
+}
+.cip-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-2);
+}
+.cip-check {
+  min-height: 44px;
+  min-width: 7rem;
+}
+.cip-tool {
+  min-height: 40px;
+}
+.cip-keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1);
+  margin: 0;
+  color: var(--text-3);
+  font-size: var(--step--1);
+}
+.cip-keys .keycap + .keycap {
+  margin-left: 0;
+}
+
+/* ---------- The reveal: every sum in the chain, in letters and in digits ---------- */
+
+.cip-reveal {
+  display: grid;
+  gap: var(--s-5);
+}
+.cip-chain-title {
+  margin: 0 0 var(--s-2);
+  color: var(--text-2);
+  font-size: var(--step--1);
+}
+.cip-chain ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.cip-chain li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--s-1) var(--s-4);
+  padding: var(--s-3) var(--s-2);
+  border-bottom: 1px solid var(--line);
+}
+.cip-chain-letters {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+.cip-chain-digits {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-1);
+  font-variant-numeric: tabular-nums;
+}
+.cip-chain-who {
+  color: var(--text-3);
+  font-size: var(--step--1);
+  text-align: end;
+}
+.cip-chain li[data-cracked] .cip-chain-who {
+  color: var(--text);
+}
+
+@media (max-width: 760px) {
+  .cip-sea {
+    --tile: 46px;
+    --op: 24px;
+    --gap: 6px;
+    min-height: 0;
+  }
+  .cip-sky {
+    padding: var(--s-6) var(--s-2) var(--s-3);
+  }
+  /* Ten keys in two rows of five, each wide enough for a thumb */
+  .cip-tray {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 56px));
+    gap: var(--s-2);
+    width: 100%;
+    justify-content: center;
+  }
+  .cip-digit {
+    width: 100%;
+    height: 44px;
+    font-size: var(--step-1);
+  }
+  .cip-water {
+    padding: var(--s-3) var(--s-3) var(--s-6);
+  }
+  .cip-tile-big,
+  .cip-tile-d,
+  .cip-op {
+    font-size: var(--step-2);
+  }
+  .cip-tile-l {
+    top: 3px;
+    left: 5px;
+    font-size: 0.6875rem;
+  }
+  /* Check on a row of its own, the two quiet tools side by side under it */
+  .cip-tools {
+    gap: var(--s-1) var(--s-1);
+  }
+  .cip-check {
+    flex: 1 1 100%;
+  }
+  .cip-tool {
+    padding-inline: var(--s-2);
+  }
+  /* The keys are for a keyboard; a phone has the digits on the sky */
+  .cip-keys {
+    display: none;
+  }
+  .cip-chain li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .cip-chain-digits {
+    grid-column: 1;
+  }
+  .cip-chain-who {
+    grid-row: 1 / 3;
+    grid-column: 2;
+    align-self: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cip-digit,
+  .cip-tile {
+    transition: none;
+  }
+}

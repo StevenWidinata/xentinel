@@ -1,4 +1,5 @@
 import type { BoardInfo } from './types'
+import { cipherSums } from './cipher-sums'
 import { icebergSum } from './iceberg-sum'
 import { spinFloe } from './spin-floe'
 import { sumLattice } from './sum-lattice'
@@ -7,6 +8,7 @@ import { targetTide } from './target-tide'
 /** Games that have their own board. Every other game still plays on the placeholder board */
 const BOARDS: Record<string, BoardInfo> = {
   'iceberg-sum': icebergSum,
+  'cipher-sums': cipherSums,
   'spin-floe': spinFloe,
   'target-tide': targetTide,
   'sum-lattice': sumLattice,

@@ -107,6 +107,15 @@ export function lettersOf(s: CipherSum): string[] {
 /** Columns a sum spans when written out, counted from the right */
 export const widthOf = (s: CipherSum) => Math.max(...wordsOf(s).map((w) => w.length))
 
+/** A sum as one line of letters, like "AB + CD = EFG" */
+export const writeSum = (s: CipherSum) => `${s.terms.join(s.op === 'add' ? ' + ' : ' − ')} = ${s.result}`
+
+/** A sum as one line of digits, from the key */
+export function solveLine(s: CipherSum, key: Readonly<Record<string, number>>) {
+  const num = (w: string) => w.split('').map((l) => key[l]).join('')
+  return `${s.terms.map(num).join(s.op === 'add' ? ' + ' : ' − ')} = ${num(s.result)}`
+}
+
 /** The letter of a word in a column counted from the right, or null past its start */
 const at = (word: string, col: number) => (col < word.length ? word[word.length - 1 - col] : null)
 

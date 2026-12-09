@@ -149,17 +149,17 @@ export const GAMES: Game[] = [
       en: {
         tagline: 'Every letter hides a digit. Crack the sum.',
         steps: [
-          'Each letter stands for one digit. Same letter, same digit.',
-          'Find the digits that make the sum true.',
-          'Solve a chain of three before anyone else.',
+          'Each letter stands for one digit. Same letter, same digit; different letters, different digits.',
+          'Find the digits that make the sum true. A wrong check marks the columns that don’t add up.',
+          'Each round is a chain of three sums. Letters you crack carry into the next one, and every sum scores 10.',
         ],
       },
       id: {
         tagline: 'Setiap huruf menyembunyikan angka. Pecahkan penjumlahannya.',
         steps: [
-          'Satu huruf mewakili satu angka. Huruf sama, angka sama.',
-          'Temukan angka yang membuat penjumlahannya benar.',
-          'Selesaikan tiga soal berantai lebih dulu.',
+          'Satu huruf mewakili satu angka. Huruf sama, angka sama; huruf beda, angka beda.',
+          'Temukan angka yang membuat hitungannya benar. Pemeriksaan yang salah menandai kolom yang tidak pas.',
+          'Tiap ronde berisi tiga soal berantai. Huruf yang terpecahkan terbawa ke soal berikutnya, dan tiap soal dapat 10.',
         ],
       },
     },
