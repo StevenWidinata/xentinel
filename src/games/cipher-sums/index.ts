@@ -2,6 +2,8 @@ import type { BoardInfo } from '../types'
 import { DEFAULT_ROUNDS, ROUND_CHOICES, readCipherOptions, writeCipherOptions } from './logic'
 import { CipherOptionsForm } from './Options'
 import { CipherRound } from './LocalRound'
+import { CipherRoomRound } from './RoomRound'
+import { firstBoard } from './room'
 
 export const cipherSums: BoardInfo = {
   rounds: ROUND_CHOICES,
@@ -19,4 +21,6 @@ export const cipherSums: BoardInfo = {
   },
   Options: CipherOptionsForm,
   Local: CipherRound,
+  Room: CipherRoomRound,
+  firstBoard,
 }

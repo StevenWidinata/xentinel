@@ -1,10 +1,12 @@
-"""Cipher Sums, played for real: solo and one shared device (rooms come in the next phase).
+"""Cipher Sums, played for real: solo, one shared device, and a room of two phones.
 
 The test reads each sum off the board's label, cracks it with a small solver of its
 own, and types the digits in like a player would.
 
     npm run build && npx vite preview --port 4179
     python tests/e2e/flows_cipher_sums.py http://localhost:4179
+
+The room part needs a build with Supabase keys (or VITE_ROOMS_LOCAL=1).
 """
 import re
 import sys
@@ -114,7 +116,11 @@ def score(pg, who=None):
 
 
 def pip(pg):
-    return pg.locator('.ice-host .speech-line').first.text_content() or ''
+    return pg.locator('.ice-host .speech-line, .room-pip .speech-line').first.text_content() or ''
+
+
+def seat(pg, who):
+    return int(pg.locator('.room-scores .seat', has_text=who).locator('.seat-score').inner_text().split()[0])
 
 
 def step(pg):
@@ -291,6 +297,74 @@ with sync_playwright() as p:
     eventually(pg, lambda: pg.evaluate("document.activeElement?.closest('.ice-reveal') != null"))
     pg.keyboard.press('Enter')
     check('Enter moves to the next round', eventually(pg, lambda: pg.locator('.ice-reveal').count() == 0 and step(pg) == 'Sum 1 of 3'))
+
+    # ---------- Room: two phones ----------
+    host = open_page(ctx)
+    host.goto(base + '/rooms?game=cipher-sums')
+    host.fill('#create-name', 'Ana')
+    host.click('button:has-text("Open room")')
+    host.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+    code = re.search(r'room=([A-Z0-9]{6})', host.url).group(1)
+    check('lobby offers 3 rounds by default', host.get_by_role('group', name='Rounds', exact=True).locator('input[value="3"]').is_checked())
+    host.get_by_role('group', name='Seconds per round', exact=True).locator('label', has_text='60').click()
+    check('lobby shows the setup', eventually(host, lambda: '2 numbers per addition, 60 s' in host.locator('.lobby-game').inner_text()))
+
+    guest = open_page(ctx)
+    guest.goto(f'{base}/rooms?join={code}')
+    guest.fill('#join-name', 'Budi')
+    guest.click('button:has-text("Join room")')
+    guest.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+    check('guest sees the setup', eventually(guest, lambda: '2 numbers per addition, 60 s' in guest.locator('.lobby-game').inner_text()))
+    check('guest cannot change it', guest.get_by_role('group', name='Seconds per round', exact=True).count() == 0)
+    eventually(host, lambda: host.locator('button:has-text("Start game")').is_enabled())
+    host.click('button:has-text("Start game")')
+
+    host.wait_for_selector('.cip-tile', timeout=20000)
+    guest.wait_for_selector('.cip-tile', timeout=20000)
+    check('every phone gets the same sum', read_sum(host) == read_sum(guest))
+    check('no buzzer in a room that cracks sums', host.locator('.buzzer').count() == 0)
+    check('everyone can crack at once', host.locator('.cip-check').count() == 1 and guest.locator('.cip-check').count() == 1)
+
+    wrong_fill(guest)
+    guest.keyboard.press('Enter')
+    check('a wrong check marks columns in a room too', eventually(guest, lambda: guest.locator('.cip-mark[data-state=off]').count() >= 1))
+    check('and the guest can keep going', guest.locator('.cip-check').count() == 1)
+    guest.click('button:has-text("Start over")')
+    crack(guest)
+    guest.keyboard.press('Enter')
+    check('the guest moves on to sum 2 alone', eventually(guest, lambda: step(guest) == 'Sum 2 of 3') and step(host) == 'Sum 1 of 3')
+    guest.click('button:has-text("Stop here")')
+    check('stopping waits for the others', eventually(guest, lambda: 'You stopped at 1 of 3. Waiting for the others' in guest.locator('.ice-status').inner_text()))
+    check('the room sees one finished', eventually(guest, lambda: '1 of 2 finished' in guest.locator('.ice-status').inner_text()))
+    for k in range(3):
+        crack(host)
+        host.keyboard.press('Enter')
+        if k < 2:
+            eventually(host, lambda: step(host) == f'Sum {k + 2} of 3')
+    check('everyone done, so the ranking is revealed', eventually(guest, lambda: guest.locator('.cip-rank').count() == 2))
+    check('most cracked first', guest.locator('.cip-rank').first.locator('.cip-rank-name').inner_text() == 'Ana' and '3 of 3' in guest.locator('.cip-rank').first.inner_text())
+    check('your own row is marked', guest.locator('.cip-rank[data-me] .cip-rank-name').inner_text() == 'Budi (you)' and '1 of 3' in guest.locator('.cip-rank[data-me]').inner_text())
+    ana = seat(guest, 'Ana')
+    check('a quick whole chain scores a little over 30', 31 <= ana <= 35)
+    check('the host is told so', eventually(host, lambda: 'All three in' in host.locator('.ice-result').inner_text() and f'+{ana}' in host.locator('.ice-result').inner_text()))
+    check('one sum cracked scores 10, no speed bonus', eventually(guest, lambda: seat(guest, 'Budi') == 10) and 'You cracked 1 of 3, +10' in guest.locator('.ice-result').inner_text())
+    check('Pip names who was quickest', eventually(guest, lambda: '1 cracked all three. Ana was quickest.' in pip(guest)))
+    keyrows = guest.locator('.cip-chain li')
+    check('the key says how many cracked each sum', '2 cracked it' in keyrows.nth(0).inner_text() and '1 cracked it' in keyrows.nth(1).inner_text() and '1 cracked it' in keyrows.nth(2).inner_text())
+    host.click('button:has-text("Next round now")')
+    check('next round starts on every phone', eventually(guest, lambda: guest.locator('.cip-rank').count() == 0 and '2 of 3' in guest.locator('.match-head').inner_text()))
+
+    # Round 2: the host cracks one sum, the guest does nothing; the clock reveals it anyway
+    host.wait_for_selector('.cip-check', timeout=20000)
+    crack(host)
+    host.keyboard.press('Enter')
+    eventually(host, lambda: step(host) == 'Sum 2 of 3')
+    check('the clock reveals with what came in', eventually(guest, lambda: guest.locator('.cip-rank').count() == 2, 70000))
+    check('the host keeps the sum cracked', 'You cracked 1 of 3, +10' in host.locator('.ice-result').inner_text())
+    check('a silent player cracked none', 'No sums cracked' in guest.locator('.ice-result').inner_text() and 'None cracked' in guest.locator('.cip-rank[data-me]').inner_text())
+    host.click('button:has-text("End game")')
+    check('ending the game shows results everywhere', eventually(guest, lambda: guest.locator('[data-room-phase="results"]').count() == 1))
+    check('the right player wins', 'Ana wins' in guest.locator('#results-title').inner_text())
 
     # ---------- Phone width ----------
     m = b.new_context(viewport={'width': 375, 'height': 740}, locale='en-US', is_mobile=True, has_touch=True)

@@ -285,3 +285,36 @@ export function ChainList({ chain, by, title }: { chain: Chain; by: (index: numb
     </div>
   )
 }
+
+/* ---------- A room's reveal: most cracked first, quickest among equals ---------- */
+
+export interface RankRow {
+  id: string
+  name: string
+  cracked: number
+  points: number
+  ms: number | null
+}
+
+export function Ranking({ rows, me }: { rows: RankRow[]; me: string }) {
+  const t = useT()
+  return (
+    <div className="cip-ranking">
+      <p className="cip-chain-title">{t('cipher.ranking')}</p>
+      <ol>
+        {rows.map((r, i) => (
+          <li key={r.id} className="cip-rank" data-me={r.id === me || undefined} data-scored={r.points > 0 || undefined}>
+            <span className="cip-rank-n" aria-hidden="true">
+              {r.cracked > 0 ? i + 1 : ''}
+            </span>
+            <span className="cip-rank-name">{r.id === me ? t('cipher.youName', { name: r.name }) : r.name}</span>
+            <span className="cip-rank-how">
+              {r.cracked > 0 ? t('cipher.rankCracked', { k: r.cracked, total: CHAIN, s: ((r.ms ?? 0) / 1000).toFixed(1) }) : t('cipher.rankNone')}
+            </span>
+            <span className="cip-rank-points">{r.points > 0 ? `+${r.points}` : '0'}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}
