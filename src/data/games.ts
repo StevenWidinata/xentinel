@@ -291,19 +291,19 @@ export const GAMES: Game[] = [
     preview: 'net',
     copy: {
       en: {
-        tagline: 'Study flat cube nets, then say what meets when they fold.',
+        tagline: 'Study a flat cube net, then say what meets when it folds.',
         steps: [
-          'Memorise cube nets marked with symbols.',
-          'The nets fold up and disappear.',
-          'Answer which symbols touch, face each other or sit on top.',
+          'A cube net with a symbol on each face shows for a few seconds.',
+          'It folds away. Say which face is opposite, whether two touch, which lands on top, or which cube it makes.',
+          'A right answer scores 10.',
         ],
       },
       id: {
         tagline: 'Pelajari jaring-jaring kubus, lalu tebak sisi mana yang bertemu saat dilipat.',
         steps: [
-          'Hafalkan jaring-jaring kubus bersimbol.',
-          'Jaring-jaringnya terlipat lalu menghilang.',
-          'Jawab simbol mana yang bersentuhan, berhadapan, atau di atas.',
+          'Jaring-jaring kubus dengan simbol di tiap sisi tampil beberapa detik.',
+          'Jaringnya terlipat lalu hilang. Jawab sisi mana yang berhadapan, apakah dua sisi bersentuhan, mana yang di atas, atau kubus mana yang terbentuk.',
+          'Jawaban benar dapat 10.',
         ],
       },
     },
