@@ -197,25 +197,26 @@ export const GAMES: Game[] = [
     name: 'Flicker Field',
     group: 'numeric',
     difficulty: 'deep',
-    modes: ALL,
-    players: { device: [2, 4], room: [2, 16] },
+    // Solo and rooms only: blinking numbers suit everyone answering on their own screen, not a shared one
+    modes: ['solo', 'room'],
+    players: { room: [2, 16] },
     minutes: 15,
     preview: 'flicker',
     copy: {
       en: {
-        tagline: 'Add up the whole grid while half of it keeps flickering.',
+        tagline: 'Add up the whole grid while some of it keeps blinking.',
         steps: [
-          'A grid of two-digit numbers appears. Half of them flicker.',
-          'Add every number, flickering ones included.',
-          'The exact or closest total wins.',
+          'A grid of two-digit numbers appears. Some of them blink on and off.',
+          'Add every number, blinking ones included: catch them while they show.',
+          'An exact total scores 10, within 2% scores 7, within 5% scores 5.',
         ],
       },
       id: {
-        tagline: 'Jumlahkan seluruh grid sementara separuhnya terus berkedip.',
+        tagline: 'Jumlahkan seluruh grid sementara sebagian terus berkedip.',
         steps: [
-          'Muncul grid berisi angka dua digit. Separuhnya berkedip.',
-          'Jumlahkan semuanya, termasuk yang berkedip.',
-          'Total yang tepat atau paling dekat menang.',
+          'Muncul grid berisi angka dua digit. Sebagian berkedip muncul dan hilang.',
+          'Jumlahkan semuanya, termasuk yang berkedip: tangkap saat terlihat.',
+          'Total yang tepat dapat 10, selisih 2% dapat 7, selisih 5% dapat 5.',
         ],
       },
     },
