@@ -1,0 +1,301 @@
+/* ---------- Card Current ----------
+   The rich thing on the screen is the sea: a count waits on the hazy sky, and the run of
+   cards rides the current below. One card at a time floats up while the deck turns; then
+   the water holds the numbered slots to rebuild into. The tray of cards sits in the
+   arena's quiet panel. Cards are plain white stock, red suits in the deck's own red. */
+
+.cc-board {
+  --slot-w: 56px;
+  --slot-h: 78px;
+}
+.cc-sea {
+  display: grid;
+  grid-template-rows: auto 3px 1fr;
+  min-height: clamp(360px, 54vh, 520px);
+  overflow: hidden;
+  border-radius: var(--r-panel);
+  background: var(--sky-haze);
+  isolation: isolate;
+}
+
+/* Once the deck sinks the sea fits its slots, so the tray and Done stay close below */
+.cc-sea:not([data-view='study']) {
+  min-height: 0;
+}
+
+/* The count, on the haze just above the waterline */
+.cc-sky {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: var(--s-1);
+  padding: var(--s-8) var(--s-6) var(--s-4);
+  color: var(--ink);
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 10%, var(--sky-haze) 30%);
+}
+.cc-count-label {
+  color: var(--ink-2);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+.cc-count {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(2rem, 1.6rem + 2vw, 3.25rem);
+  font-variation-settings: 'wdth' 88;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+}
+
+.cc-sun {
+  background: linear-gradient(90deg, transparent 8%, var(--sun) 50%, transparent 92%);
+  opacity: 0.85;
+}
+
+.cc-water {
+  display: grid;
+  place-items: center;
+  padding: var(--s-6) var(--s-4) var(--s-8);
+  background: linear-gradient(180deg, rgb(28 135 150 / 0.92), rgb(10 66 81 / 0.98) 75%);
+  box-shadow: inset 0 1px 0 rgb(244 250 250 / 0.4);
+}
+
+.cc-hidden {
+  margin: 0;
+  color: var(--snow);
+  text-align: center;
+}
+
+/* ---------- A card ---------- */
+
+.cc-card {
+  position: relative;
+  display: block;
+  width: var(--slot-w);
+  height: var(--slot-h);
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: var(--ice-hi);
+  box-shadow:
+    inset 0 0 0 1px rgb(10 29 36 / 0.14),
+    0 4px 0 -1px rgb(3 23 31 / 0.3);
+  color: var(--ink);
+  font: inherit;
+}
+.cc-card[data-size='big'] {
+  width: 132px;
+  height: 184px;
+  border-radius: 12px;
+  box-shadow:
+    inset 0 0 0 1px rgb(10 29 36 / 0.14),
+    0 10px 0 -4px rgb(3 23 31 / 0.35);
+  /* Each card floats up as it turns; a new card is a new element, so this runs once per card */
+  animation: cc-turn 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes cc-turn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+.cc-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.cc-face[data-red] {
+  color: var(--red-ink);
+}
+.cc-face[data-size='small'] .cc-rank {
+  font-size: var(--step-1);
+  letter-spacing: -0.02em;
+}
+.cc-face[data-size='small'] .cc-suit {
+  font-size: var(--step-1);
+}
+/* The big card: rank and suit in the corner, one large pip in the middle */
+.cc-face[data-size='big'] {
+  place-content: stretch;
+  justify-items: stretch;
+}
+.cc-face[data-size='big'] .cc-rank,
+.cc-face[data-size='big'] .cc-suit {
+  position: absolute;
+  left: 12px;
+  font-size: 1.75rem;
+}
+.cc-face[data-size='big'] .cc-rank {
+  top: 12px;
+}
+.cc-face[data-size='big'] .cc-suit {
+  top: 42px;
+  font-size: 1.5rem;
+}
+.cc-pip {
+  display: grid;
+  place-items: center;
+  font-size: 4.5rem;
+}
+
+/* Cards you can press: the tray, and placed cards while rebuilding */
+button.cc-card {
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    opacity 120ms ease;
+  touch-action: manipulation;
+}
+button.cc-card:hover {
+  transform: translateY(-2px);
+}
+button.cc-card:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 0 0 1px rgb(10 29 36 / 0.14);
+}
+button.cc-card:focus-visible {
+  outline: 3px solid var(--focus, var(--red));
+  outline-offset: 2px;
+}
+
+/* ---------- Studying ---------- */
+
+.cc-turning {
+  display: grid;
+  place-items: center;
+  min-height: 200px;
+}
+
+/* ---------- The slots ---------- */
+
+.cc-slots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s-4) var(--s-2);
+  max-width: calc(10 * var(--slot-w) + 9 * var(--s-2));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cc-slot {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.cc-slot-n {
+  color: rgb(244 250 250 / 0.7);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+}
+.cc-card[data-empty] {
+  background: rgb(244 250 250 / 0.08);
+  box-shadow: inset 0 0 0 1.5px rgb(244 250 250 / 0.35);
+}
+/* The next card goes here */
+.cc-slot[data-next] .cc-card[data-empty] {
+  box-shadow: inset 0 0 0 2px var(--sun);
+}
+.cc-slot[data-next] .cc-slot-n {
+  color: var(--sun);
+}
+
+/* The reveal: right slots carry a green rule, wrong ones a red one, with the card that belonged there below */
+.cc-slot[data-mark='right'] .cc-card {
+  box-shadow:
+    inset 0 0 0 1px rgb(10 29 36 / 0.14),
+    0 0 0 3px #3fbf86;
+}
+.cc-slot[data-mark='wrong'] .cc-card {
+  box-shadow:
+    inset 0 0 0 1px rgb(10 29 36 / 0.14),
+    0 0 0 3px var(--red-soft);
+}
+.cc-slot[data-mark='wrong'] .cc-card:not([data-empty]) .cc-face {
+  opacity: 0.55;
+}
+.cc-slot[data-mark='wrong'] .cc-card[data-empty] {
+  background: rgb(244 250 250 / 0.08);
+}
+.cc-slot-right {
+  color: var(--snow);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+}
+/* Right slots keep the same height as wrong ones, so the rows stay level */
+.cc-slot[data-mark='right']::after {
+  content: '';
+  height: calc(var(--step--1) * 1.2);
+}
+
+/* ---------- The panel: tray, hint, Done and the clock ---------- */
+
+.cc-rebuild {
+  display: grid;
+  gap: var(--s-4);
+}
+.cc-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.cc-tray .cc-card[aria-pressed='true'] {
+  opacity: 0.32;
+  transform: none;
+  box-shadow: inset 0 0 0 1px rgb(10 29 36 / 0.2);
+}
+.cc-rebuild-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3) var(--s-6);
+}
+.cc-hint {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--step--1);
+  max-width: 44ch;
+}
+.cc-rebuild-end {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+}
+
+@media (max-width: 760px) {
+  .cc-board {
+    --slot-w: 48px;
+    --slot-h: 66px;
+  }
+  .cc-sea {
+    min-height: 0;
+  }
+  .cc-sky {
+    padding: var(--s-6) var(--s-4) var(--s-3);
+  }
+  .cc-water {
+    padding: var(--s-4) var(--s-2) var(--s-6);
+  }
+  .cc-slots {
+    gap: var(--s-3) 6px;
+  }
+  .cc-tray {
+    gap: 6px;
+  }
+  .cc-face[data-size='small'] .cc-rank,
+  .cc-face[data-size='small'] .cc-suit {
+    font-size: var(--step-0);
+  }
+}
