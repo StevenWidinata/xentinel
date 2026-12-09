@@ -1,4 +1,5 @@
 import sys
+import time
 from playwright.sync_api import sync_playwright
 
 base = sys.argv[1]
@@ -42,9 +43,16 @@ with sync_playwright() as p:
     check('whole row opens detail', pg.url.endswith('/games/spin-floe'))
 
     check('detail title', pg.locator('h1').inner_text() == 'Spin Floe')
-    pg.click('.line-next'); pg.wait_for_timeout(400)
+    pg.locator('.line-next').scroll_into_view_if_needed()
+    pg.click('.line-next')
+    # The new page starts at the top as it arrives, not after the page animation (about 0.4 s) has played out scrolled down
+    clicked = time.monotonic()
+    while pg.evaluate('window.scrollY') >= 5 and time.monotonic() - clicked < 1.5:
+        pg.wait_for_timeout(20)
+    took = time.monotonic() - clicked
+    check(f'detail starts at the top as it arrives ({took * 1000:.0f} ms)', took < 0.3)
+    pg.wait_for_timeout(400)
     check('down the line goes to next game', pg.url.endswith('/games/cipher-sums'))
-    check('detail scrolled to top', pg.evaluate('window.scrollY') < 5)
     pg.click('text=Play'); pg.wait_for_timeout(400)
     check('play goes to play placeholder', '/play/cipher-sums' in pg.url)
 

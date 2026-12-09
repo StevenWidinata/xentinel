@@ -1,4 +1,4 @@
-import { ViewTransition, useEffect, useRef, useState } from 'react'
+import { ViewTransition, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { Menu, X } from 'lucide-react'
 import { useT } from '../i18n'
@@ -29,9 +29,11 @@ export function AppShell() {
     return () => window.removeEventListener('scroll', check)
   }, [])
 
-  // New page starts at the surface, unless the link points at a section
+  // New page starts at the surface, unless the link points at a section. This runs as the
+  // new page commits: a page transition holds back ordinary effects until its animation
+  // ends, which would slide the new page in still scrolled down, then jump it to the top
   const firstPath = useRef(true)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null
     if (target) target.scrollIntoView()
     else window.scrollTo({ top: 0 })
