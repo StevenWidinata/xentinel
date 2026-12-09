@@ -115,11 +115,11 @@
 .cc-face[data-red] {
   color: var(--red-ink);
 }
-.cc-face[data-size='small'] .cc-rank {
+.cc-face[data-size='small'] .cc-face-rank {
   font-size: var(--step-1);
   letter-spacing: -0.02em;
 }
-.cc-face[data-size='small'] .cc-suit {
+.cc-face[data-size='small'] .cc-face-suit {
   font-size: var(--step-1);
 }
 /* The big card: rank and suit in the corner, one large pip in the middle */
@@ -127,16 +127,16 @@
   place-content: stretch;
   justify-items: stretch;
 }
-.cc-face[data-size='big'] .cc-rank,
-.cc-face[data-size='big'] .cc-suit {
+.cc-face[data-size='big'] .cc-face-rank,
+.cc-face[data-size='big'] .cc-face-suit {
   position: absolute;
   left: 12px;
   font-size: 1.75rem;
 }
-.cc-face[data-size='big'] .cc-rank {
+.cc-face[data-size='big'] .cc-face-rank {
   top: 12px;
 }
-.cc-face[data-size='big'] .cc-suit {
+.cc-face[data-size='big'] .cc-face-suit {
   top: 42px;
   font-size: 1.5rem;
 }
@@ -274,7 +274,72 @@ button.cc-card:focus-visible {
   gap: var(--s-4);
 }
 
+/* A room's reveal: the result and countdown, then one row per player, most in place first; your own row carries the red rule the score chip uses */
+.cc-reveal {
+  display: grid;
+  gap: var(--s-5);
+}
+.cc-ranking-title {
+  margin: 0 0 var(--s-2);
+  color: var(--text-2);
+  font-size: var(--step--1);
+}
+.cc-ranking ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.cc-rank {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto 2.5rem;
+  align-items: baseline;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-2);
+  border-bottom: 1px solid var(--line);
+  box-shadow: inset 3px 0 0 transparent;
+}
+.cc-rank[data-me] {
+  box-shadow: inset 3px 0 0 var(--red);
+}
+.cc-rank-n {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.cc-rank-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.cc-rank-how {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.cc-rank-points {
+  color: var(--text-3);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.cc-rank[data-scored] .cc-rank-points {
+  color: var(--text);
+}
+
 @media (max-width: 760px) {
+  .cc-rank {
+    grid-template-columns: 1.25rem minmax(0, 1fr) 2.5rem;
+    gap: var(--s-1) var(--s-2);
+  }
+  /* On a phone the run drops under the name */
+  .cc-rank-how {
+    grid-row: 2;
+    grid-column: 2;
+    font-size: var(--step--1);
+  }
+  .cc-rank-points {
+    grid-row: 1;
+    grid-column: 3;
+  }
   .cc-board {
     --slot-w: 48px;
     --slot-h: 66px;
@@ -294,8 +359,8 @@ button.cc-card:focus-visible {
   .cc-tray {
     gap: 6px;
   }
-  .cc-face[data-size='small'] .cc-rank,
-  .cc-face[data-size='small'] .cc-suit {
+  .cc-face[data-size='small'] .cc-face-rank,
+  .cc-face[data-size='small'] .cc-face-suit {
     font-size: var(--step-0);
   }
 }

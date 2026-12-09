@@ -26,8 +26,8 @@ export function CardFace({ card, size }: { card: Card; size: 'big' | 'small' }) 
   const sign = SUIT_SIGN[suitOf(card)]
   return (
     <span className="cc-face" data-size={size} data-red={isRed(card) || undefined} aria-hidden="true" translate="no">
-      <span className="cc-rank">{rankOf(card)}</span>
-      <span className="cc-suit">{sign}</span>
+      <span className="cc-face-rank">{rankOf(card)}</span>
+      <span className="cc-face-suit">{sign}</span>
       {size === 'big' && <span className="cc-pip">{sign}</span>}
     </span>
   )
@@ -35,7 +35,8 @@ export function CardFace({ card, size }: { card: Card; size: 'big' | 'small' }) 
 
 type SeaView =
   | { kind: 'study'; index: number }
-  | { kind: 'rebuild'; rebuild: Rebuild; onLift: (slot: number) => void }
+  /** Without onLift the slots are locked: the run went in and waits for the reveal */
+  | { kind: 'rebuild'; rebuild: Rebuild; onLift?: (slot: number) => void }
   | { kind: 'reveal'; rebuild: Rebuild }
 
 interface SeaProps {
@@ -76,7 +77,7 @@ export function CurrentSea({ deal, view, hidden }: SeaProps) {
         ) : view.kind === 'study' ? (
           <Turning deal={deal} index={view.index} />
         ) : (
-          <Slots deal={deal} rebuild={view.rebuild} onLift={view.kind === 'rebuild' ? view.onLift : undefined} />
+          <Slots deal={deal} rebuild={view.rebuild} mode={view.kind === 'reveal' ? 'reveal' : view.onLift ? 'live' : 'locked'} onLift={view.kind === 'rebuild' ? view.onLift : undefined} />
         )}
       </div>
     </div>
@@ -100,11 +101,11 @@ function Turning({ deal, index }: { deal: Deal; index: number }) {
  * The slots, in order. While rebuilding, a filled slot is a button that lifts its card back
  * to the tray, and the next empty one is lit. At the reveal each slot is marked
  */
-function Slots({ deal, rebuild, onLift }: { deal: Deal; rebuild: Rebuild; onLift?: (slot: number) => void }) {
+function Slots({ deal, rebuild, mode, onLift }: { deal: Deal; rebuild: Rebuild; mode: 'live' | 'locked' | 'reveal'; onLift?: (slot: number) => void }) {
   const t = useT()
   const name = useCardName()
   const next = rebuild.indexOf(null)
-  const revealed = !onLift
+  const revealed = mode === 'reveal'
   return (
     <ol className="cc-slots" aria-label={t(revealed ? 'current.slotsReveal' : 'current.slots')} style={{ '--n': deal.order.length } as CSSProperties}>
       {deal.order.map((right, i) => {
@@ -112,9 +113,10 @@ function Slots({ deal, rebuild, onLift }: { deal: Deal; rebuild: Rebuild; onLift
         const ok = card === right
         let label: string
         if (revealed) label = card === null ? t('current.slotMissed', { i: i + 1, right: name(right) }) : ok ? t('current.slotRight', { i: i + 1, card: name(card) }) : t('current.slotWrong', { i: i + 1, card: name(card), right: name(right) })
-        else label = card === null ? t('current.slotEmpty', { i: i + 1 }) : t('current.slotLift', { i: i + 1, card: name(card) })
+        else if (card === null) label = t('current.slotEmpty', { i: i + 1 })
+        else label = mode === 'live' ? t('current.slotLift', { i: i + 1, card: name(card) }) : t('current.slotCard', { i: i + 1, card: name(card) })
         return (
-          <li key={i} className="cc-slot" data-next={(!revealed && i === next) || undefined} data-mark={revealed ? (ok ? 'right' : 'wrong') : undefined}>
+          <li key={i} className="cc-slot" data-next={(mode === 'live' && i === next) || undefined} data-mark={revealed ? (ok ? 'right' : 'wrong') : undefined}>
             <span className="cc-slot-n" aria-hidden="true">
               {i + 1}
             </span>
@@ -161,6 +163,41 @@ export function Tray({ deal, rebuild, onPick }: { deal: Deal; rebuild: Rebuild; 
           </button>
         )
       })}
+    </div>
+  )
+}
+
+/* ---------- A room's reveal: everyone's run, most in place first ---------- */
+
+export interface RankRow {
+  id: string
+  name: string
+  right: number
+  points: number
+  ms: number | null
+}
+
+export function Ranking({ rows, total, me }: { rows: RankRow[]; total: number; me: string }) {
+  const t = useT()
+  return (
+    <div className="cc-ranking">
+      <p className="cc-ranking-title">{t('current.ranking')}</p>
+      <ol>
+        {rows.map((r, i) => (
+          <li key={r.id} className="cc-rank" data-me={r.id === me || undefined} data-scored={r.points > 0 || undefined}>
+            <span className="cc-rank-n" aria-hidden="true">
+              {r.ms === null ? '' : i + 1}
+            </span>
+            <span className="cc-rank-name">{r.id === me ? t('current.youName', { name: r.name }) : r.name}</span>
+            <span className="cc-rank-how">
+              {r.ms === null
+                ? t('current.rankNone')
+                : t(r.right === total ? 'current.rankAll' : 'current.rankSome', { k: r.right, n: total, s: (r.ms / 1000).toFixed(1) })}
+            </span>
+            <span className="cc-rank-points">{r.points > 0 ? `+${r.points}` : '0'}</span>
+          </li>
+        ))}
+      </ol>
     </div>
   )
 }

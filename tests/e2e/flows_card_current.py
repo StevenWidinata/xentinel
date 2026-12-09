@@ -1,10 +1,13 @@
-"""Card Current, played for real: solo. There is no one-device mode, and rooms come in the next phase.
+"""Card Current, played for real: solo, and a room of two phones. There is no one-device mode.
 
 The page notes each card as it turns, so the test knows the run, then rebuilds it from the tray.
+
+The room part needs a build with Supabase keys (or VITE_ROOMS_LOCAL=1).
 
     npm run build && npx vite preview --port 4179
     python tests/e2e/flows_card_current.py http://localhost:4179
 """
+import re
 import sys
 from playwright.sync_api import sync_playwright
 
@@ -63,7 +66,11 @@ def score(pg):
 
 
 def pip(pg):
-    return pg.locator('.ice-host .speech-line').first.text_content() or ''
+    return pg.locator('.ice-host .speech-line, .room-pip .speech-line').first.text_content() or ''
+
+
+def seat(pg, who):
+    return int(pg.locator('.room-scores .seat', has_text=who).locator('.seat-score').inner_text().split()[0])
 
 
 def sky(pg):
@@ -191,6 +198,76 @@ with sync_playwright() as p:
     for name in order[:3]:
         tap(pg, name)
     check('time up counts the cards placed in time', eventually(pg, lambda: '3 of 8 in place, +3' in pg.locator('.ice-result').inner_text(), 64000) and score(pg) == 3)
+
+    # ---------- Room: two phones ----------
+    host = open_page(ctx)
+    host.goto(base + '/rooms?game=card-current')
+    host.get_by_role('group', name='Depth', exact=True).locator('label', has_text='Shallow').click()
+    host.fill('#create-name', 'Ana')
+    host.click('button:has-text("Open room")')
+    host.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+    code = re.search(r'room=([A-Z0-9]{6})', host.url).group(1)
+    host.get_by_role('group', name='Seconds to rebuild', exact=True).locator('label', has_text='60').click()
+    check('lobby shows the setup', eventually(host, lambda: '60 s to rebuild' in host.locator('.lobby-game').inner_text()))
+
+    guest = open_page(ctx)
+    guest.goto(f'{base}/rooms?join={code}')
+    guest.fill('#join-name', 'Budi')
+    guest.click('button:has-text("Join room")')
+    guest.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+    check('guest sees the setup', eventually(guest, lambda: '60 s to rebuild' in guest.locator('.lobby-game').inner_text()))
+    check('guest cannot change it', guest.get_by_role('group', name='Seconds to rebuild', exact=True).count() == 0)
+    eventually(host, lambda: host.locator('button:has-text("Start game")').is_enabled())
+    host.click('button:has-text("Start game")')
+
+    host.wait_for_selector('.cc-turning .cc-card', timeout=20000)
+    guest.wait_for_selector('.cc-turning .cc-card', timeout=20000)
+    check('no buzzer in a room where everyone rebuilds', host.locator('.buzzer').count() == 0)
+    check('every phone turns the same card at the same time', eventually(guest, lambda: host.locator('.cc-turning .cc-card').get_attribute('aria-label') == guest.locator('.cc-turning .cc-card').get_attribute('aria-label')))
+    order = [n for n, _ in run_of(guest, 40000)]
+    hrun = [n for n, _ in run_of(host, 5000)]
+    check('every phone turned the same run of 8', order == hrun and len(order) == 8)
+    check('everyone rebuilds at once', host.locator('.cc-tray').count() == 1 and guest.locator('.cc-tray').count() == 1)
+
+    for name in [order[1], order[0]] + order[2:]:
+        tap(guest, name)
+    guest.click(done)
+    check('guest waits after Done', eventually(guest, lambda: 'Your run is in. Waiting for the others' in guest.locator('.ice-status').inner_text()))
+    check('the guest sees how many have answered', eventually(guest, lambda: '1 of 2 answered' in guest.locator('.ice-status').inner_text()))
+    check('a run that went in can no longer change', guest.locator('.cc-tray').count() == 0 and guest.locator('.cc-slot button').count() == 0 and guest.locator('.cc-slot [role=img]').first.get_attribute('aria-label') == f'Slot 1: {order[1]}')
+    for name in order:
+        tap(host, name)
+    host.click(done)
+    check('everyone is in, so the runs are revealed', eventually(guest, lambda: guest.locator('.cc-rank').count() == 2))
+    check('most in place first', guest.locator('.cc-rank').first.locator('.cc-rank-name').inner_text() == 'Ana')
+    check('your own row is marked', guest.locator('.cc-rank[data-me] .cc-rank-name').inner_text() == 'Budi (you)')
+    check('each row says how many and how quickly', re.match(r'Whole run, \d+\.\d s', guest.locator('.cc-rank').first.locator('.cc-rank-how').inner_text()) is not None and guest.locator('.cc-rank').nth(1).locator('.cc-rank-how').inner_text().startswith('6 of 8, '))
+    ana = seat(guest, 'Ana')
+    check('a quick whole run scores 13 and a little more', 14 <= ana <= 16)
+    check('the host is told so', f'The whole run in order, +{ana}' in host.locator('.ice-result').inner_text())
+    check('a run with a slip scores its cards, no speed bonus', eventually(guest, lambda: seat(guest, 'Budi') == 6) and '6 of 8 in place, +6' in guest.locator('.ice-result').inner_text())
+    check('each phone marks its own run', [guest.locator('.cc-slot').nth(i).get_attribute('data-mark') for i in range(3)] == ['wrong', 'wrong', 'right'] and host.locator('.cc-slot[data-mark=right]').count() == 8)
+    check('Pip names the quickest whole run', eventually(guest, lambda: '1 got the whole run. Ana was quickest.' in pip(guest)))
+    host.click('button:has-text("Next round now")')
+    check('next round starts on every phone', eventually(guest, lambda: guest.locator('.cc-rank').count() == 0 and '2 of 3' in guest.locator('.match-head').inner_text()))
+
+    # Round 2: the guest places three and never presses Done, the host places nothing; the clock sends both
+    guest.wait_for_selector('.cc-turning .cc-card', timeout=20000)
+    order = [n for n, _ in run_of(guest, 40000)]
+    host.wait_for_selector('.cc-tray')
+    for name in order[:3]:
+        tap(guest, name)
+    check('time up sends what each phone has placed', eventually(guest, lambda: guest.locator('.cc-rank').count() == 2, 66000))
+    first = guest.locator('.cc-rank').first
+    check('three in place ranks first', first.locator('.cc-rank-name').inner_text() == 'Budi (you)' and first.locator('.cc-rank-how').inner_text().startswith('3 of 8, '))
+    check('the guest scores them', '3 of 8 in place, +3' in guest.locator('.ice-result').inner_text() and eventually(guest, lambda: seat(guest, 'Budi') == 9))
+    check('the host is told nothing was placed', 'Time. Nothing placed' in host.locator('.ice-result').inner_text())
+    check('Pip names who placed the most', eventually(guest, lambda: 'Budi placed the most, 3 of 8.' in pip(guest)))
+    host.click('button:has-text("End game")')
+    check('ending the game shows results everywhere', eventually(guest, lambda: guest.locator('[data-room-phase="results"]').count() == 1))
+    check('the right player wins', 'Ana' in guest.locator('#results-title').inner_text())
+    host.close()
+    guest.close()
 
     # ---------- Reduced motion: the cards still turn ----------
     rm = b.new_context(viewport={'width': 1280, 'height': 900}, locale='en-US', reduced_motion='reduce')
