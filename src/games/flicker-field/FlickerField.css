@@ -172,7 +172,72 @@
   text-align: center;
 }
 
+/* A room's reveal: the result and countdown, then one row per player, closest total first; your own row carries the red rule the score chip uses */
+.ff-reveal {
+  display: grid;
+  gap: var(--s-5);
+}
+.ff-ranking-title {
+  margin: 0 0 var(--s-2);
+  color: var(--text-2);
+  font-size: var(--step--1);
+}
+.ff-ranking ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.ff-rank {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto 2.5rem;
+  align-items: baseline;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-2);
+  border-bottom: 1px solid var(--line);
+  box-shadow: inset 3px 0 0 transparent;
+}
+.ff-rank[data-me] {
+  box-shadow: inset 3px 0 0 var(--red);
+}
+.ff-rank-n {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.ff-rank-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ff-rank-value {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.ff-rank-points {
+  color: var(--text-3);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.ff-rank[data-scored] .ff-rank-points {
+  color: var(--text);
+}
+
 @media (max-width: 760px) {
+  .ff-rank {
+    grid-template-columns: 1.25rem minmax(0, 1fr) 2.5rem;
+    gap: var(--s-1) var(--s-2);
+  }
+  /* On a phone the total drops under the name */
+  .ff-rank-value {
+    grid-row: 2;
+    grid-column: 2;
+    font-size: var(--step--1);
+  }
+  .ff-rank-points {
+    grid-row: 1;
+    grid-column: 3;
+  }
   .ff-sea {
     /* As big as the sea's width allows, never bigger than a comfortable block */
     --cell: min(64px, calc((100cqi - 2 * var(--s-3) - (var(--size) - 1) * var(--gap)) / var(--size)));

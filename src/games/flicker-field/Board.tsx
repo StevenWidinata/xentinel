@@ -95,3 +95,36 @@ function Grid({ field, depth, revealed, startedAt }: Omit<SeaProps, 'hidden'>) {
     </div>
   )
 }
+
+/* ---------- A room's reveal: everyone's total, closest first ---------- */
+
+export interface RankRow {
+  id: string
+  name: string
+  value: number | null
+  off: number | null
+  points: number
+}
+
+export function Ranking({ rows, me }: { rows: RankRow[]; me: string }) {
+  const t = useT()
+  return (
+    <div className="ff-ranking">
+      <p className="ff-ranking-title">{t('flicker.ranking')}</p>
+      <ol>
+        {rows.map((r, i) => (
+          <li key={r.id} className="ff-rank" data-me={r.id === me || undefined} data-scored={r.points > 0 || undefined}>
+            <span className="ff-rank-n" aria-hidden="true">
+              {r.value === null ? '' : i + 1}
+            </span>
+            <span className="ff-rank-name">{r.id === me ? t('flicker.youName', { name: r.name }) : r.name}</span>
+            <span className="ff-rank-value" translate="no">
+              {r.value === null ? t('flicker.noTotal') : r.off === 0 ? t('flicker.rankExact', { value: r.value }) : t('flicker.rankOff', { value: r.value, off: r.off ?? 0 })}
+            </span>
+            <span className="ff-rank-points">{r.points > 0 ? `+${r.points}` : '0'}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}

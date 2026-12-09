@@ -1,12 +1,15 @@
-"""Flicker Field, played for real: solo (rooms come in the next phase). There is no one-device mode.
+"""Flicker Field, played for real: solo, and a room of two phones. There is no one-device mode.
 
 The test reads every number off the grid (a blinking number's digits stay in the page
 while it is blinked out), watches the blinking ones come and go, and types totals in.
+
+The room part needs a build with Supabase keys (or VITE_ROOMS_LOCAL=1).
 
     npm run build && npx vite preview --port 4179
     python tests/e2e/flows_flicker_field.py http://localhost:4179
 """
 import math
+import re
 import sys
 from playwright.sync_api import sync_playwright
 
@@ -53,7 +56,11 @@ def score(pg):
 
 
 def pip(pg):
-    return pg.locator('.ice-host .speech-line').first.text_content() or ''
+    return pg.locator('.ice-host .speech-line, .room-pip .speech-line').first.text_content() or ''
+
+
+def seat(pg, who):
+    return int(pg.locator('.room-scores .seat', has_text=who).locator('.seat-score').inner_text().split()[0])
 
 
 def opacities(pg, selector, ms=3000, step=100):
@@ -174,6 +181,71 @@ with sync_playwright() as p:
     seen = opacities(rp, '.ff-cell[data-blink] .ff-num', 3000, 50)
     check('and they still come and go', min(seen) < 0.2 and max(seen) > 0.9)
     rm.close()
+
+    # ---------- Room: two phones ----------
+    host = open_page(ctx)
+    host.goto(base + '/rooms?game=flicker-field')
+    host.fill('#create-name', 'Ana')
+    host.click('button:has-text("Open room")')
+    host.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+    code = re.search(r'room=([A-Z0-9]{6})', host.url).group(1)
+    host.get_by_role('group', name='Grid', exact=True).locator('label', has_text='3 × 3').click()
+    host.get_by_role('group', name='Seconds per round', exact=True).locator('label', has_text='30').click()
+    check('lobby shows the setup', eventually(host, lambda: '3 × 3, half blinking, 30 s' in host.locator('.lobby-game').inner_text()))
+
+    guest = open_page(ctx)
+    guest.goto(f'{base}/rooms?join={code}')
+    guest.fill('#join-name', 'Budi')
+    guest.click('button:has-text("Join room")')
+    guest.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+    check('guest sees the setup', eventually(guest, lambda: '3 × 3, half blinking, 30 s' in guest.locator('.lobby-game').inner_text()))
+    check('guest cannot change it', guest.get_by_role('group', name='Grid', exact=True).count() == 0)
+    eventually(host, lambda: host.locator('button:has-text("Start game")').is_enabled())
+    host.click('button:has-text("Start game")')
+
+    host.wait_for_selector('.ff-cell', timeout=20000)
+    guest.wait_for_selector('.ff-cell', timeout=20000)
+    nums = numbers(host)
+    check('every phone gets the same grid', numbers(guest) == nums and len(nums) == 9)
+    check('the same numbers blink on every phone', host.locator('.ff-cell[data-blink]').evaluate_all('els => els.map(e => [...e.parentNode.children].indexOf(e))') == guest.locator('.ff-cell[data-blink]').evaluate_all('els => els.map(e => [...e.parentNode.children].indexOf(e))'))
+    check('the guest sees it blink too', opacities(guest, '.ff-cell[data-blink] .ff-num') == {0.0, 1.0})
+    check('no buzzer in a room where everyone adds', host.locator('.buzzer').count() == 0)
+    check('everyone can answer at once', host.locator('.ice-answer-input').count() == 1 and guest.locator('.ice-answer-input').count() == 1)
+    total = sum(nums)
+    near = max(1, math.floor(total * 0.02))
+    answer(guest, total + near)
+    check('guest waits after answering', eventually(guest, lambda: f'You said {total + near}. Waiting for the others' in guest.locator('.ice-status').inner_text()))
+    check('the total stays hidden until everyone is in', guest.locator('.ff-total').inner_text() == '?')
+    check('the guest sees how many have answered', eventually(guest, lambda: '1 of 2 answered' in guest.locator('.ice-status').inner_text()))
+    answer(host, total)
+    check('everyone answered, so the totals are revealed', eventually(guest, lambda: guest.locator('.ff-rank').count() == 2))
+    check('the total lands on every phone', guest.locator('.ff-total').inner_text() == str(total) and host.locator('.ff-total').inner_text() == str(total))
+    check('closest first', guest.locator('.ff-rank').first.locator('.ff-rank-name').inner_text() == 'Ana')
+    check('your own row is marked', guest.locator('.ff-rank[data-me] .ff-rank-name').inner_text() == 'Budi (you)')
+    check('each row says how far off it was', f'{total}, spot on' in guest.locator('.ff-rank').first.inner_text() and f'{total + near}, {near} off' in guest.locator('.ff-rank').nth(1).inner_text())
+    ana = seat(guest, 'Ana')
+    check('a quick exact total scores a little over 10', 11 <= ana <= 13)
+    check('the host is told so', f'Spot on: {total}, +{ana}' in host.locator('.ice-result').inner_text())
+    check('a near total scores 7, no speed bonus', eventually(guest, lambda: seat(guest, 'Budi') == 7) and f'+7' in guest.locator('.ice-result').inner_text())
+    check('Pip names who got there first', eventually(guest, lambda: '1 spot on. Ana got there first.' in pip(guest)))
+    check('the grid holds still and shows the row sums', guest.locator('.ff-row-sum').count() == 3 and guest.locator('.ff-cell[data-blink] .ff-num').first.evaluate('e => getComputedStyle(e).animationName') == 'none')
+    host.click('button:has-text("Next round now")')
+    check('next round starts on every phone', eventually(guest, lambda: guest.locator('.ff-rank').count() == 0 and '2 of 5' in guest.locator('.match-head').inner_text()))
+
+    # Round 2: nobody answers, and the clock ends it
+    guest.wait_for_selector('.ice-answer-input', timeout=20000)
+    nums = numbers(guest)
+    check('a new grid is dealt', len(nums) == 9)
+    check('time up reveals with no totals', eventually(guest, lambda: guest.locator('.ff-rank').count() == 2, 40000))
+    check('a player with no total shows so', guest.locator('.ff-rank', has_text='No total').count() == 2)
+    check('the host is told the total', f'Time. The total was {sum(nums)}' in host.locator('.ice-result').inner_text())
+    check('Pip gives the total', eventually(guest, lambda: f'It was {sum(nums)}.' in pip(guest)))
+    check('scores stay put', seat(guest, 'Ana') == ana and seat(guest, 'Budi') == 7)
+    host.click('button:has-text("End game")')
+    check('ending the game shows results everywhere', eventually(guest, lambda: guest.locator('[data-room-phase="results"]').count() == 1))
+    check('the right player wins', 'Ana' in guest.locator('#results-title').inner_text())
+    host.close()
+    guest.close()
 
     # ---------- Phone width ----------
     m = b.new_context(viewport={'width': 375, 'height': 740}, locale='en-US', is_mobile=True, has_touch=True)

@@ -2,6 +2,8 @@ import type { BoardInfo } from '../types'
 import { DEFAULT_ROUNDS, ROUND_CHOICES, readFieldOptions, writeFieldOptions } from './logic'
 import { FieldOptionsForm } from './Options'
 import { FieldRound } from './LocalRound'
+import { FieldRoomRound } from './RoomRound'
+import { firstBoard } from './room'
 
 export const flickerField: BoardInfo = {
   rounds: ROUND_CHOICES,
@@ -19,4 +21,6 @@ export const flickerField: BoardInfo = {
   },
   Options: FieldOptionsForm,
   Local: FieldRound,
+  Room: FieldRoomRound,
+  firstBoard,
 }
