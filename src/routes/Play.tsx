@@ -582,7 +582,14 @@ function Setup({ game, mode, depth, players, onMode, onDepth, roundChoices, roun
               return {
                 value: m,
                 label: t(`modes.${m}`),
-                hint: m === 'room' ? t('play.roomNote') : range ? t('library.players', { a: range[0], b: range[1] }) : t('library.soloOnly'),
+                // A mode the game leaves out says so, rather than a player count it doesn't have
+                hint: !game.modes.includes(m)
+                  ? t('game.unavailable')
+                  : m === 'room'
+                    ? t('play.roomNote')
+                    : range
+                      ? t('library.players', { a: range[0], b: range[1] })
+                      : t('library.soloOnly'),
                 icon: <Icon aria-hidden="true" />,
                 disabled: !game.modes.includes(m),
               }

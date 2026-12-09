@@ -1,5 +1,6 @@
 import type { BoardInfo } from './types'
 import { cipherSums } from './cipher-sums'
+import { flickerField } from './flicker-field'
 import { icebergSum } from './iceberg-sum'
 import { spinFloe } from './spin-floe'
 import { sumLattice } from './sum-lattice'
@@ -9,6 +10,7 @@ import { targetTide } from './target-tide'
 const BOARDS: Record<string, BoardInfo> = {
   'iceberg-sum': icebergSum,
   'cipher-sums': cipherSums,
+  'flicker-field': flickerField,
   'spin-floe': spinFloe,
   'target-tide': targetTide,
   'sum-lattice': sumLattice,

@@ -1,0 +1,270 @@
+/* ---------- Flicker Field ----------
+   The rich thing on the screen is the sea: the total waits on the hazy sky above the
+   low-sun band, and the grid is a sheet of ice blocks frozen into the water. A blinking
+   number comes and goes inside a block that stays put. At the reveal everything holds
+   still and the total catches the sun. Everything else sits in the arena's quiet panels. */
+
+.ff-sea {
+  --cell: 72px;
+  --gap: 8px;
+  display: grid;
+  grid-template-rows: auto 3px 1fr;
+  min-height: clamp(360px, 54vh, 520px);
+  overflow: hidden;
+  border-radius: var(--r-panel);
+  background: var(--sky-haze);
+  isolation: isolate;
+}
+
+/* The total, on the haze just above the waterline */
+.ff-sky {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: var(--s-1);
+  padding: var(--s-8) var(--s-6) var(--s-4);
+  color: var(--ink);
+  /* Dark only along the top edge, so the label and the total both sit on the haze */
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 10%, var(--sky-haze) 30%);
+}
+.ff-total-label {
+  color: var(--ink-2);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+.ff-total {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(2.75rem, 2rem + 3vw, 4.5rem);
+  font-variation-settings: 'wdth' 88;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  color: var(--ink-2);
+}
+/* Until the reveal the total is a question; then it lands, dark and full */
+.ff-sea[data-revealed] .ff-total {
+  color: var(--ink);
+}
+
+.ff-sun {
+  background: linear-gradient(90deg, transparent 8%, var(--sun) 50%, transparent 92%);
+  opacity: 0.85;
+}
+
+/* The water, and the grid frozen into it */
+.ff-water {
+  display: grid;
+  place-items: center;
+  padding: var(--s-6) var(--s-4) var(--s-8);
+  background: linear-gradient(180deg, rgb(28 135 150 / 0.92), rgb(10 66 81 / 0.98) 75%);
+  box-shadow: inset 0 1px 0 rgb(244 250 250 / 0.4);
+}
+.ff-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--size), var(--cell));
+  grid-auto-rows: var(--cell);
+  gap: var(--gap);
+}
+/* At the reveal each row's sum sits on the water beside it */
+.ff-sea[data-revealed] .ff-grid {
+  grid-template-columns: repeat(var(--size), var(--cell)) 56px;
+  /* Centred on the blocks, not on the blocks and their sums */
+  margin-left: calc(56px + var(--gap));
+}
+
+.ff-cell {
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-control);
+  background: linear-gradient(165deg, var(--ice-hi) 0%, var(--ice-mid) 72%, var(--ice-low) 100%);
+  box-shadow:
+    inset 0 -5px 0 rgb(74 163 178 / 0.55),
+    0 5px 0 -2px rgb(3 23 31 / 0.35);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-3);
+  font-variation-settings: 'wdth' 90;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+/* A blinking number's block is thinner ice: the water shows through while it is gone */
+.ff-cell[data-blink] {
+  background: linear-gradient(165deg, rgb(207 233 236 / 0.75) 0%, rgb(166 214 222 / 0.6) 100%);
+}
+
+/*
+  The blink: on for the depth's share of every beat, then off, snapping like a light.
+  Each number's beat and starting point come in from the board as its duration and delay.
+  Each number's beat and starting point come in from the board as --beat and --delay.
+  The shares here match BLINK in logic.ts: 60%, 45% and 30%.
+*/
+.ff-cell[data-blink] .ff-num {
+  animation-duration: var(--beat);
+  animation-delay: var(--delay);
+  animation-iteration-count: infinite;
+  animation-timing-function: linear;
+}
+.ff-cell[data-blink][data-depth='shallow'] .ff-num {
+  animation-name: ff-blink-shallow;
+}
+.ff-cell[data-blink][data-depth='mid'] .ff-num {
+  animation-name: ff-blink-mid;
+}
+.ff-cell[data-blink][data-depth='deep'] .ff-num {
+  animation-name: ff-blink-deep;
+}
+@keyframes ff-blink-shallow {
+  0%,
+  59.9% {
+    opacity: 1;
+  }
+  60%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes ff-blink-mid {
+  0%,
+  44.9% {
+    opacity: 1;
+  }
+  45%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes ff-blink-deep {
+  0%,
+  29.9% {
+    opacity: 1;
+  }
+  30%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* At the reveal everything holds still; the numbers that blinked keep a sun mark */
+.ff-sea[data-revealed] .ff-cell[data-blink] {
+  box-shadow:
+    inset 0 -5px 0 rgb(74 163 178 / 0.45),
+    inset 0 0 0 2px var(--sun);
+}
+
+.ff-row-sum {
+  display: grid;
+  align-items: center;
+  justify-items: start;
+  padding-left: var(--s-2);
+  color: var(--snow);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-1);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Paused: the grid goes under */
+.ff-hidden {
+  margin: 0;
+  color: var(--snow);
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .ff-sea {
+    /* As big as the sea's width allows, never bigger than a comfortable block */
+    --cell: min(64px, calc((100cqi - 2 * var(--s-3) - (var(--size) - 1) * var(--gap)) / var(--size)));
+    --gap: 6px;
+    container-type: inline-size;
+    min-height: 0;
+  }
+  .ff-sky {
+    padding: var(--s-6) var(--s-4) var(--s-3);
+  }
+  .ff-water {
+    padding: var(--s-4) var(--s-3) var(--s-6);
+  }
+  .ff-cell {
+    font-size: var(--step-2);
+  }
+  /* At the reveal the blocks make room for the row sums beside them */
+  .ff-sea[data-revealed] {
+    --cell: min(64px, calc((100cqi - 2 * var(--s-3) - var(--size) * var(--gap) - 44px) / var(--size)));
+  }
+  .ff-sea[data-revealed] .ff-grid {
+    grid-template-columns: repeat(var(--size), var(--cell)) 44px;
+    margin-left: 0;
+  }
+  .ff-row-sum {
+    padding-left: var(--s-1);
+    font-size: var(--step-0);
+  }
+}
+
+/*
+  Asked for less motion, in the app's settings or on the device: the numbers still come
+  and go on the same beats, for the same share of each, but fade instead of snapping.
+  The blink is the game itself, so this outranks the rule that cuts every other
+  animation short when motion is reduced; it stays at about one beat a second
+*/
+[data-motion='reduced'] .ff-cell[data-blink] .ff-num {
+  animation-duration: var(--beat) !important;
+  animation-delay: var(--delay) !important;
+  animation-iteration-count: infinite !important;
+  animation-timing-function: ease-in-out;
+}
+[data-motion='reduced'] .ff-cell[data-blink][data-depth='shallow'] .ff-num {
+  animation-name: ff-fade-shallow;
+}
+[data-motion='reduced'] .ff-cell[data-blink][data-depth='mid'] .ff-num {
+  animation-name: ff-fade-mid;
+}
+[data-motion='reduced'] .ff-cell[data-blink][data-depth='deep'] .ff-num {
+  animation-name: ff-fade-deep;
+}
+@keyframes ff-fade-shallow {
+  0%,
+  52% {
+    opacity: 1;
+  }
+  68%,
+  92% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes ff-fade-mid {
+  0%,
+  37% {
+    opacity: 1;
+  }
+  53%,
+  92% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes ff-fade-deep {
+  0%,
+  22% {
+    opacity: 1;
+  }
+  38%,
+  92% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* At the reveal everything holds still, with or without reduced motion */
+.ff-sea[data-revealed] .ff-cell[data-blink][data-depth] .ff-num {
+  animation: none !important;
+}
