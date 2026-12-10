@@ -313,25 +313,25 @@ export const GAMES: Game[] = [
     name: 'Star Trace',
     group: 'memory',
     difficulty: 'mid',
-    modes: ALL,
-    players: { device: [2, 4], room: [2, 12] },
+    modes: ['solo', 'room'],
+    players: { room: [2, 12] },
     minutes: 6,
     preview: 'stars',
     copy: {
       en: {
         tagline: 'Constellations twinkle in colour. Remember the order.',
         steps: [
-          'Watch the stars of each constellation light up in colour.',
-          'Pick a constellation and repeat its colours in order.',
-          'One mistake and you are out of that round.',
+          'Watch each constellation light its stars up, one colour after another.',
+          'Pick one and tap its stars in the order they lit. Bigger ones are worth more.',
+          'A point a star, 5 more for the whole thing. One slip ends your turn.',
         ],
       },
       id: {
         tagline: 'Rasi bintang berkelip warna-warni. Ingat urutannya.',
         steps: [
-          'Perhatikan bintang di tiap rasi menyala berwarna.',
-          'Pilih satu rasi dan ulangi urutan warnanya.',
-          'Sekali salah, kamu keluar dari ronde itu.',
+          'Perhatikan tiap rasi menyalakan bintangnya, satu warna demi satu warna.',
+          'Pilih satu rasi dan ketuk bintangnya sesuai urutan menyala. Rasi besar bernilai lebih.',
+          'Satu poin per bintang, tambah 5 untuk satu rasi utuh. Sekali salah, giliranmu selesai.',
         ],
       },
     },
