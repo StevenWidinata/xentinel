@@ -636,16 +636,16 @@ export const GAMES: Game[] = [
         tagline: 'A rapid quiz across maths, memory, logic and space. Buzz first.',
         steps: [
           'Questions come from all four kinds of game.',
-          'Buzz in to answer.',
-          'A wrong answer sits you out for the next question.',
+          'Buzz in to answer: type the number, or pick one of four.',
+          'A wrong answer costs 5 points and locks you out of that question.',
         ],
       },
       id: {
         tagline: 'Kuis kilat soal hitungan, ingatan, logika, dan spasial. Cepat tekan buzzer.',
         steps: [
           'Soal datang dari keempat jenis permainan.',
-          'Tekan buzzer untuk menjawab.',
-          'Salah jawab, kamu absen di soal berikutnya.',
+          'Tekan buzzer untuk menjawab: ketik angkanya, atau pilih satu dari empat.',
+          'Salah jawab, poinmu berkurang 5 dan kamu tidak bisa menjawab soal itu lagi.',
         ],
       },
     },
