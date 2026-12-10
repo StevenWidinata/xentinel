@@ -11,6 +11,7 @@ import { MODE_ICON, useGameCopy } from '../lib/gameMeta'
 import { useT, type TKey } from '../i18n'
 import { useSettings, type Depth } from '../store/settings'
 import { useScores } from '../store/scores'
+import { signed } from '../lib/score'
 import { useReducedMotion } from '../hooks/usePreferences'
 import { buzzDevice, play } from '../lib/sound'
 import { Pending } from './Pending'
@@ -38,9 +39,6 @@ interface Player {
   scarf: string
   key?: string
 }
-
-/** A score as it reads, with a real minus sign when a game takes points away */
-const signed = (n: number) => (n < 0 ? `−${-n}` : String(n))
 
 /* ---------- Game state ---------- */
 

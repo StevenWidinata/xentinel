@@ -355,3 +355,19 @@
   box-shadow: inset 0 0 0 2px #2f9e6a;
   color: var(--ink);
 }
+
+/* ---------- In a room: one buzzer per phone ---------- */
+
+.br-room-buzz {
+  display: grid;
+  flex: 1;
+  justify-items: center;
+  gap: var(--s-3);
+}
+.br-room-buzz .buzzer {
+  width: min(180px, 46vw);
+}
+/* Inside the room's match panel the answers drop their own panel, as the other boards do */
+.match-stage .br-board .ice-panel {
+  padding: 0;
+}

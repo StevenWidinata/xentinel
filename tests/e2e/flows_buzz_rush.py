@@ -5,6 +5,8 @@ question and what is on the ice off the page, as a screen reader would, and work
 the answer itself for the sorts it knows (written sums, digits that flashed, days of the
 week). Questions it cannot solve are skipped by both players answering wrong.
 
+The room part needs a build with Supabase keys (or VITE_ROOMS_LOCAL=1).
+
     npm run build && npx vite preview --port 4179
     python tests/e2e/flows_buzz_rush.py http://localhost:4179
 """
@@ -62,6 +64,10 @@ def pip(pg):
     return pg.locator('.ice-host .speech-line').first.text_content() or ''
 
 
+def pip_room(pg):
+    return pg.locator('.room-pip .speech-line').first.text_content() or ''
+
+
 def sky(pg):
     return pg.locator('.fl-sky-text').inner_text().replace('\n', ' ')
 
@@ -76,6 +82,8 @@ def phase(pg):
 
 def asking(pg):
     pg.wait_for_selector('.br-board[data-phase=ask]', timeout=20000)
+    # The buzzer keys count once the board opens them, which the tap targets on the score chips show
+    pg.wait_for_selector('.score-press', timeout=5000)
 
 
 # ---------- Solving ----------
@@ -162,6 +170,7 @@ def wrong_answer(pg):
 def skip(pg):
     """Both players buzz and answer wrong (or the first pick is right), so the reveal comes quickly"""
     for key in ['a', 'l']:
+        eventually(pg, lambda: pg.locator('.score-press').count() > 0 or pg.locator('.br-board[data-phase=reveal]').count() > 0, 3000)
         pg.keyboard.press(key)
         pg.wait_for_timeout(150)
         if pg.locator('.br-board[data-phase=reveal]').count():
@@ -184,6 +193,46 @@ def until_solvable(pg, limit=40, typed=None):
             return question, shown, flashed, answer
         skip(pg)
     raise AssertionError('no solvable question came up')
+
+
+
+def seat(pg, who):
+    raw = pg.locator('.room-scores .seat', has_text=who).locator('.seat-score').inner_text().split()[0]
+    return int(raw.replace('−', '-'))
+
+
+def room_ask(*pages):
+    for pg in pages:
+        pg.wait_for_selector('.br-board[data-phase=ask]', timeout=20000)
+
+
+def room_wrong(pg):
+    """The phone holding the buzzer answers wrong (a picked choice may happen to be right)"""
+    pg.wait_for_selector('.ice-answer-input, .br-choice:not([aria-disabled])', timeout=5000)
+    wrong_answer(pg)
+
+
+def room_skip(host, guest):
+    """Both phones buzz in turn and answer wrong, then the host moves on"""
+    for pg in (guest, host):
+        if host.locator('.br-board[data-phase=reveal]').count():
+            break
+        pg.locator('.buzzer').click()
+        room_wrong(pg)
+        eventually(pg, lambda: pg.locator('.buzzer').count() == 0 and pg.locator('.ice-answer-input').count() == 0)
+    host.wait_for_selector('.br-board[data-phase=reveal]', timeout=8000)
+    host.click('button:has-text("Next round now")')
+    eventually(guest, lambda: guest.locator('.br-board[data-phase=reveal]').count() == 0)
+
+
+def room_solvable(host, guest, limit=30):
+    for _ in range(limit):
+        room_ask(host, guest)
+        answer = solve(sky(guest), lines(guest), [])
+        if answer is not None and guest.locator('.br-choice').count() == 0:
+            return answer
+        room_skip(host, guest)
+    raise AssertionError('no solvable question came up in the room')
 
 
 with sync_playwright() as p:
@@ -245,6 +294,7 @@ with sync_playwright() as p:
     p1 = score(pg, 'Player 1')
     pg.keyboard.press('a')
     check('whoever buzzes and does not answer in time loses 5 and is locked out', eventually(pg, lambda: pg.locator('.score-chip[data-locked]', has_text='Player 1').count() == 1, 12000) and score(pg, 'Player 1') == p1 - 5)
+    eventually(pg, lambda: pg.locator('.score-press').count() == 1)
     pg.keyboard.press('l')
     eventually(pg, lambda: pg.locator('.ice-answer-input').count() == 1)
     wrong_answer(pg)
@@ -303,6 +353,7 @@ with sync_playwright() as p:
     p1 = score(pg, 'Player 1')
     pg.keyboard.press(str(wrong + 1))
     check('a wrong pick by key costs 5 and is not shown to the others', eventually(pg, lambda: score(pg, 'Player 1') == p1 - 5) and pg.locator('.br-choice[data-state]').count() == 0)
+    eventually(pg, lambda: pg.locator('.score-press').count() == 1)
     pg.keyboard.press('l')
     eventually(pg, lambda: pg.locator('.br-choices').get_attribute('aria-label') == 'Player 2, pick one')
     pg.keyboard.press(str(right + 1))
@@ -331,6 +382,82 @@ with sync_playwright() as p:
     pg.click('button:has-text("Mulai")')
     asking(pg)
     check('the questions speak Indonesian too', pg.locator('.fl-sky-label').inner_text() == 'Hitungan' and sky(pg) != '')
+    pg.click('.lang-option[lang=en]')
+    pg.wait_for_timeout(200)
+
+    # ---------- Room: a buzzer race on two phones ----------
+    host = open_page(ctx)
+    host.goto(base + '/rooms?game=buzz-rush')
+    host.get_by_role('group', name='Depth', exact=True).locator('label', has_text='Shallow').click()
+    host.fill('#create-name', 'Ana')
+    host.click('button:has-text("Open room")')
+    host.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+    code = re.search(r'room=([A-Z0-9]{6})', host.url).group(1)
+    hk = host.get_by_role('group', name='Questions', exact=True)
+    for name in ['Memory', 'Logic', 'Spatial']:
+        hk.locator('label', has_text=name).click()
+        host.wait_for_timeout(200)
+    host.get_by_role('group', name='Seconds to buzz', exact=True).locator('label', has_text='10').click()
+    check('the lobby shows the setup', eventually(host, lambda: 'maths, 10 s to buzz' in host.locator('.lobby-game').inner_text()))
+
+    guest = open_page(ctx)
+    guest.goto(f'{base}/rooms?join={code}')
+    guest.fill('#join-name', 'Budi')
+    guest.click('button:has-text("Join room")')
+    guest.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+    check('the guest sees the setup', eventually(guest, lambda: 'maths, 10 s to buzz' in guest.locator('.lobby-game').inner_text()))
+    eventually(host, lambda: host.locator('button:has-text("Start game")').is_enabled())
+    host.click('button:has-text("Start game")')
+
+    room_ask(host, guest)
+    check('every phone deals the same question', sky(host) == sky(guest) and lines(host) == lines(guest))
+    check('every player gets a buzzer', host.locator('.buzzer:not([disabled])').count() == 1 and guest.locator('.buzzer:not([disabled])').count() == 1)
+    answer = room_solvable(host, guest)
+    guest.locator('.buzzer').click()
+    check('the first buzz gets the answer field, on that phone only', eventually(guest, lambda: guest.locator('.ice-answer-input').count() == 1) and host.locator('.ice-answer-input').count() == 0)
+    check('the other phone is told who is answering, its buzzer gone', eventually(host, lambda: 'Budi is answering' in host.locator('.br-panel .ice-status').inner_text()) and host.locator('.buzzer').count() == 0)
+    budi = seat(host, 'Budi')
+    guest.fill('.ice-answer-input', str(answer + 1))
+    guest.keyboard.press('Enter')
+    check('a wrong answer in a room costs 5 on every phone', eventually(host, lambda: seat(host, 'Budi') == budi - 5) and eventually(guest, lambda: seat(guest, 'Budi') == budi - 5))
+    check('a score below zero shows a real minus sign', budi - 5 >= 0 or '−' in host.locator('.room-scores .seat', has_text='Budi').locator('.seat-score').inner_text())
+    check('the wrong player is out of this question', eventually(guest, lambda: 'Locked out until the next question' in guest.locator('.br-panel .ice-status').inner_text()) and guest.locator('.buzzer').count() == 0)
+    check('the race opens again for the others', eventually(host, lambda: host.locator('.buzzer:not([disabled])').count() == 1))
+    check('Pip asks the others', eventually(host, lambda: 'Not Budi. Minus 5. Anyone else?' in pip_room(host)))
+    ana = seat(host, 'Ana')
+    host.locator('body').press('Space')
+    check('Space buzzes', eventually(host, lambda: host.locator('.ice-answer-input').count() == 1))
+    host.fill('.ice-answer-input', str(answer))
+    host.keyboard.press('Enter')
+    check(f'the answer the test worked out ({answer}) wins the question', eventually(guest, lambda: 'Ana: right, +10' in guest.locator('.ice-result').inner_text()) and seat(guest, 'Ana') == ana + 10)
+    check('the host is told it was them', 'You: right, +10' in host.locator('.ice-result').inner_text())
+    rows = guest.locator('.br-try').all_inner_texts()
+    check('every phone lists who answered, in order', len(rows) == 2 and 'Budi (you)' in rows[0] and 'not right' in rows[0] and '−5' in rows[0] and 'Ana' in rows[1] and '+10' in rows[1])
+    check('the answer lands on the ice everywhere', guest.locator('.br-filled').inner_text() == str(answer) and host.locator('.br-filled').inner_text() == str(answer))
+    host.click('button:has-text("Next round now")')
+    check('the next question starts on every phone, nobody out', eventually(guest, lambda: guest.locator('.buzzer:not([disabled])').count() == 1 and guest.locator('.br-board[data-phase=ask]').count() == 1))
+
+    # Buzzing and saying nothing, then nobody buzzing
+    room_ask(host, guest)
+    budi = seat(host, 'Budi')
+    guest.locator('.buzzer').click()
+    check('a buzzer who never answers loses 5, marked late', eventually(host, lambda: seat(host, 'Budi') == budi - 5, 14000))
+    check('time up with no one else buzzing gives the answer', eventually(guest, lambda: 'Time. It was' in guest.locator('.ice-result').inner_text(), 16000))
+    check('the late buzz shows as such', 'no answer in time' in guest.locator('.br-try').first.inner_text())
+    host.click('button:has-text("Next round now")')
+
+    # Two buzzes at once: only one holds the buzzer
+    room_ask(host, guest)
+    guest.locator('.buzzer').click()
+    host.locator('body').press('Space')
+    host.wait_for_timeout(800)
+    holders = host.locator('.ice-answer-input, .br-choice:not([aria-disabled])').count() + guest.locator('.ice-answer-input, .br-choice:not([aria-disabled])').count()
+    check('two buzzes at once: exactly one phone answers', holders in (1, 4) and (host.locator('.br-panel .ice-status', has_text='is answering').count() + guest.locator('.br-panel .ice-status', has_text='is answering').count()) == 1)
+    host.click('button:has-text("End game")')
+    check('ending the game shows results everywhere', eventually(guest, lambda: guest.locator('[data-room-phase="results"]').count() == 1))
+    check('Ana wins', 'Ana' in guest.locator('#results-title').inner_text())
+    host.close()
+    guest.close()
 
     b.close()
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react'
 import { useT } from '../../i18n'
 import { FoldSea } from '../fold-lines/Board'
 import { Lines, TokenView, sayText, useTokenLabel } from './Tokens'
@@ -88,28 +88,30 @@ export function Choices({ q, label, enabled, onPick, revealed, picked, focus }: 
   const t = useT()
   const tokenLabel = useTokenLabel()
   const ref = useRef<HTMLDivElement>(null)
-  const pickRef = useRef(onPick)
-  useEffect(() => {
-    pickRef.current = onPick
+  // Keys 1 to 4 listen the whole time and check at the keypress whether picking is open, so a
+  // key pressed the moment the answers open is never lost; the refs update before the screen paints
+  const live = useRef({ keys: !!focus, onPick })
+  useLayoutEffect(() => {
+    live.current = { keys: !!focus, onPick }
   })
-  // The play screen puts focus on its heading as a round starts; the answers take it a moment after
   useEffect(() => {
-    if (!focus) return
-    const id = window.setTimeout(() => ref.current?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true }), 60)
     const onKey = (e: KeyboardEvent) => {
-      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
+      if (!live.current.keys || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
       if ((e.target as HTMLElement).closest('input, textarea, select, dialog')) return
       const n = Number(e.key)
       if (n >= 1 && n <= 4) {
         e.preventDefault()
-        pickRef.current(n - 1)
+        live.current.onPick(n - 1)
       }
     }
     window.addEventListener('keydown', onKey)
-    return () => {
-      window.clearTimeout(id)
-      window.removeEventListener('keydown', onKey)
-    }
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  // The play screen puts focus on its heading as a round starts; the answers take it a moment after
+  useEffect(() => {
+    if (!focus) return
+    const id = window.setTimeout(() => ref.current?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true }), 60)
+    return () => window.clearTimeout(id)
   }, [focus])
   if (q.answer.type !== 'choice') return null
   const { choices, index } = q.answer

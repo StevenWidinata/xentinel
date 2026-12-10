@@ -16,6 +16,7 @@ import { CODE_RE, NAME_MAX, cleanName, makeCode, type Member, type RoomState } f
 import { roomsBackend } from '../rooms/transport'
 import { rememberHosting, useRoom, type RoomEvent } from '../rooms/useRoom'
 import { roomBoardFor as boardFor } from '../games'
+import { signed } from '../lib/score'
 import type { PipLine } from '../games/types'
 import './Rooms.css'
 
@@ -435,7 +436,7 @@ function PlayerRow({ m, room, score }: { m: Member; room: Room; score?: number }
           <span className="visually-hidden">{t('rooms.host')}</span>
         </span>
       )}
-      {score !== undefined && <span className="seat-score">{t('rooms.points', { n: score })}</span>}
+      {score !== undefined && <span className="seat-score">{t('rooms.points', { n: signed(score) })}</span>}
       {room.isHost && !isMe && score === undefined && (
         <button type="button" className="seat-remove" aria-label={t('rooms.remove', { name: m.name })} onClick={() => room.actions.kick(m.id)}>
           <X aria-hidden="true" />

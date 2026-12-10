@@ -2,6 +2,8 @@ import type { BoardInfo } from '../types'
 import { DEFAULT_ROUNDS, ROUND_CHOICES, kindsKey, readBuzzOptions, writeBuzzOptions } from './logic'
 import { BuzzOptions } from './Options'
 import { BuzzRound } from './LocalRound'
+import { BuzzRoomRound } from './RoomRound'
+import { firstBoard } from './room'
 
 export const buzzRush: BoardInfo = {
   rounds: ROUND_CHOICES,
@@ -20,4 +22,6 @@ export const buzzRush: BoardInfo = {
   },
   Options: BuzzOptions,
   Local: BuzzRound,
+  Room: BuzzRoomRound,
+  firstBoard,
 }
