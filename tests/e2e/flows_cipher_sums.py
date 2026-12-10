@@ -1,4 +1,4 @@
-"""Cipher Sums, played for real: solo, one shared device, and a room of two phones.
+"""Cipher Sums, played for real: solo and a room of two phones.
 
 The test reads each sum off the board's label, cracks it with a small solver of its
 own, and types the digits in like a player would.
@@ -260,43 +260,6 @@ with sync_playwright() as p:
             eventually(pg, lambda: step(pg) == f'Sum {k + 2} of 3')
     check('the first sum adds, and at least one after it takes away', ops[0] == 'add' and 'sub' in ops[1:])
     check('a chain with subtraction cracks all the same', eventually(pg, lambda: 'All three cracked' in pg.locator('.ice-result').inner_text()))
-
-    # ---------- One device, two players ----------
-    pg.goto(base + '/play/cipher-sums?mode=device&depth=shallow&rounds=3')
-    pg.click('button:has-text("Start")')
-    pg.wait_for_selector('.cip-tile')
-    check('nobody can fill letters in before buzzing', pg.locator('.cip-tile[tabindex="0"]').count() == 0 and pg.locator('.cip-check').count() == 0)
-    check('buzzers are open', eventually(pg, lambda: pg.get_by_role('button', name='Buzz for Player 2').count() == 1))
-    pg.keyboard.press('l')
-    check('a key buzzes', eventually(pg, lambda: pg.locator('.cip-for').inner_text() == 'Player 2, crack it'))
-    tried = wrong_fill(pg)
-    pg.keyboard.press('Enter')
-    check('a wrong check is a miss', eventually(pg, lambda: pg.locator('.score-chip[data-locked]', has_text='Player 2').count() == 1))
-    check('the marked try stays up for the others', pg.locator('.cip-mark[data-state=off]').count() >= 1 and pg.locator('.cip-tile[data-filled]').count() >= len(tried))
-    check('Pip points at the columns', 'add up' in pip(pg))
-    eventually(pg, lambda: pg.get_by_role('button', name='Buzz for Player 1').count() == 1)
-    pg.keyboard.press('a')
-    # The board resets in the commit after the buzz lands, so wait for all of it together
-    check('a new buzz starts from the letters known', eventually(pg, lambda: pg.locator('.cip-for').inner_text() == 'Player 1, crack it' and pg.locator('.cip-tile[data-filled]').count() == 0 and pg.locator('.cip-mark').count() == 0))
-    crack(pg)
-    pg.keyboard.press('Enter')
-    check('a right check scores that player 10', eventually(pg, lambda: score(pg, 'Player 1') == 10) and score(pg, 'Player 2') == 0)
-    check('the chain moves on', eventually(pg, lambda: step(pg) == 'Sum 2 of 3'))
-    check('everyone can buzz again for the next sum', eventually(pg, lambda: pg.get_by_role('button', name='Buzz for Player 2').count() == 1))
-    pg.keyboard.press('l')
-    eventually(pg, lambda: pg.locator('.cip-for').count() == 1)
-    pg.click('button:has-text("Pass")')
-    check('passing is a miss', eventually(pg, lambda: pg.locator('.score-chip[data-locked]', has_text='Player 2').count() == 1))
-    eventually(pg, lambda: pg.get_by_role('button', name='Buzz for Player 1').count() == 1)
-    pg.keyboard.press('a')
-    eventually(pg, lambda: pg.locator('.cip-for').count() == 1)
-    pg.click('button:has-text("Pass")')
-    check('with everyone out, the round ends', eventually(pg, lambda: 'Nobody cracked sum 2' in pg.locator('.ice-result').inner_text()))
-    check('the key says who cracked what', 'Cracked by Player 1' in pg.locator('.cip-chain li').first.inner_text() and pg.locator('.cip-chain li', has_text='Not cracked').count() == 2)
-    pg.wait_for_timeout(300)
-    eventually(pg, lambda: pg.evaluate("document.activeElement?.closest('.ice-reveal') != null"))
-    pg.keyboard.press('Enter')
-    check('Enter moves to the next round', eventually(pg, lambda: pg.locator('.ice-reveal').count() == 0 and step(pg) == 'Sum 1 of 3'))
 
     # ---------- Room: two phones ----------
     host = open_page(ctx)

@@ -7,6 +7,19 @@ errors, results = [], []
 def check(name, cond):
     results.append(('PASS' if cond else 'FAIL') + '  ' + name)
 
+def eventually(pg, fn, timeout=6000):
+    waited = 0
+    while waited <= timeout:
+        try:
+            if fn():
+                return True
+        except Exception:
+            pass
+        pg.wait_for_timeout(100)
+        waited += 100
+    return False
+
+
 def store(pg):
     return json.loads(pg.evaluate("localStorage.getItem('xentinel-settings')") or '{}').get('state', {})
 
@@ -40,18 +53,12 @@ with sync_playwright() as p:
     pg.fill('#player-name', 'Rina<b>')
     check('name strips angle brackets', store(pg).get('playerName') == 'Rinab')
 
-    # Buzzer key capture: duplicate rejected, new key accepted
-    pg.locator('.key-btn').nth(1).click()
-    pg.keyboard.press('a'); pg.wait_for_timeout(100)
-    check('duplicate key rejected', 'already' in (pg.locator('.key-error').inner_text() if pg.locator('.key-error').count() else ''))
-    pg.keyboard.press('k'); pg.wait_for_timeout(100)
-    check('new key saved', store(pg)['localPlayers'][1]['key'] == 'K')
-
-    pg.click('text=Add player'); pg.wait_for_timeout(100)
-    check('player added', len(store(pg)['localPlayers']) == 3)
-    pg.locator('.device-player').nth(2).locator('.icon-btn').click()
-    check('player removed', len(store(pg)['localPlayers']) == 2)
-    check('cannot go below 2 players', pg.locator('.device-player .icon-btn').first.is_disabled())
+    check('settings no longer list players for a shared device', pg.locator('.device-player, .key-btn').count() == 0 and pg.get_by_text('Players on this device').count() == 0)
+    # Settings saved before one-device mode went still carry the old player list: it is dropped on the next save
+    pg.evaluate("localStorage.setItem('xentinel-settings', JSON.stringify({state: {...JSON.parse(localStorage.getItem('xentinel-settings')).state, localPlayers: [{id: 'p1', name: 'Old', scarf: '#d42b34', key: 'A'}]}, version: 1}))")
+    pg.reload(); pg.wait_for_timeout(500)
+    pg.get_by_role('switch', name='Mute everything').click(); pg.get_by_role('switch', name='Mute everything').click(); pg.wait_for_timeout(100)
+    check('old saved players are dropped from settings', 'localPlayers' not in store(pg) and store(pg).get('playerName') == 'Rinab')
 
     pg.locator('#s-data .btn-danger').nth(1).click(); pg.wait_for_timeout(300)
     check('reset asks first', pg.locator('dialog[open]').count() == 1)
@@ -100,24 +107,6 @@ with sync_playwright() as p:
     pg.get_by_role('button', name='Quit', exact=True).click(); pg.wait_for_timeout(300)
     check('quit returns to setup', pg.locator('.setup-card').count() == 1)
 
-    # ---------- Play: one device buzzers ----------
-    pg.goto(base + '/play/echo-count?mode=device'); pg.wait_for_timeout(500)
-    pg.evaluate("localStorage.setItem('xentinel-seen-howto', JSON.stringify(['echo-count']))")
-    pg.click('.setup-actions >> text=Start'); pg.wait_for_timeout(400)
-    pg.keyboard.press('l'); pg.wait_for_timeout(100)
-    check('buzzer key highlights player 2', pg.locator('.score-chip').nth(1).get_attribute('data-buzzed') is not None)
-    pg.keyboard.press('a'); pg.wait_for_timeout(100)
-    check('second buzz ignored while one is live', pg.locator('.score-chip').nth(0).get_attribute('data-buzzed') is None)
-    pg.click('.preview-buttons >> text=Wrong answer'); pg.wait_for_timeout(100)
-    check('wrong answer locks that player out', pg.locator('.score-chip').nth(1).get_attribute('data-locked') is not None)
-    pg.keyboard.press('l'); pg.wait_for_timeout(100)
-    check('locked player cannot buzz', pg.locator('.score-chip').nth(1).get_attribute('data-buzzed') is None)
-
-    pg.goto(base + '/settings#s-data'); pg.wait_for_timeout(600)
-    check('settings counts saved bests', '1 best scores saved' in pg.locator('#s-data').inner_text())
-    pg.locator('#s-data .btn-danger').nth(0).click(); pg.click('dialog[open] >> text=Clear scores'); pg.wait_for_timeout(300)
-    check('clear scores works', '0 best scores saved' in pg.locator('#s-data').inner_text())
-
     # ---------- Rooms ----------
     pg.goto(base + '/rooms?game=star-siege'); pg.wait_for_timeout(500)
     check('room game preselected', pg.locator('#room-game').input_value() == 'star-siege')
@@ -135,11 +124,15 @@ with sync_playwright() as p:
     check('close room returns to forms', pg.locator('.rooms-grid').count() == 1)
 
     pg.goto(base + '/play/long-swim'); pg.wait_for_timeout(500)
-    check('one-device disabled where unsupported', pg.locator('input[type=radio][value=device]').is_disabled())
+    check('setup offers two ways to play: solo and a room', pg.locator('input[type=radio][name]').evaluate_all("els => [...new Set(els.filter(e => ['solo','room','device'].includes(e.value)).map(e => e.value))]") == ['solo', 'room'])
+    pg.goto(base + '/play/buzz-rush'); pg.wait_for_timeout(500)
+    check('a rooms-only game greys solo out and picks the room', pg.locator('input[type=radio][value=solo]').is_disabled() and pg.locator('input[type=radio][value=room]').is_checked())
+    pg.click('.setup-actions .btn-primary')
+    check('and Start opens a room for it', eventually(pg, lambda: '/rooms' in pg.url and 'game=buzz-rush' in pg.url))
 
     m = b.new_context(viewport={'width': 390, 'height': 844}).new_page()
     m.on('pageerror', lambda e: errors.append(str(e)))
-    for path in ['/settings', '/play/target-tide?mode=device', '/rooms', '/rooms?room=BRR4K7']:
+    for path in ['/settings', '/play/target-tide?mode=solo', '/rooms', '/rooms?room=BRR4K7']:
         m.goto(base + path); m.wait_for_timeout(600)
         ow = m.evaluate('document.documentElement.scrollWidth > document.documentElement.clientWidth')
         check(f'no horizontal overflow on mobile {path}', not ow)

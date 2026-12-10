@@ -31,9 +31,8 @@ function Detail({ slug }: { slug: string }) {
 
   const modeDetail = (m: Mode) => {
     if (m === 'solo') return t('game.soloDetail')
-    const range = game.players[m]
-    const players = range ? playersLabel(range) : ''
-    return t(m === 'device' ? 'game.deviceDetail' : 'game.roomDetail', { players })
+    const range = game.players.room
+    return t('game.roomDetail', { players: range ? playersLabel(range) : '' })
   }
 
   return (

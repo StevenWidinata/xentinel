@@ -1,4 +1,4 @@
-import { Box, Eye, Puzzle, Shuffle, Sigma, Smartphone, User, Users, type LucideIcon } from 'lucide-react'
+import { Box, Eye, Puzzle, Shuffle, Sigma, Smartphone, User, type LucideIcon } from 'lucide-react'
 import type { Game, Group, Mode } from '../data/games'
 import { useSettings } from '../store/settings'
 import { useT } from '../i18n'
@@ -13,11 +13,10 @@ export const GROUP_ICON: Record<Group, LucideIcon> = {
 
 export const MODE_ICON: Record<Mode, LucideIcon> = {
   solo: User,
-  device: Users,
   room: Smartphone,
 }
 
-export const MODES: Mode[] = ['solo', 'device', 'room']
+export const MODES: Mode[] = ['solo', 'room']
 
 export function useGameCopy(game: Game) {
   const language = useSettings((s) => s.language)
@@ -32,12 +31,10 @@ export function playerRange(game: Game): [number, number] {
     min = 1
     max = Math.max(max, 1)
   }
-  for (const m of ['device', 'room'] as const) {
-    const r = game.players[m]
-    if (game.modes.includes(m) && r) {
-      min = Math.min(min, r[0])
-      max = Math.max(max, r[1])
-    }
+  const r = game.players.room
+  if (game.modes.includes('room') && r) {
+    min = Math.min(min, r[0])
+    max = Math.max(max, r[1])
   }
   return [min, max]
 }

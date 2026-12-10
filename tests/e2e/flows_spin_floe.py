@@ -1,4 +1,4 @@
-"""Spin Floe, played for real: solo in both answer modes, one shared device, and a room of two phones.
+"""Spin Floe, played for real: solo in both answer modes and a room of two phones.
 
 The test reads every face's numbers off the cube, adds them up like a player would,
 and picks the heaviest.
@@ -159,27 +159,6 @@ with sync_playwright() as p:
     pg.keyboard.type(str(sum(fs[win])))
     pg.keyboard.press('Enter')
     check('face and total both right scores', eventually(pg, lambda: pg.locator('.ice-result[data-kind=right]').count() == 1))
-
-    # ---------- One device, two players ----------
-    pg.goto(base + '/play/spin-floe?mode=device&depth=mid&rounds=5')
-    pg.click('button:has-text("Start")')
-    pg.wait_for_selector('.cube-face')
-    fs = faces(pg)
-    win = heaviest(fs)
-    wrong = next(k for k in fs if k != win)
-    check('buzzers are open while the cube turns', eventually(pg, lambda: pg.locator('.ice-keys').count() == 1))
-    pg.keyboard.press('l')
-    check('a key buzzes', eventually(pg, lambda: pg.locator('.score-chip[data-buzzed]', has_text='Player 2').count() == 1))
-    check('the buzzer gets the face keys', eventually(pg, lambda: pg.locator('.cube-picks legend').inner_text() == 'Player 2, which face?'))
-    check('the first face key has focus', pg.evaluate("document.activeElement?.classList.contains('cube-pick')"))
-    pick(pg, wrong)
-    check('a wrong face locks that player out', eventually(pg, lambda: pg.locator('.score-chip[data-locked]', has_text='Player 2').count() == 1))
-    check('Pip asks the others', eventually(pg, lambda: f'Not the {wrong}. Anyone else?' in pip(pg)))
-    pg.get_by_role('button', name='Buzz for Player 1').click()
-    check('tapping a name buzzes too', eventually(pg, lambda: pg.locator('.cube-picks legend').inner_text() == 'Player 1, which face?'))
-    pick(pg, win)
-    check('the right buzz scores', eventually(pg, lambda: 'Player 1: right' in pg.locator('.ice-result').inner_text()))
-    check('only the right player scores', int(pg.locator('.score-chip', has_text='Player 2').locator('.score-value').inner_text()) == 0)
 
     # ---------- Room: two phones ----------
     host = open_page(ctx)

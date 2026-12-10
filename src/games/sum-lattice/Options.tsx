@@ -10,7 +10,6 @@ export function LatticeOptions({ options, onChange }: OptionsProps) {
   return (
     <Choice
       legend={t('lattice.time')}
-      hint={t('lattice.timeHint')}
       value={String(time)}
       onChange={(v) => onChange('time', String(Number(v) as Time))}
       options={TIME_CHOICES.map((s) => ({ value: String(s), label: String(s) }))}

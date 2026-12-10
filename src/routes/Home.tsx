@@ -108,7 +108,7 @@ export function Home() {
               </span>
               <div>
                 <h3>{t(`modes.${m}`)}</h3>
-                <p>{t(m === 'solo' ? 'home.soloBody' : m === 'device' ? 'home.deviceBody' : 'home.roomBody')}</p>
+                <p>{t(m === 'solo' ? 'home.soloBody' : 'home.roomBody')}</p>
               </div>
             </li>
           )

@@ -7,7 +7,7 @@ import { Pip } from '../components/Pip'
 import { SpeechBubble } from '../components/SpeechBubble'
 import { LogoMark } from '../components/Logo'
 import { Choice, Dialog, Keycap } from '../components/ui/Controls'
-import { MODE_ICON, useGameCopy } from '../lib/gameMeta'
+import { MODES, MODE_ICON, useGameCopy } from '../lib/gameMeta'
 import { useT, type TKey } from '../i18n'
 import { useSettings, type Depth } from '../store/settings'
 import { useScores } from '../store/scores'
@@ -181,13 +181,10 @@ function PlayGame({ game }: { game: Game }) {
     setParams(next, { replace: true })
   }
 
-  const players: Player[] = useMemo(() => {
-    if (mode === 'device') {
-      const max = game.players.device?.[1] ?? 4
-      return settings.localPlayers.slice(0, max)
-    }
-    return [{ id: 'you', name: settings.playerName || t('play.you'), scarf: settings.playerScarf }]
-  }, [mode, game.players.device, settings.localPlayers, settings.playerName, settings.playerScarf, t])
+  const players: Player[] = useMemo(
+    () => [{ id: 'you', name: settings.playerName || t('play.you'), scarf: settings.playerScarf }],
+    [settings.playerName, settings.playerScarf, t],
+  )
 
   const [phase, setPhase] = useState<Phase>('setup')
   usePageTitle(phase === 'results' ? `${t('play.resultsTitle')}, ${game.name}` : phase === 'setup' ? t('play.setupTitle', { game: game.name }) : game.name)
@@ -197,8 +194,6 @@ function PlayGame({ game }: { game: Game }) {
   const [count, setCount] = useState(3)
   // A fresh id per match, so a restarted match deals new rounds
   const [matchId, setMatchId] = useState(0)
-  // On a shared device, buzzer keys and name taps only count while the board says so
-  const [buzzOpen, setBuzzOpen] = useState(false)
   const [result, setResult] = useState<{ newBest: boolean; previousBest?: number } | null>(null)
   const [match, dispatch] = useReducer(reducer, undefined, () =>
     reducer({} as MatchState, { type: 'reset', players, seconds: ROUND_SECONDS[depth] }),
@@ -303,14 +298,7 @@ function PlayGame({ game }: { game: Game }) {
     return () => window.clearTimeout(id)
   }, [match.flash])
 
-  const buzz = (id: string) => {
-    if (match.buzzed || match.lockedOut.includes(id)) return
-    dispatch({ type: 'buzz', id })
-    play('buzz')
-    buzzDevice(40)
-  }
-
-  /* Keyboard: buzzer keys, P or Escape to pause, ? for how to play */
+  /* Keyboard: P or Escape to pause, ? for how to play */
   useEffect(() => {
     if (phase !== 'playing') return
     const onKey = (e: KeyboardEvent) => {
@@ -322,18 +310,7 @@ function PlayGame({ game }: { game: Game }) {
         setPaused(true)
         return
       }
-      if (e.key === '?') {
-        setHowTo('pause')
-        return
-      }
-      if (mode === 'device' && !paused && (!board || buzzOpen)) {
-        const p = players.find((x) => x.key === e.key.toUpperCase())
-        if (p) {
-          // The buzz is the whole keypress: the letter must not land in the answer field that opens
-          e.preventDefault()
-          buzz(p.id)
-        }
-      }
+      if (e.key === '?') setHowTo('pause')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -366,7 +343,6 @@ function PlayGame({ game }: { game: Game }) {
           game={game}
           mode={mode}
           depth={depth}
-          players={players}
           onMode={(m) => setParam('mode', m)}
           onDepth={(d) => setParam('depth', d)}
           roundChoices={board?.rounds}
@@ -383,17 +359,15 @@ function PlayGame({ game }: { game: Game }) {
       {(phase === 'countdown' || phase === 'playing') && (
         <Arena
           game={game}
-          mode={mode}
           players={players}
           match={match}
           seconds={seconds}
           rounds={rounds}
-          onChip={mode === 'device' && buzzOpen ? buzz : undefined}
           board={
             board && (
               <board.Local
                 key={`${matchId}-${match.round}`}
-                mode={mode === 'device' ? 'device' : 'solo'}
+                mode="solo"
                 depth={depth}
                 options={options}
                 streaks={match.streak}
@@ -402,7 +376,7 @@ function PlayGame({ game }: { game: Game }) {
                 buzzed={match.buzzed}
                 lockedOut={match.lockedOut}
                 paused={paused || !!howTo || confirmQuit || phase !== 'playing'}
-                onBuzzOpen={setBuzzOpen}
+                onBuzzOpen={noop}
                 onPoint={award}
                 onWrong={(id, penalty) => dispatch({ type: 'wrong', id, penalty })}
                 onHold={(id) => dispatch({ type: 'hold', id })}
@@ -437,9 +411,7 @@ function PlayGame({ game }: { game: Game }) {
       {phase === 'results' && (
         <Results
           game={game}
-          mode={mode}
           depth={depth}
-          players={players}
           match={match}
           result={result}
           rounds={board ? rounds : undefined}
@@ -523,13 +495,15 @@ function PlayGame({ game }: { game: Game }) {
   )
 }
 
+/** Boards still take a buzzer hook from the shared-device days; nothing opens it now */
+const noop = () => {}
+
 /* ---------- Setup ---------- */
 
 interface SetupProps {
   game: Game
   mode: Mode
   depth: Depth
-  players: Player[]
   onMode: (m: Mode) => void
   onDepth: (d: Depth) => void
   /** Match lengths to pick from, for games that have them */
@@ -544,10 +518,10 @@ interface SetupProps {
   onHowTo: () => void
 }
 
-const MODE_LINE = { solo: 'pip.setupSolo', device: 'pip.setupDevice', room: 'pip.setupRoom' } as const
+const MODE_LINE = { solo: 'pip.setupSolo', room: 'pip.setupRoom' } as const
 const DEPTH_LINE = { shallow: 'pip.setupShallow', mid: 'pip.setupMid', deep: 'pip.setupDeep' } as const
 
-function Setup({ game, mode, depth, players, onMode, onDepth, roundChoices, rounds, onRounds, board, options, onOption, onStart, onHowTo }: SetupProps) {
+function Setup({ game, mode, depth, onMode, onDepth, roundChoices, rounds, onRounds, board, options, onOption, onStart, onHowTo }: SetupProps) {
   const t = useT()
   const copy = useGameCopy(game)
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -583,20 +557,13 @@ function Setup({ game, mode, depth, players, onMode, onDepth, roundChoices, roun
             variant="cards"
             value={mode}
             onChange={onMode}
-            options={(['solo', 'device', 'room'] as Mode[]).map((m) => {
+            options={MODES.map((m) => {
               const Icon = MODE_ICON[m]
-              const range = m === 'device' ? game.players.device : m === 'room' ? game.players.room : undefined
               return {
                 value: m,
                 label: t(`modes.${m}`),
                 // A mode the game leaves out says so, rather than a player count it doesn't have
-                hint: !game.modes.includes(m)
-                  ? t('game.unavailable')
-                  : m === 'room'
-                    ? t('play.roomNote')
-                    : range
-                      ? t('library.players', { a: range[0], b: range[1] })
-                      : t('library.soloOnly'),
+                hint: !game.modes.includes(m) ? t('game.unavailable') : m === 'room' ? t('play.roomNote') : t('library.soloOnly'),
                 icon: <Icon aria-hidden="true" />,
                 disabled: !game.modes.includes(m),
               }
@@ -623,24 +590,6 @@ function Setup({ game, mode, depth, players, onMode, onDepth, roundChoices, roun
               onChange={(v) => onRounds(Number(v))}
               options={roundChoices.map((n) => ({ value: String(n), label: String(n) }))}
             />
-          )}
-
-          {mode === 'device' && (
-            <div className="setup-players">
-              <span className="ctl-label">{t('play.whoPlays')}</span>
-              <ul>
-                {players.map((p) => (
-                  <li key={p.id}>
-                    <LogoMark size={28} scarf={p.scarf} />
-                    <span className="setup-player-name">{p.name}</span>
-                    {p.key && <Keycap>{p.key}</Keycap>}
-                  </li>
-                ))}
-              </ul>
-              <Link to="/settings#s-players" className="text-link">
-                {t('play.editPlayers')}
-              </Link>
-            </div>
           )}
 
           <div className="setup-actions">
@@ -671,15 +620,12 @@ function Setup({ game, mode, depth, players, onMode, onDepth, roundChoices, roun
 
 interface ArenaProps {
   game: Game
-  mode: Mode
   players: Player[]
   match: MatchState
   seconds: number
   rounds: number
   /** The game's own board; without one the arena shows the placeholder board and preview controls */
   board?: ReactNode
-  /** When set, tapping a player's chip buzzes for them */
-  onChip?: (id: string) => void
   inert: boolean
   onPause: () => void
   onHowTo: () => void
@@ -689,7 +635,7 @@ interface ArenaProps {
   onEnd: () => void
 }
 
-function Arena({ game, mode, players, match, seconds, rounds, board, onChip, inert, onPause, onHowTo, onPoint, onWrong, onNextRound, onEnd }: ArenaProps) {
+function Arena({ game, players, match, seconds, rounds, board, inert, onPause, onHowTo, onPoint, onWrong, onNextRound, onEnd }: ArenaProps) {
   const t = useT()
   const showTimer = useSettings((s) => s.showTimer)
   const colorAssist = useSettings((s) => s.colorAssist)
@@ -699,8 +645,6 @@ function Arena({ game, mode, players, match, seconds, rounds, board, onChip, ine
   useEffect(() => {
     if (!inert) headingRef.current?.focus({ preventScroll: true })
   }, [inert])
-  const target = match.buzzed ?? players[0].id
-  const targetName = players.find((p) => p.id === target)?.name ?? ''
 
   return (
     <section className="arena" aria-label={game.name} inert={inert || undefined}>
@@ -755,29 +699,16 @@ function Arena({ game, mode, players, match, seconds, rounds, board, onChip, ine
               >
                 <LogoMark size={32} scarf={p.scarf} />
                 <span className="score-name">{p.name}</span>
-                {mode === 'device' && p.key && <Keycap>{p.key}</Keycap>}
                 <span className="score-value">{signed(match.scores[p.id] ?? 0)}</span>
                 {flash && colorAssist && (
                   <span className="score-mark" aria-hidden="true">
                     {flash === 'right' ? <Check /> : <X />}
                   </span>
                 )}
-                {onChip && !match.lockedOut.includes(p.id) && (
-                  <button type="button" className="score-press" onPointerDown={(e) => {
-                    // Pointer down, not click: on a shared tablet every millisecond counts
-                    e.preventDefault()
-                    onChip(p.id)
-                  }} onClick={(e) => e.detail === 0 && onChip(p.id)}>
-                    <span className="visually-hidden">{t('iceberg.buzzFor', { name: p.name })}</span>
-                  </button>
-                )}
               </li>
             )
           })}
         </ol>
-        <p className="visually-hidden" aria-live="polite">
-          {match.buzzed ? t('play.buzzed', { name: players.find((p) => p.id === match.buzzed)?.name ?? '' }) : ''}
-        </p>
 
         {board ?? (
         <>
@@ -788,34 +719,19 @@ function Arena({ game, mode, players, match, seconds, rounds, board, onChip, ine
           <div className="board-copy">
             <h2>{t('play.arenaTitle', { game: game.name })}</h2>
             <p>{t('play.arenaBody')}</p>
-            {mode === 'device' && (
-              <p className="board-keys">
-                {t('play.buzzHint', { keys: players.map((p) => `${p.name} ${p.key}`).join(', ') })}
-              </p>
-            )}
           </div>
         </div>
 
         <div className="preview-bar" role="group" aria-label={t('play.preview')}>
           <span className="preview-label">{t('play.preview')}</span>
           <div className="preview-buttons">
-            {mode === 'device' ? (
-              players.map((p) => (
-                <button key={p.id} type="button" className="btn btn-secondary" onClick={() => onPoint(p.id)}>
-                  <span className="dot" style={{ background: p.scarf }} aria-hidden="true" />
-                  {t('play.addPoint', { name: p.name })}
-                </button>
-              ))
-            ) : (
-              <button type="button" className="btn btn-secondary" onClick={() => onPoint(players[0].id)}>
-                <Check aria-hidden="true" />
-                {t('play.addPoint', { name: players[0].name })}
-              </button>
-            )}
-            <button type="button" className="btn btn-secondary" onClick={() => onWrong(target)}>
+            <button type="button" className="btn btn-secondary" onClick={() => onPoint(players[0].id)}>
+              <Check aria-hidden="true" />
+              {t('play.addPoint', { name: players[0].name })}
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={() => onWrong(players[0].id)}>
               <X aria-hidden="true" />
               {t('play.wrong')}
-              {mode === 'device' && <span className="preview-who">{targetName}</span>}
             </button>
             <button type="button" className="btn btn-quiet" onClick={onNextRound}>
               {t('play.nextRound')}
@@ -841,9 +757,7 @@ function Arena({ game, mode, players, match, seconds, rounds, board, onChip, ine
 
 interface ResultsProps {
   game: Game
-  mode: Mode
   depth: Depth
-  players: Player[]
   match: MatchState
   result: { newBest: boolean; previousBest?: number } | null
   /** Set for games whose best scores are kept per match length */
@@ -855,18 +769,14 @@ interface ResultsProps {
   onSetup: () => void
 }
 
-function Results({ game, mode, depth, players, match, result, rounds, totalRounds, summary, onAgain, onSetup }: ResultsProps) {
+function Results({ game, depth, match, result, rounds, totalRounds, summary, onAgain, onSetup }: ResultsProps) {
   const t = useT()
-  const ranked = [...players].sort((a, b) => (match.scores[b.id] ?? 0) - (match.scores[a.id] ?? 0))
-  const top = match.scores[ranked[0].id] ?? 0
-  const tied = ranked.filter((p) => (match.scores[p.id] ?? 0) === top).length > 1
-  const solo = mode === 'solo'
   const soloScore = match.scores.you ?? 0
   const attempts = match.correct + match.wrong
   const accuracy = attempts ? Math.round((match.correct / attempts) * 100) : 0
   const mins = Math.floor(match.elapsed / 60)
   const secs = String(match.elapsed % 60).padStart(2, '0')
-  const happy = solo ? result?.newBest || soloScore > 0 : !tied
+  const happy = result?.newBest || soloScore > 0
   const againRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -895,35 +805,20 @@ function Results({ game, mode, depth, players, match, result, rounds, totalRound
             )}
           </p>
           <h1 id="results-title">
-            {solo ? t('play.soloScore', { n: soloScore }) : tied ? t('play.tie') : t('play.winner', { name: ranked[0].name })}
+            {t('play.soloScore', { n: soloScore })}
           </h1>
-          {solo && (
-            <p className="results-best">
-              {result?.newBest ? (
-                <>
-                  <Trophy aria-hidden="true" />
-                  {rounds
-                    ? t('play.newBestRounds', { depth: t(`depth.${depth}`), n: rounds })
-                    : t('play.newBest', { depth: t(`depth.${depth}`) })}
-                </>
-              ) : (
-                t('play.bestWas', { n: result?.previousBest ?? soloScore })
-              )}
-            </p>
-          )}
-
-          {!solo && (
-            <ol className="ranking">
-              {ranked.map((p, i) => (
-                <li key={p.id} data-first={i === 0 && !tied ? true : undefined}>
-                  <span className="rank-n">{i + 1}</span>
-                  <LogoMark size={28} scarf={p.scarf} />
-                  <span className="rank-name">{p.name}</span>
-                  <span className="rank-score">{t('play.points', { n: signed(match.scores[p.id] ?? 0) })}</span>
-                </li>
-              ))}
-            </ol>
-          )}
+          <p className="results-best">
+            {result?.newBest ? (
+              <>
+                <Trophy aria-hidden="true" />
+                {rounds
+                  ? t('play.newBestRounds', { depth: t(`depth.${depth}`), n: rounds })
+                  : t('play.newBest', { depth: t(`depth.${depth}`) })}
+              </>
+            ) : (
+              t('play.bestWas', { n: result?.previousBest ?? soloScore })
+            )}
+          </p>
 
           <dl className="results-stats">
             <div>

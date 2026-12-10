@@ -1,4 +1,4 @@
-"""Target Tide, played for real: solo, one shared device, and a room of two phones.
+"""Target Tide, played for real: solo and a room of two phones.
 
 The test reads the target and the numbers off the sea, works out every number the
 deal can make with a small search, and taps the merges in like a player would.
@@ -222,67 +222,6 @@ with sync_playwright() as p:
     check('results name the setup', '4 numbers, 1 big, + − × ÷, 30 s' in pg.locator('.results-kicker').inner_text())
     best = pg.evaluate("JSON.parse(localStorage.getItem('xentinel-scores')).state.best")
     check('best is kept per setup', 'target-tide/3/4-1-asmd-30' in best)
-
-    # ---------- One device, two players ----------
-    pg.goto(base + '/play/target-tide?mode=device&depth=shallow&rounds=3&n=4')
-    pg.click('button:has-text("Start")')
-    pg.wait_for_selector('.tide-floe')
-    target, nums = sea(pg)
-    ways = reachable(nums)
-    check('nobody can tap tiles before buzzing', pg.locator('.tide-floe[tabindex="-1"]').count() == 4)
-    check('buzzers are open', eventually(pg, lambda: pg.get_by_role('button', name='Buzz for Player 2').count() == 1))
-    pg.keyboard.press('l')
-    check('a key buzzes', eventually(pg, lambda: pg.locator('.score-chip[data-buzzed]', has_text='Player 2').count() == 1))
-    check('the buzzer is told to build', eventually(pg, lambda: pg.locator('.tide-for').inner_text() == 'Player 2, build it'))
-    near = sorted((v for v in ways if 0 < abs(v - target) <= 10 and v not in nums), key=lambda v: -abs(v - target))
-    if near:
-        v = near[0]
-        off = abs(v - target)
-        build(pg, ways[v])
-        pg.click(f'button:has-text("Answer {v}")')
-        check('a near claim stands', eventually(pg, lambda: f'Best so far: Player 2, {v}, {off} away' in pg.locator('.tide-best').inner_text()))
-        check('Pip asks if anyone is closer', f'Player 2 is {off} away. Anyone closer?' in pip(pg))
-        check('the claimer is out of the rest of the round', pg.locator('.score-chip[data-locked]', has_text='Player 2').count() == 1)
-        check('a claim that stands scores nothing yet', score(pg, 'Player 2') == 0)
-    pg.get_by_role('button', name='Buzz for Player 1').click()
-    check('tapping a name buzzes too', eventually(pg, lambda: pg.locator('.tide-for').inner_text() == 'Player 1, build it'))
-    check('every buzz builds from the dealt numbers', pg.locator('.tide-floe').count() == 4)
-    build(pg, ways[target])
-    pg.click(f'button:has-text("Answer {target}")')
-    check('an exact hit wins the round at once', eventually(pg, lambda: 'Player 1: on target, +10' in pg.locator('.ice-result').inner_text()))
-    check('only that player scores', score(pg, 'Player 1') == 10 and score(pg, 'Player 2') == 0)
-    check('their working is shown', 'Working by Player 1' in pg.locator('.tide-ways').inner_text())
-    pg.wait_for_timeout(300)
-    eventually(pg, lambda: pg.evaluate("document.activeElement?.closest('.ice-reveal') != null"))
-    pg.keyboard.press('Enter')
-    check('Enter moves to the next round', eventually(pg, lambda: pg.locator('.ice-reveal').count() == 0))
-
-    # Round 2: a claim stands, the other player can't beat it, the claim scores
-    pg.wait_for_selector('.tide-floe')
-    target, nums = sea(pg)
-    ways = reachable(nums)
-    near = sorted((v for v in ways if 0 < abs(v - target) <= 10 and v not in nums), key=lambda v: abs(v - target))
-    if near:
-        v = near[0]
-        off = abs(v - target)
-        eventually(pg, lambda: pg.get_by_role('button', name='Buzz for Player 1').count() == 1)
-        pg.keyboard.press('a')
-        check('round 2 opens buzzers again', eventually(pg, lambda: pg.locator('.tide-for').count() == 1))
-        build(pg, ways[v])
-        pg.click(f'button:has-text("Answer {v}")')
-        eventually(pg, lambda: pg.locator('.tide-best').count() == 1)
-        # The buzzers reopen in the commit after the claim lands, so wait for them like a player would
-        check('buzzers reopen after a claim stands', eventually(pg, lambda: pg.get_by_role('button', name='Buzz for Player 2').count() == 1))
-        pg.keyboard.press('l')
-        check('the other player can still buzz', eventually(pg, lambda: pg.locator('.tide-for').inner_text() == 'Player 2, build it'))
-        build(pg, ways[v])
-        pg.click(f'button:has-text("Answer {v}")')
-        check('with everyone out, the claim that stood scores', eventually(pg, lambda: f'Player 1: {v}, {off} away, +{points(off)}' in pg.locator('.ice-result').inner_text()))
-        check('the round stays over once it scores', pg.locator('.ice-reveal').count() == 1 and pg.locator('.tide-floe[tabindex="-1"]').count() > 0)
-        # The result shows as the round ends; the point lands in the commit after it
-        check('the claim that is not closer scores nothing', eventually(pg, lambda: score(pg, 'Player 1') == 10 + points(off)) and score(pg, 'Player 2') == 0)
-    else:
-        results.append('SKIP  no near value in this deal for the standing-claim round')
 
     # ---------- Room: two phones ----------
     host = open_page(ctx)

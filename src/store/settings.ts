@@ -7,15 +7,6 @@ export type MotionChoice = 'system' | 'full' | 'reduced'
 export type TextSize = 'sm' | 'md' | 'lg'
 export type Depth = 'shallow' | 'mid' | 'deep'
 
-export interface LocalPlayer {
-  id: string
-  name: string
-  /** Scarf colour, picked from a fixed set so names stay readable on it */
-  scarf: string
-  /** Buzzer key on a shared keyboard */
-  key: string
-}
-
 export interface Settings {
   // Language and display
   language: Language
@@ -41,10 +32,9 @@ export interface Settings {
   haptics: boolean
   colorAssist: boolean
 
-  // You and the people sharing this device
+  // You, as rooms and your own results show you
   playerName: string
   playerScarf: string
-  localPlayers: LocalPlayer[]
 }
 
 export const SCARF_COLORS = ['#d42b34', '#1c6fb0', '#2e8b6a', '#c9761a', '#7a4fb3', '#3f4a56'] as const
@@ -79,10 +69,6 @@ export const DEFAULT_SETTINGS: Settings = {
 
   playerName: '',
   playerScarf: SCARF_COLORS[0],
-  localPlayers: [
-    { id: 'p1', name: 'Player 1', scarf: SCARF_COLORS[0], key: 'A' },
-    { id: 'p2', name: 'Player 2', scarf: SCARF_COLORS[1], key: 'L' },
-  ],
 }
 
 interface SettingsStore extends Settings {

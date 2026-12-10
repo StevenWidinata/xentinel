@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
-import { Check, Minus, Plus, Volume2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Check, Volume2 } from 'lucide-react'
 import { useT } from '../i18n'
-import { SCARF_COLORS, useSettings, type LocalPlayer } from '../store/settings'
+import { SCARF_COLORS, useSettings } from '../store/settings'
 import { countBest, useScores } from '../store/scores'
 import { play } from '../lib/sound'
-import { Choice, Dialog, Keycap, SliderRow, SwitchRow } from '../components/ui/Controls'
+import { Choice, Dialog, SliderRow, SwitchRow } from '../components/ui/Controls'
 import { LogoMark } from '../components/Logo'
 import { usePageTitle } from '../hooks/usePageTitle'
 import './Settings.css'
@@ -74,21 +74,6 @@ export function Settings() {
       ))}
     </div>
   )
-
-  const updatePlayer = (id: string, patch: Partial<LocalPlayer>) =>
-    s.set(
-      'localPlayers',
-      s.localPlayers.map((p) => (p.id === id ? { ...p, ...patch } : p)),
-    )
-
-  const addPlayer = () => {
-    if (s.localPlayers.length >= 4) return
-    const used = new Set(s.localPlayers.map((p) => p.key))
-    const key = ['A', 'L', 'Q', 'P', 'Z', 'M'].find((k) => !used.has(k)) ?? 'X'
-    const scarf = SCARF_COLORS.find((c) => !s.localPlayers.some((p) => p.scarf === c)) ?? SCARF_COLORS[0]
-    const n = s.localPlayers.length + 1
-    s.set('localPlayers', [...s.localPlayers, { id: `p${Date.now()}`, name: `${s.language === 'id' ? 'Pemain' : 'Player'} ${n}`, scarf, key }])
-  }
 
   return (
     <div className="settings container">
@@ -225,48 +210,6 @@ export function Settings() {
               </span>
               {scarfOptions(s.playerScarf, (c) => s.set('playerScarf', c), t('settings.yourScarf'))}
             </div>
-
-            <div className="field">
-              <h3 className="ctl-label">{t('settings.devicePlayers')}</h3>
-              <span className="ctl-hint">{t('settings.devicePlayersHint')}</span>
-              <ul className="device-players">
-                {s.localPlayers.map((p, i) => (
-                  <li key={p.id} className="device-player">
-                    <LogoMark size={32} scarf={p.scarf} />
-                    <input
-                      className="input"
-                      aria-label={t('settings.playerName', { n: i + 1 })}
-                      name={`player-${i + 1}`}
-                      autoComplete="off"
-                      spellCheck={false}
-                      maxLength={16}
-                      value={p.name}
-                      onChange={(e) => updatePlayer(p.id, { name: e.target.value.replace(/[<>]/g, '').slice(0, 16) })}
-                    />
-                    <KeyCapture player={p} players={s.localPlayers} onChange={(key) => updatePlayer(p.id, { key })} />
-                    <div className="device-player-scarf">
-                      {scarfOptions(p.scarf, (c) => updatePlayer(p.id, { scarf: c }), t('settings.scarf', { n: i + 1 }))}
-                    </div>
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      aria-label={t('settings.removePlayer', { name: p.name || t('settings.playerName', { n: i + 1 }) })}
-                      disabled={s.localPlayers.length <= 2}
-                      onClick={() => s.set('localPlayers', s.localPlayers.filter((x) => x.id !== p.id))}
-                    >
-                      <Minus aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <div className="panel-foot">
-                <button type="button" className="btn btn-secondary" onClick={addPlayer} disabled={s.localPlayers.length >= 4}>
-                  <Plus aria-hidden="true" />
-                  {t('settings.addPlayer')}
-                </button>
-                {s.localPlayers.length >= 4 && <span className="ctl-hint">{t('settings.maxPlayers')}</span>}
-              </div>
-            </div>
           </section>
 
           <section id="s-language" className="panel" aria-labelledby="h-language">
@@ -363,65 +306,6 @@ export function Settings() {
       >
         {t('settings.clearConfirmBody')}
       </Dialog>
-    </div>
-  )
-}
-
-/** Click, then press a letter or number to set a player's buzzer key */
-function KeyCapture({ player, players, onChange }: { player: LocalPlayer; players: LocalPlayer[]; onChange: (key: string) => void }) {
-  const t = useT()
-  const [listening, setListening] = useState(false)
-  const [error, setError] = useState('')
-  const ref = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    if (!listening) return
-    const onKey = (e: KeyboardEvent) => {
-      e.preventDefault()
-      e.stopPropagation()
-      if (e.key === 'Escape' || e.key === 'Tab') {
-        setListening(false)
-        return
-      }
-      const key = e.key.length === 1 ? e.key.toUpperCase() : ''
-      if (!/^[A-Z0-9]$/.test(key)) {
-        setError(t('settings.keyInvalid'))
-        return
-      }
-      const owner = players.find((p) => p.key === key && p.id !== player.id)
-      if (owner) {
-        setError(t('settings.keyTaken', { key, name: owner.name }))
-        return
-      }
-      setError('')
-      onChange(key)
-      setListening(false)
-    }
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
-  }, [listening, players, player.id, onChange, t])
-
-  return (
-    <div className="key-capture">
-      <button
-        ref={ref}
-        type="button"
-        className="key-btn"
-        data-listening={listening || undefined}
-        aria-label={`${t('settings.buzzerKey')}: ${player.key}`}
-        onClick={() => {
-          setError('')
-          setListening((l) => !l)
-        }}
-        onBlur={() => setListening(false)}
-      >
-        {listening ? <span className="key-wait">{t('settings.pressKey')}</span> : <Keycap>{player.key}</Keycap>}
-      </button>
-      {error && (
-        <span className="key-error" role="alert">
-          {error}
-        </span>
-      )}
     </div>
   )
 }

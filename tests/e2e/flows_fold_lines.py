@@ -1,4 +1,4 @@
-"""Fold Lines, played for real: solo, one shared device, and a room of two phones.
+"""Fold Lines, played for real: solo and a room of two phones.
 
 The test reads the net off the page the way a screen reader would, folds it its own way,
 and works out every answer itself, so the game's folding is checked from outside:
@@ -172,7 +172,7 @@ with sync_playwright() as p:
     kinds = pg.get_by_role('group', name='Questions', exact=True)
     kinds.wait_for()
     check('setup offers all four kinds of question, all on', kinds.locator('input[type=checkbox]').count() == 4 and kinds.locator('input:checked').count() == 4)
-    check('one device is on offer', not pg.get_by_role('group', name='Way to play', exact=True).locator('input[value="device"]').is_disabled())
+    check('solo and a room are on offer, nothing else', pg.get_by_role('group', name='Way to play', exact=True).locator('input[type=radio]').count() == 2)
     clock = pg.get_by_role('group', name='Seconds to answer', exact=True)
     check('10, 15 or 20 seconds to answer, 15 by default', clock.locator('input[type=radio]').count() == 3 and clock.locator('input[value="15"]').is_checked())
     check('5, 8 or 10 rounds, 8 by default', pg.get_by_role('group', name='Rounds', exact=True).locator('input[value="8"]').is_checked())
@@ -260,42 +260,6 @@ with sync_playwright() as p:
             click_choice(pg, right)
             pg.wait_for_selector('.ice-result')
             check('the right cube’s three faces are marked on the net', pg.locator('.fl-square[data-mark=answer]').count() == 3)
-
-    # ---------- One device, two players ----------
-    pg.goto(base + '/play/fold-lines?mode=device&depth=deep&kinds=o&rounds=5')
-    pg.click('button:has-text("Start")')
-    pg.wait_for_selector('.fl-net')
-    pg.keyboard.press('a')
-    check('buzzers stay shut while the net is up', pg.locator('.score-chip[data-buzzed]').count() == 0)
-    side = study(pg)
-    right = answer_of(pg, side)
-    wrong = next(c for c in choices(pg) if c != right)
-    check('the answers show before anyone buzzes, but do nothing', pg.locator('.fl-choice[aria-disabled]').count() == 5)
-    pg.locator(f'.fl-choice[aria-label="{right}"]').click(force=True)
-    check('a pick before a buzz counts for no one', pg.locator('.ice-result').count() == 0)
-    pg.keyboard.press('l')
-    check('a key buzzes once the question is up', eventually(pg, lambda: pg.locator('.score-chip[data-buzzed]', has_text='Player 2').count() == 1))
-    check('the buzzer gets the answers, focus on the first', eventually(pg, lambda: pg.locator('.fl-choices').get_attribute('aria-label') == 'Player 2, pick one' and pg.evaluate("document.activeElement?.classList.contains('fl-choice')")))
-    click_choice(pg, wrong)
-    check('a wrong pick locks that player out', eventually(pg, lambda: pg.locator('.score-chip[data-locked]', has_text='Player 2').count() == 1))
-    check('without giving the wrong pick away', pg.locator('.fl-choice[data-state]').count() == 0 and pg.locator('.ice-result').count() == 0)
-    check('Pip asks the others', eventually(pg, lambda: 'Not Player 2. Anyone else?' in pip(pg)))
-    pg.get_by_role('button', name='Buzz for Player 1').click()
-    check('tapping a name buzzes too', eventually(pg, lambda: pg.locator('.fl-choices').get_attribute('aria-label') == 'Player 1, pick one'))
-    click_choice(pg, right)
-    check('the right pick scores for whoever buzzed', eventually(pg, lambda: 'Player 1: right, +10' in pg.locator('.ice-result').inner_text()))
-    check('only that player scores', score(pg, 'Player 1') == 10 and score(pg, 'Player 2') == 0)
-    pg.wait_for_timeout(300)
-    pg.click('.ice-reveal button')
-
-    side = study(pg)
-    right = answer_of(pg, side)
-    pg.keyboard.press('a')
-    check('whoever buzzes and does not pick in time is locked out', eventually(pg, lambda: pg.locator('.score-chip[data-locked]', has_text='Player 1').count() == 1, 10000))
-    pg.keyboard.press('l')
-    eventually(pg, lambda: pg.locator('.fl-choices').get_attribute('aria-label') == 'Player 2, pick one')
-    click_choice(pg, next(c for c in choices(pg) if c != right))
-    check('when everyone misses, Pip gives the answer', eventually(pg, lambda: f'Nobody. It was {right}.' in pip(pg)) and 'Nobody had it' in pg.locator('.ice-result').inner_text())
 
     # ---------- Room: two phones ----------
     host = open_page(ctx)

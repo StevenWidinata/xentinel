@@ -1,4 +1,4 @@
-"""Iceberg Sum, played for real: solo, one shared device, and a room of two phones.
+"""Iceberg Sum, played for real: solo and a room of two phones.
 
 The test watches each number surface, keeps the running total like a player would
 (add, take away, multiply, divide, square, in order), and answers.
@@ -190,40 +190,6 @@ with sync_playwright() as p:
     check('best is kept per count and operation mix', 'iceberg-sum/5/5asmdq' in best)
     check('results count 5 rounds', pg.locator('.results-stats dd').nth(1).inner_text() == '5')
     check('results show the best run', pg.locator('.results-stats dd').nth(3).inner_text() == '3')
-
-    # ---------- One device, two players ----------
-    pg.goto(base + '/play/iceberg-sum?mode=device&depth=shallow&rounds=5&count=5')
-    pg.click('button:has-text("Start")')
-    eventually(pg, lambda: pg.locator('.berg-floe:not(.berg-floe-rest)').count() == 1, 4000)
-    pg.keyboard.press('a')
-    check('buzzers stay shut while numbers surface', pg.locator('.score-chip[data-buzzed]').count() == 0)
-    pg.wait_for_selector('.ice-keys', timeout=15000)
-    nums = numbers(pg)
-    pg.keyboard.press('l')
-    check('a key buzzes once the numbers are done', eventually(pg, lambda: pg.locator('.score-chip[data-buzzed]', has_text='Player 2').count() == 1))
-    check('the buzzer gets the answer field', eventually(pg, lambda: pg.locator('.ice-answer label').inner_text() == 'Player 2, your total'))
-    pg.keyboard.type(str(calc(nums) + 2))
-    pg.keyboard.press('Enter')
-    check('a wrong buzz locks that player out', eventually(pg, lambda: pg.locator('.score-chip[data-locked]', has_text='Player 2').count() == 1))
-    check('Pip asks the others', eventually(pg, lambda: 'Anyone else?' in pip(pg)))
-    pg.get_by_role('button', name='Buzz for Player 1').click()
-    check('tapping a name buzzes too', eventually(pg, lambda: pg.locator('.ice-answer label').inner_text() == 'Player 1, your total'))
-    pg.keyboard.type(str(calc(nums)))
-    pg.keyboard.press('Enter')
-    check('the right buzz scores', eventually(pg, lambda: 'Player 1: right' in pg.locator('.ice-result').inner_text()))
-    check('only the right player scores', int(pg.locator('.score-chip', has_text='Player 2').locator('.score-value').inner_text()) == 0)
-    pg.wait_for_timeout(300)  # a person reads the reveal before moving on
-    pg.keyboard.press('Enter')
-
-    pg.wait_for_selector('.ice-keys', timeout=15000)
-    nums = numbers(pg)
-    for key in ('a', 'l'):
-        pg.keyboard.press(key)
-        pg.wait_for_selector('.ice-answer-input', timeout=3000)
-        pg.keyboard.type(str(calc(nums) + 3))
-        pg.keyboard.press('Enter')
-        pg.wait_for_timeout(300)
-    check('when everyone misses, Pip gives the sum', eventually(pg, lambda: f'Nobody. It was {calc(nums)}' in pip(pg)))
 
     # ---------- Room: two phones ----------
     host = open_page(ctx)

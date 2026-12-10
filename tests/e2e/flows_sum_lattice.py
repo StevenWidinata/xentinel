@@ -1,4 +1,4 @@
-"""Sum Lattice, played for real: solo, one shared device, and a room of two phones.
+"""Sum Lattice, played for real: solo and a room of two phones.
 
 The test reads the totals and the placed digits off the board, finds every grid that
 solves it by trying each order of 1 to 9, and types or taps the digits in like a player.
@@ -177,43 +177,6 @@ with sync_playwright() as p:
     check('results name the clock', '60 s per round' in pg.locator('.results-kicker').inner_text())
     best = pg.evaluate("JSON.parse(localStorage.getItem('xentinel-scores')).state.best")
     check('best is kept per clock', 'sum-lattice/3/60' in best)
-
-    # ---------- One device, two players ----------
-    pg.goto(base + '/play/sum-lattice?mode=device&depth=mid&rounds=3')
-    pg.click('button:has-text("Start")')
-    pg.wait_for_selector('.lat-cell')
-    rows, cols, givens = board(pg)
-    check('mid places one digit', len(givens) == 1)
-    ways = solutions(rows, cols, givens)
-    check('nobody can fill squares before buzzing', pg.locator('.lat-cell[tabindex="0"]').count() == 0)
-    check('buzzers are open', eventually(pg, lambda: pg.get_by_role('button', name='Buzz for Player 2').count() == 1))
-    pg.keyboard.press('l')
-    check('a key buzzes', eventually(pg, lambda: pg.locator('.lat-for').inner_text() == 'Player 2, fill it in'))
-    fill(pg, ways[0], givens, upto=3)
-    pg.click('button:has-text("Pass")')
-    check('passing is a miss', eventually(pg, lambda: pg.locator('.score-chip[data-locked]', has_text='Player 2').count() == 1))
-    check('Pip asks for someone else', eventually(pg, lambda: 'Anyone else?' in pip(pg)))
-    check('the grid goes back to how it was dealt', pg.locator('.lat-cell[data-filled]').count() == 0)
-    pg.get_by_role('button', name='Buzz for Player 1').click()
-    check('tapping a name buzzes too', eventually(pg, lambda: pg.locator('.lat-for').inner_text() == 'Player 1, fill it in'))
-    check('every buzz starts from the dealt grid', pg.locator('.lat-cell[data-filled]').count() == 0)
-    fill(pg, ways[0], givens)
-    check('a solved grid wins the round', eventually(pg, lambda: 'Player 1: every total hit, +10' in pg.locator('.ice-result').inner_text()))
-    check('only that player scores', eventually(pg, lambda: score(pg, 'Player 1') == 10) and score(pg, 'Player 2') == 0)
-    pg.wait_for_timeout(300)
-    eventually(pg, lambda: pg.evaluate("document.activeElement?.closest('.ice-reveal') != null"))
-    pg.keyboard.press('Enter')
-    check('Enter moves to the next round', eventually(pg, lambda: pg.locator('.ice-reveal').count() == 0))
-
-    # Round 2: both pass, nobody has it
-    pg.wait_for_selector('.lat-cell')
-    for key, who in (('a', 'Player 1'), ('l', 'Player 2')):
-        eventually(pg, lambda: pg.get_by_role('button', name=f'Buzz for {who}').count() == 1)
-        pg.keyboard.press(key)
-        eventually(pg, lambda: pg.locator('.lat-for').count() == 1)
-        pg.click('button:has-text("Pass")')
-    check('with everyone out, nobody filled it in', eventually(pg, lambda: 'Nobody filled it in' in pg.locator('.ice-result').inner_text()))
-    check('and one way is shown', pg.locator('.lat-small[data-tone=way]').count() == 1)
 
     # ---------- Room: two phones ----------
     host = open_page(ctx)

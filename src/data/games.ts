@@ -1,8 +1,8 @@
 import type { Depth, Language } from '../store/settings'
 
 export type Group = 'numeric' | 'memory' | 'logic' | 'spatial' | 'mixed'
-/** solo: one player. device: several people share one screen. room: everyone joins from their own device */
-export type Mode = 'solo' | 'device' | 'room'
+/** solo: one player on their own phone. room: everyone joins from their own phone */
+export type Mode = 'solo' | 'room'
 
 export type PreviewKind =
   | 'flash'
@@ -40,7 +40,7 @@ export interface Game {
   /** How hard it plays at its default setting */
   difficulty: Depth
   modes: Mode[]
-  players: { device?: [number, number]; room?: [number, number] }
+  players: { room?: [number, number] }
   minutes: number
   preview: PreviewKind
   copy: Record<Language, GameCopy>
@@ -48,7 +48,7 @@ export interface Game {
 
 export const GROUP_ORDER: Group[] = ['numeric', 'memory', 'logic', 'spatial', 'mixed']
 
-const ALL: Mode[] = ['solo', 'device', 'room']
+const ALL: Mode[] = ['solo', 'room']
 
 export const GAMES: Game[] = [
   // Numeric
@@ -58,7 +58,7 @@ export const GAMES: Game[] = [
     group: 'numeric',
     difficulty: 'shallow',
     modes: ALL,
-    players: { device: [2, 4], room: [2, 12] },
+    players: { room: [2, 12] },
     minutes: 5,
     preview: 'flash',
     copy: {
@@ -86,7 +86,7 @@ export const GAMES: Game[] = [
     group: 'numeric',
     difficulty: 'mid',
     modes: ALL,
-    players: { device: [2, 4], room: [2, 12] },
+    players: { room: [2, 12] },
     minutes: 6,
     preview: 'echo',
     copy: {
@@ -114,7 +114,7 @@ export const GAMES: Game[] = [
     group: 'numeric',
     difficulty: 'mid',
     modes: ALL,
-    players: { device: [2, 4], room: [2, 12] },
+    players: { room: [2, 12] },
     minutes: 5,
     preview: 'cube',
     copy: {
@@ -142,7 +142,7 @@ export const GAMES: Game[] = [
     group: 'numeric',
     difficulty: 'deep',
     modes: ALL,
-    players: { device: [2, 4], room: [2, 12] },
+    players: { room: [2, 12] },
     minutes: 10,
     preview: 'cipher',
     copy: {
@@ -170,7 +170,7 @@ export const GAMES: Game[] = [
     group: 'numeric',
     difficulty: 'mid',
     modes: ALL,
-    players: { device: [2, 4], room: [2, 16] },
+    players: { room: [2, 16] },
     minutes: 8,
     preview: 'target',
     copy: {
@@ -197,7 +197,6 @@ export const GAMES: Game[] = [
     name: 'Flicker Field',
     group: 'numeric',
     difficulty: 'deep',
-    // Solo and rooms only: blinking numbers suit everyone answering on their own screen, not a shared one
     modes: ['solo', 'room'],
     players: { room: [2, 16] },
     minutes: 15,
@@ -227,7 +226,7 @@ export const GAMES: Game[] = [
     group: 'numeric',
     difficulty: 'shallow',
     modes: ALL,
-    players: { device: [2, 4], room: [2, 12] },
+    players: { room: [2, 12] },
     minutes: 4,
     preview: 'lattice',
     copy: {
@@ -256,7 +255,6 @@ export const GAMES: Game[] = [
     name: 'Card Current',
     group: 'memory',
     difficulty: 'deep',
-    // Solo and rooms only: on a shared screen, whoever rebuilds second has watched the first
     modes: ['solo', 'room'],
     players: { room: [2, 12] },
     minutes: 12,
@@ -286,7 +284,7 @@ export const GAMES: Game[] = [
     group: 'memory',
     difficulty: 'mid',
     modes: ALL,
-    players: { device: [2, 4], room: [2, 12] },
+    players: { room: [2, 12] },
     minutes: 7,
     preview: 'net',
     copy: {
@@ -341,8 +339,8 @@ export const GAMES: Game[] = [
     name: 'Snapshot',
     group: 'memory',
     difficulty: 'shallow',
-    modes: ['device', 'room'],
-    players: { device: [2, 6], room: [2, 10] },
+    modes: ['room'],
+    players: { room: [2, 10] },
     minutes: 10,
     preview: 'scene',
     copy: {
@@ -370,7 +368,7 @@ export const GAMES: Game[] = [
     group: 'memory',
     difficulty: 'mid',
     modes: ALL,
-    players: { device: [2, 4], room: [2, 12] },
+    players: { room: [2, 12] },
     minutes: 8,
     preview: 'blocks',
     copy: {
@@ -398,7 +396,7 @@ export const GAMES: Game[] = [
     group: 'memory',
     difficulty: 'deep',
     modes: ALL,
-    players: { device: [2, 4], room: [2, 12] },
+    players: { room: [2, 12] },
     minutes: 10,
     preview: 'gems',
     copy: {
@@ -426,7 +424,7 @@ export const GAMES: Game[] = [
     group: 'memory',
     difficulty: 'shallow',
     modes: ALL,
-    players: { device: [2, 4], room: [2, 12] },
+    players: { room: [2, 12] },
     minutes: 8,
     preview: 'dossier',
     copy: {
@@ -455,8 +453,8 @@ export const GAMES: Game[] = [
     name: 'Star Siege',
     group: 'logic',
     difficulty: 'mid',
-    modes: ['device', 'room'],
-    players: { device: [2, 4], room: [3, 12] },
+    modes: ['room'],
+    players: { room: [3, 12] },
     minutes: 12,
     preview: 'siege',
     copy: {
@@ -484,7 +482,7 @@ export const GAMES: Game[] = [
     group: 'logic',
     difficulty: 'deep',
     modes: ALL,
-    players: { device: [1, 4], room: [2, 16] },
+    players: { room: [2, 16] },
     minutes: 20,
     preview: 'vault',
     copy: {
@@ -492,7 +490,7 @@ export const GAMES: Game[] = [
         tagline: 'Work through a chain of clues as a team to open the vault.',
         steps: [
           'Each clue unlocks the next: reasoning, number logic, ciphers.',
-          'Share one screen, or split the clues across phones.',
+          'The clues are split across the team’s phones, so you have to talk.',
           'The fastest team through the door wins.',
         ],
       },
@@ -500,7 +498,7 @@ export const GAMES: Game[] = [
         tagline: 'Pecahkan rangkaian petunjuk bersama tim untuk membuka brankas.',
         steps: [
           'Tiap petunjuk membuka petunjuk berikutnya: penalaran, logika angka, sandi.',
-          'Pakai satu layar bersama, atau bagi petunjuk ke beberapa ponsel.',
+          'Petunjuk dibagi ke ponsel anggota tim, jadi kalian harus saling bicara.',
           'Tim tercepat yang keluar menang.',
         ],
       },
@@ -511,8 +509,8 @@ export const GAMES: Game[] = [
     name: 'Floe Gambit',
     group: 'logic',
     difficulty: 'mid',
-    modes: ['solo', 'device', 'room'],
-    players: { device: [2, 2], room: [2, 2] },
+    modes: ['solo', 'room'],
+    players: { room: [2, 2] },
     minutes: 15,
     preview: 'board',
     copy: {
@@ -542,7 +540,7 @@ export const GAMES: Game[] = [
     group: 'spatial',
     difficulty: 'deep',
     modes: ALL,
-    players: { device: [2, 4], room: [2, 12] },
+    players: { room: [2, 12] },
     minutes: 6,
     preview: 'views',
     copy: {
@@ -570,7 +568,7 @@ export const GAMES: Game[] = [
     group: 'spatial',
     difficulty: 'shallow',
     modes: ALL,
-    players: { device: [2, 2], room: [2, 12] },
+    players: { room: [2, 12] },
     minutes: 4,
     preview: 'shards',
     copy: {
@@ -598,7 +596,7 @@ export const GAMES: Game[] = [
     group: 'spatial',
     difficulty: 'mid',
     modes: ALL,
-    players: { device: [2, 4], room: [2, 8] },
+    players: { room: [2, 8] },
     minutes: 6,
     preview: 'maze',
     copy: {
@@ -627,8 +625,8 @@ export const GAMES: Game[] = [
     name: 'Buzz Rush',
     group: 'mixed',
     difficulty: 'shallow',
-    modes: ['device', 'room'],
-    players: { device: [2, 4], room: [2, 20] },
+    modes: ['room'],
+    players: { room: [2, 20] },
     minutes: 10,
     preview: 'quiz',
     copy: {
