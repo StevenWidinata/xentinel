@@ -1,4 +1,5 @@
 import type { BoardInfo } from './types'
+import { buzzRush } from './buzz-rush'
 import { cardCurrent } from './card-current'
 import { cipherSums } from './cipher-sums'
 import { flickerField } from './flicker-field'
@@ -11,6 +12,7 @@ import { targetTide } from './target-tide'
 /** Games that have their own board. Every other game still plays on the placeholder board */
 const BOARDS: Record<string, BoardInfo> = {
   'iceberg-sum': icebergSum,
+  'buzz-rush': buzzRush,
   'card-current': cardCurrent,
   'cipher-sums': cipherSums,
   'flicker-field': flickerField,

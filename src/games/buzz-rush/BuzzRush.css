@@ -1,0 +1,357 @@
+/* ---------- Buzz Rush ----------
+   The Fold Lines sea, with the question on the sky under its kind. What the question
+   is about lies on one sheet of ice on the water, in ink. A memory question's sheet
+   carries a thin band of the low sun along its foot that runs down while the items are
+   up. Answers sit two by two in the arena's panel, each with the key that picks it. */
+
+.br-sheet {
+  position: relative;
+  display: grid;
+  place-items: center;
+  max-width: 100%;
+  min-width: min(100%, 220px);
+  padding: var(--s-5) var(--s-6);
+  overflow: hidden;
+  border-radius: var(--r-card);
+  background: linear-gradient(170deg, var(--ice-hi) 0%, var(--ice-mid) 78%, var(--ice-low) 100%);
+  box-shadow:
+    inset 0 -5px 0 rgb(74 163 178 / 0.5),
+    0 8px 0 -3px rgb(3 23 31 / 0.35);
+  color: var(--ink);
+  animation: br-rise 260ms var(--ease) both;
+}
+@keyframes br-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+/* The time the items stay up, as a band of light that runs out from the right */
+.br-flash-bar {
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  background: var(--sun);
+  transform-origin: left;
+  animation: br-drain var(--flash-ms) linear forwards;
+}
+@keyframes br-drain {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* ---------- Lines of tokens ---------- */
+
+.br-lines {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-3);
+}
+.br-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2) var(--s-3);
+}
+/* A square of numbers, or a machine's ins and outs: every line keeps to the same columns */
+.br-lines[data-table] {
+  grid-template-columns: repeat(var(--cols), auto);
+  gap: var(--s-2) var(--s-4);
+}
+.br-lines[data-table] .br-line {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  justify-items: center;
+}
+
+.br-tk {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.br-say {
+  font-family: var(--font-ui);
+  font-weight: 500;
+  font-size: var(--step-1);
+  white-space: normal;
+  text-align: center;
+}
+.br-word {
+  font-weight: 500;
+}
+
+.br-frac-stack {
+  display: inline-grid;
+  justify-items: center;
+  font-size: 0.78em;
+  line-height: 1;
+}
+.br-frac-stack span:first-child {
+  padding: 0 0.2em 0.08em;
+  border-bottom: 0.08em solid currentColor;
+}
+.br-frac-stack span:last-child {
+  padding-top: 0.08em;
+}
+
+.br-gap {
+  min-width: 1.8em;
+  height: 1.4em;
+  padding: 0 0.2em;
+  border: 2px dashed currentColor;
+  border-radius: var(--r-tag);
+  opacity: 0.75;
+}
+
+/* Symbols in their ink; a coloured one sits on a dark chip, so white and yellow read too */
+.br-sym .fl-icon {
+  display: block;
+}
+.br-sym[data-c] {
+  padding: 6px;
+  border-radius: var(--r-control);
+  background: var(--penguin);
+}
+.br-sym[data-c='red'] {
+  color: #ff5a5f;
+}
+.br-sym[data-c='yellow'] {
+  color: #ffd84a;
+}
+.br-sym[data-c='green'] {
+  color: #3fcf7f;
+}
+.br-sym[data-c='blue'] {
+  color: #5aa9ff;
+}
+.br-sym[data-c='orange'] {
+  color: #ff9a3c;
+}
+.br-sym[data-c='white'] {
+  color: var(--snow);
+}
+
+.br-arrow-wrap {
+  gap: 2px;
+}
+.br-arrow {
+  width: 1.2em;
+  height: 1.2em;
+}
+.br-arrow-n {
+  font-size: 0.7em;
+}
+
+.br-grid {
+  display: block;
+  width: calc(var(--n) * 26px);
+  height: auto;
+}
+.br-grid rect {
+  fill: none;
+  stroke: currentColor;
+  stroke-opacity: 0.35;
+  stroke-width: 1.5;
+}
+.br-grid rect[data-on] {
+  fill: currentColor;
+  stroke-opacity: 1;
+}
+.br-grid-dot {
+  fill: var(--red);
+}
+
+.br-clock {
+  display: block;
+  width: 132px;
+  height: 132px;
+}
+.br-clock-face {
+  fill: var(--snow);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+.br-clock-tick {
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.br-clock-tick[data-main] {
+  stroke-width: 3;
+}
+.br-clock-hour,
+.br-clock-min {
+  stroke: var(--ink);
+  stroke-linecap: round;
+}
+.br-clock-hour {
+  stroke-width: 5;
+}
+.br-clock-min {
+  stroke-width: 3;
+}
+.br-clock-pin {
+  fill: var(--red);
+}
+/* A clock in a mirror sits in a frame of glass */
+.br-clock[data-mirror] .br-clock-face {
+  stroke: var(--ice-deep);
+  stroke-width: 4;
+}
+
+.br-net .fl-net {
+  width: min(100%, calc(var(--w) * 56px));
+}
+
+/* A short row of symbols shown as one thing, like a choice of order */
+.br-row {
+  gap: var(--s-1);
+}
+.br-row .br-sym .fl-icon {
+  width: 26px;
+  height: 26px;
+}
+
+/* ---------- Answers ---------- */
+
+.br-ask {
+  display: grid;
+  gap: var(--s-4);
+}
+.br-ask-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-3) var(--s-6);
+}
+.br-keys-hint {
+  color: var(--text-3);
+  font-size: var(--step--1);
+}
+
+.br-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-2);
+}
+.br-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 56px;
+  padding: var(--s-2) var(--s-4) var(--s-2) var(--s-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-control);
+  background: var(--panel-raised);
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    transform 120ms ease;
+}
+.br-choice:hover:not([aria-disabled]) {
+  border-color: var(--text-2);
+}
+.br-choice:active:not([aria-disabled]) {
+  transform: translateY(1px);
+}
+.br-choice:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.br-choice[aria-disabled] {
+  cursor: default;
+}
+/* On a shared device the answers show before anyone buzzes, quieter, to think over */
+.br-panel .br-choice[aria-disabled]:not([data-state]) {
+  opacity: 0.6;
+}
+.br-choice[data-state='right'] {
+  border-color: #2f9e6a;
+  box-shadow: inset 0 0 0 2px #2f9e6a;
+}
+.br-choice[data-state='wrong'] {
+  border-color: var(--red-soft);
+  box-shadow: inset 0 0 0 2px var(--red-soft);
+}
+.br-choice-key {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-tag);
+  color: var(--text-2);
+  font-size: var(--step--1);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.br-choice-body {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  min-width: 0;
+}
+.br-choice .br-tk {
+  font-size: var(--step-2);
+}
+.br-choices[data-kind='words'] .br-choice-body {
+  justify-content: flex-start;
+}
+.br-choice .br-grid {
+  width: calc(var(--n) * 20px);
+}
+.br-choice .br-sym .fl-icon {
+  width: 32px;
+  height: 32px;
+}
+.br-choice .br-clock {
+  width: 88px;
+  height: 88px;
+}
+
+@media (max-width: 760px) {
+  .br-sheet {
+    padding: var(--s-4);
+  }
+  .br-choice {
+    min-height: 52px;
+    gap: var(--s-2);
+    padding-right: var(--s-2);
+  }
+  .br-choice .br-grid {
+    width: calc(var(--n) * 16px);
+  }
+  .br-choice .br-tk {
+    font-size: var(--step-1);
+  }
+  .br-clock {
+    width: 112px;
+    height: 112px;
+  }
+}
+
+/* The answer, put in the box at the reveal */
+.br-filled {
+  display: inline-flex;
+  padding: 0 var(--s-2);
+  border-radius: var(--r-tag);
+  background: #c9efdc;
+  box-shadow: inset 0 0 0 2px #2f9e6a;
+  color: var(--ink);
+}

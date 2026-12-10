@@ -23,6 +23,10 @@ PAGES = [
     ('iceberg-answer', '/play/iceberg-sum?mode=solo&depth=shallow', 'ICE_ANSWER'),
     ('iceberg-reveal', '/play/iceberg-sum?mode=solo&depth=shallow', 'ICE_REVEAL'),
     ('iceberg-buzz', '/play/iceberg-sum?mode=device&depth=shallow', 'ICE_BUZZ'),
+    ('buzz-setup', '/play/buzz-rush', None),
+    ('buzz-flash', '/play/buzz-rush?mode=device&kinds=f', 'BUZZ_FLASH'),
+    ('buzz-pick', '/play/buzz-rush?mode=device&kinds=s', 'BUZZ_PICK'),
+    ('buzz-reveal', '/play/buzz-rush?mode=device&kinds=l', 'BUZZ_REVEAL'),
     ('rooms', '/rooms', None),
     ('rooms-error', '/rooms', 'JOINERR'),
     ('lobby', '/rooms?room=BRR4K7&game=buzz-rush&size=8&depth=mid', None),
@@ -38,7 +42,7 @@ with sync_playwright() as p:
         for name, path, action in PAGES:
             ctx = b.new_context(viewport={'width': 1280, 'height': 800}, locale='en-US', reduced_motion='reduce', bypass_csp=True)
             seen = ['spin-floe', 'echo-count'] if action != 'HOWTO' else []
-            ctx.add_init_script(f"localStorage.setItem('xentinel-settings', JSON.stringify({{state: {{theme: '{theme}', muted: true, countdown: false}}, version: 1}})); localStorage.setItem('xentinel-seen-howto', JSON.stringify({json.dumps(seen + ['echo-count', 'iceberg-sum'] if action != 'HOWTO' else [])}))")
+            ctx.add_init_script(f"localStorage.setItem('xentinel-settings', JSON.stringify({{state: {{theme: '{theme}', muted: true, countdown: false}}, version: 1}})); localStorage.setItem('xentinel-seen-howto', JSON.stringify({json.dumps(seen + ['echo-count', 'iceberg-sum', 'buzz-rush'] if action != 'HOWTO' else [])}))")
             pg = ctx.new_page()
             pg.goto(base + path); pg.wait_for_timeout(700)
             if action and action.startswith('window'):
@@ -58,6 +62,23 @@ with sync_playwright() as p:
                         pg.get_by_role('button', name='Buzz for Player 2').click(); pg.wait_for_selector('.cube-pick')
                         pg.locator('.cube-pick').nth(1).click()
                     pg.wait_for_selector('.net-face', timeout=5000); pg.wait_for_timeout(600)
+            elif action in ('BUZZ_FLASH', 'BUZZ_PICK', 'BUZZ_REVEAL'):
+                pg.click('.setup-actions .btn-primary')
+                if action == 'BUZZ_FLASH':
+                    pg.wait_for_selector('.br-sheet[data-flash]', timeout=15000)
+                else:
+                    pg.wait_for_selector('.br-board[data-phase=ask]', timeout=15000)
+                    for key in (['a'] if action == 'BUZZ_PICK' else ['a', 'l']):
+                        pg.keyboard.press(key); pg.wait_for_timeout(200)
+                        if action == 'BUZZ_REVEAL' and not pg.locator('.ice-reveal').count():
+                            if pg.locator('.ice-answer-input').count():
+                                pg.fill('.ice-answer-input', '99999'); pg.keyboard.press('Enter')
+                            else:
+                                pg.keyboard.press('1')
+                            pg.wait_for_timeout(300)
+                    if action == 'BUZZ_REVEAL':
+                        pg.wait_for_selector('.ice-reveal', timeout=5000)
+                    pg.wait_for_timeout(400)
             elif action in ('ARENA', 'PAUSED', 'RESULTS', 'HOWTO'):
                 pg.click('.setup-actions .btn-primary'); pg.wait_for_timeout(400)
                 if action == 'PAUSED':

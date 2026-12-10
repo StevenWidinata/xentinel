@@ -32,7 +32,8 @@ export interface LocalRoundProps {
   /** Tells the match whether buzzer keys and name taps count right now */
   onBuzzOpen: (open: boolean) => void
   onPoint: (id: string, points: number) => void
-  onWrong: (id: string) => void
+  /** A wrong answer; a game that takes points for one, such as Buzz Rush, gives them as a negative penalty */
+  onWrong: (id: string, penalty?: number) => void
   /** Takes a player out of the rest of the round without counting a miss, as after a claim that still stands */
   onHold?: (id: string) => void
   onNext: () => void

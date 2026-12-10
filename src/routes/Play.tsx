@@ -39,6 +39,9 @@ interface Player {
   key?: string
 }
 
+/** A score as it reads, with a real minus sign when a game takes points away */
+const signed = (n: number) => (n < 0 ? `−${-n}` : String(n))
+
 /* ---------- Game state ---------- */
 
 interface MatchState {
@@ -63,7 +66,7 @@ type Action =
   | { type: 'tick'; seconds: number }
   | { type: 'buzz'; id: string }
   | { type: 'point'; id: string; amount?: number }
-  | { type: 'wrong'; id: string }
+  | { type: 'wrong'; id: string; penalty?: number }
   | { type: 'hold'; id: string }
   | { type: 'nextRound'; seconds: number }
   | { type: 'clearFlash' }
@@ -109,6 +112,7 @@ function reducer(s: MatchState, a: Action): MatchState {
         ...s,
         streak: { ...s.streak, [a.id]: 0 },
         wrong: s.wrong + 1,
+        scores: a.penalty ? { ...s.scores, [a.id]: (s.scores[a.id] ?? 0) + a.penalty } : s.scores,
         buzzed: null,
         lockedOut: [...s.lockedOut, a.id],
         flash: { id: a.id, kind: 'wrong' },
@@ -402,9 +406,14 @@ function PlayGame({ game }: { game: Game }) {
                 paused={paused || !!howTo || confirmQuit || phase !== 'playing'}
                 onBuzzOpen={setBuzzOpen}
                 onPoint={award}
-                onWrong={(id) => dispatch({ type: 'wrong', id })}
+                onWrong={(id, penalty) => dispatch({ type: 'wrong', id, penalty })}
                 onHold={(id) => dispatch({ type: 'hold', id })}
-                onNext={() => (match.round >= rounds ? finish() : dispatch({ type: 'nextRound', seconds }))}
+                onNext={() => {
+                  if (match.round >= rounds) return finish()
+                  dispatch({ type: 'nextRound', seconds })
+                  // The next round starts at the top: Next often sits low on a phone, under a tall reveal
+                  window.scrollTo({ top: 0 })
+                }}
               />
             )
           }
@@ -749,7 +758,7 @@ function Arena({ game, mode, players, match, seconds, rounds, board, onChip, ine
                 <LogoMark size={32} scarf={p.scarf} />
                 <span className="score-name">{p.name}</span>
                 {mode === 'device' && p.key && <Keycap>{p.key}</Keycap>}
-                <span className="score-value">{match.scores[p.id] ?? 0}</span>
+                <span className="score-value">{signed(match.scores[p.id] ?? 0)}</span>
                 {flash && colorAssist && (
                   <span className="score-mark" aria-hidden="true">
                     {flash === 'right' ? <Check /> : <X />}
@@ -912,7 +921,7 @@ function Results({ game, mode, depth, players, match, result, rounds, totalRound
                   <span className="rank-n">{i + 1}</span>
                   <LogoMark size={28} scarf={p.scarf} />
                   <span className="rank-name">{p.name}</span>
-                  <span className="rank-score">{t('play.points', { n: match.scores[p.id] ?? 0 })}</span>
+                  <span className="rank-score">{t('play.points', { n: signed(match.scores[p.id] ?? 0) })}</span>
                 </li>
               ))}
             </ol>
