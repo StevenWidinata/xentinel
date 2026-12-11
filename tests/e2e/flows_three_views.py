@@ -1,12 +1,15 @@
-"""Three Views, played for real, solo.
+"""Three Views, played for real: solo, and a room of two phones.
 
 The test reads the three target views off the board, works out a build that fits them
 (on every square of the footprint, the lower of its column's front height and its row's
 side height), and builds it by tapping, by keys, or not in time.
 
-    npx vite build && npx vite preview --port 4179
+The room part needs a build with Supabase keys (or VITE_ROOMS_LOCAL=1).
+
+    VITE_ROOMS_LOCAL=1 npx vite build && npx vite preview --port 4179
     python tests/e2e/flows_three_views.py http://localhost:4179
 """
+import re
 import sys
 from playwright.sync_api import sync_playwright
 
@@ -60,7 +63,15 @@ def score(pg):
 
 
 def pip(pg):
-    return pg.locator('.ice-host .speech-line').first.text_content() or ''
+    return pg.locator('.ice-host .speech-line, .room-pip .speech-line').first.text_content() or ''
+
+
+def seat(pg, who):
+    return int(pg.locator('.room-scores .seat', has_text=who).locator('.seat-score').inner_text().split()[0].replace('−', '-'))
+
+
+def marks(pg):
+    return pg.locator('.tv-view-grid .tv-sq').evaluate_all('es => es.map(e => e.dataset.mark)')
 
 
 def result(pg):
@@ -84,7 +95,8 @@ def build(pg, want, top):
     btns = pg.locator('button.tv-stack')
     have = heights(pg)
     for i, h in enumerate(want):
-        while have[i] != h and phase(pg) == 'build':
+        # Stops once the build goes in: solo moves to the reveal, a room locks the grid
+        while have[i] != h and phase(pg) == 'build' and btns.count():
             btns.nth(i).click()
             have[i] = 0 if have[i] >= top else have[i] + 1
 
@@ -196,6 +208,62 @@ with sync_playwright() as p:
     check('results name the setup', '30 s to build' in pg.locator('.results-kicker').inner_text())
     best = pg.evaluate("JSON.parse(localStorage.getItem('xentinel-scores')).state.best")
     check('best is kept per setup', any(k2.startswith('three-views') and '30' in k2 for k2 in best))
+
+    # ---------- Room: two phones ----------
+    host = open_page(ctx)
+    host.goto(base + '/rooms?game=three-views')
+    host.get_by_role('group', name='Depth', exact=True).locator('label', has_text='Mid').click()
+    host.fill('#create-name', 'Ana')
+    host.click('button:has-text("Open room")')
+    host.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+    code = re.search(r'room=([A-Z0-9]{6})', host.url).group(1)
+    host.get_by_role('group', name='Seconds to build', exact=True).locator('label', has_text='30').click()
+    check('lobby shows the setup', eventually(host, lambda: '30 s to build' in host.locator('.lobby-game').inner_text()))
+
+    guest = open_page(ctx)
+    guest.goto(f'{base}/rooms?join={code}')
+    guest.fill('#join-name', 'Budi')
+    guest.click('button:has-text("Join room")')
+    guest.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+    check('guest sees the setup', eventually(guest, lambda: '30 s to build' in guest.locator('.lobby-game').inner_text()))
+    eventually(host, lambda: host.locator('button:has-text("Start game")').is_enabled())
+    host.click('button:has-text("Start game")')
+
+    # Round 1: both build it right, the guest first
+    host.wait_for_selector('.tv-board[data-phase=build] button.tv-stack', timeout=20000)
+    guest.wait_for_selector('.tv-board[data-phase=build] button.tv-stack', timeout=20000)
+    check('no buzzer in a room where everyone builds', host.locator('.buzzer').count() == 0 and guest.locator('.buzzer').count() == 0)
+    check('every phone shows the same views', eventually(guest, lambda: marks(guest) == marks(host) and 'need' in marks(guest)))
+    want = guest.evaluate(SOLVE)
+    build(guest, want, 3)
+    check('a right build goes in by itself and waits', eventually(guest, lambda: 'Your build is in. Waiting for the others' in guest.locator('.ice-status').inner_text()))
+    check('the guest sees how many are in', eventually(guest, lambda: '1 of 2 answered' in guest.locator('.ice-status').inner_text()))
+    check('a build that went in can no longer change', guest.locator('button.tv-stack').count() == 0 and states(guest) == ['Matches'] * 3)
+    build(host, host.evaluate(SOLVE), 3)
+    check('everyone is in, so the builds are revealed', eventually(guest, lambda: guest.locator('.tv-rank').count() == 2))
+    check('the quicker right build ranks first', guest.locator('.tv-rank').first.locator('.tv-rank-name').inner_text() == 'Budi (you)')
+    check('each row says how it went and how quickly', all(re.match(r'Right, \d+\.\d s', x) for x in guest.locator('.tv-rank-how').all_inner_texts()))
+    budi, ana = seat(guest, 'Budi'), seat(guest, 'Ana')
+    check(f'a right build scores 5 and up to 3 more ({budi}, {ana})', 5 <= ana <= budi <= 8)
+    check('each phone is told how it went', guest.locator('.ice-result').inner_text().startswith('Right in ') and f'+{ana}' in host.locator('.ice-result').inner_text())
+    check('Pip names the quickest', eventually(guest, lambda: '2 matched all three. Budi was quickest.' in pip(guest)))
+    host.click('button:has-text("Next round now")')
+    check('next round starts on every phone', eventually(guest, lambda: guest.locator('.tv-rank').count() == 0 and '2 of 5' in guest.locator('.match-head').inner_text()))
+
+    # Round 2: the guest gets the top view only, the host builds nothing; the clock sends both
+    guest.wait_for_selector('.tv-board[data-phase=build] button.tv-stack')
+    want = guest.evaluate(SOLVE)
+    build(guest, [1 if h else 0 for h in want], 3)
+    check('time up sends what each phone has built', eventually(guest, lambda: guest.locator('.tv-rank').count() == 2, 36000))
+    check('the guest is told one view matched, for nothing', 'Time. 1 of 3 views matched, +0' in guest.locator('.ice-result').inner_text() and seat(guest, 'Budi') == budi)
+    check('the host is told nothing matched', 'Time. 0 of 3 views matched, +0' in host.locator('.ice-result').inner_text())
+    check('the ranking counts views for a miss', guest.locator('.tv-rank', has_text='Budi').locator('.tv-rank-how').inner_text() == '1 of 3 views' and guest.locator('.tv-rank', has_text='Ana').locator('.tv-rank-how').inner_text() == '0 of 3 views')
+    check('each phone sees one build that fits', guest.locator('.tv-iso-caption').inner_text() == 'One build that fits' and host.locator('.tv-iso-caption').inner_text() == 'One build that fits')
+    check('Pip says nobody matched', eventually(guest, lambda: 'Nobody matched all three views.' in pip(guest)))
+    host.click('button:has-text("End game")')
+    check('ending the game shows results everywhere', eventually(guest, lambda: guest.locator('[data-room-phase="results"]').count() == 1))
+    host.close()
+    guest.close()
 
     # ---------- Shallow and deep ----------
     pg.goto(base + '/play/three-views?depth=shallow')

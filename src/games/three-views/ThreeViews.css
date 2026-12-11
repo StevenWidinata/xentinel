@@ -318,6 +318,75 @@ button.tv-stack:focus-visible {
   }
 }
 
+/* ---------- A room's ranking ---------- */
+
+.tv-reveal {
+  display: grid;
+  gap: var(--s-5);
+}
+.tv-ranking-title {
+  margin: 0 0 var(--s-2);
+  color: var(--text-2);
+  font-size: var(--step--1);
+}
+.tv-ranking ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.tv-rank {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto 2.5rem;
+  align-items: baseline;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-2);
+  border-bottom: 1px solid var(--line);
+  box-shadow: inset 3px 0 0 transparent;
+}
+.tv-rank[data-me] {
+  box-shadow: inset 3px 0 0 var(--red);
+}
+.tv-rank-n {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.tv-rank-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.tv-rank-how {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.tv-rank-points {
+  color: var(--text-3);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.tv-rank[data-scored] .tv-rank-points {
+  color: var(--text);
+}
+
+@media (max-width: 760px) {
+  .tv-rank {
+    grid-template-columns: 1.25rem minmax(0, 1fr) 2.5rem;
+    gap: var(--s-1) var(--s-2);
+  }
+  /* On a phone the tally drops under the name */
+  .tv-rank-how {
+    grid-row: 2;
+    grid-column: 2;
+    font-size: var(--step--1);
+  }
+  .tv-rank-points {
+    grid-row: 1;
+    grid-column: 3;
+  }
+}
+
 /* On a phone the grid takes the taps, so it gets the whole width and the model sits under it */
 @media (max-width: 560px) {
   .tv-play {

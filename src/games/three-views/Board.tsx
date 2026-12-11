@@ -239,3 +239,38 @@ export function ViewsSea({ shape, build, shown, caption, hidden, onTap, onSet }:
     </div>
   )
 }
+
+export interface RankRow {
+  id: string
+  name: string
+  right: boolean
+  views: number
+  points: number
+  ms: number | null
+}
+
+/** The room's ranking for a round: points, then the quicker; each row says how it went */
+export function Ranking({ rows, me }: { rows: RankRow[]; me: string }) {
+  const t = useT()
+  return (
+    <div className="tv-ranking">
+      <p className="tv-ranking-title">{t('views.ranking')}</p>
+      <ol>
+        {rows.map((r, i) => {
+          const s = r.ms === null ? '' : (r.ms / 1000).toFixed(1)
+          const how = r.ms === null ? t('views.rankNone') : r.right ? t('views.rankRight', { s }) : t('views.rankViews', { k: r.views })
+          return (
+            <li key={r.id} className="tv-rank" data-me={r.id === me || undefined} data-scored={r.points > 0 || undefined}>
+              <span className="tv-rank-n" aria-hidden="true">
+                {r.ms === null ? '' : i + 1}
+              </span>
+              <span className="tv-rank-name">{r.id === me ? t('views.youName', { name: r.name }) : r.name}</span>
+              <span className="tv-rank-how">{how}</span>
+              <span className="tv-rank-points">{r.points > 0 ? `+${r.points}` : '0'}</span>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
+  )
+}
