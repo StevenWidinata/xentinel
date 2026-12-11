@@ -1,0 +1,287 @@
+/* ---------- Star Trace ----------
+   The rich thing on the screen is the night sky over the ice: one band per constellation,
+   faint lines joining each one's stars. A light is a coloured disc with that colour's own
+   mark, so colour is never the only cue. The pick buttons sit under their bands in the
+   arena's quiet panel. The sky stays night-dark in both themes: it is world, not chrome. */
+
+.st-board {
+  --st-red: #ff7d82;
+  --st-gold: #f6c95c;
+  --st-green: #66d7a0;
+  --st-blue: #79bcff;
+  --st-violet: #c9a8ff;
+  --st-white: #f4fafa;
+}
+
+/* The sky with its pick buttons right under it, one under each band */
+.st-field {
+  display: grid;
+  gap: var(--s-3);
+  min-width: 0;
+}
+
+/* Stars sit by percentage, so the sky can be squatter or taller than its 5:3 field without breaking */
+.st-sky {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 5 / 3;
+  max-height: min(56vh, 500px);
+  overflow: hidden;
+  border-radius: var(--r-panel);
+  background:
+    linear-gradient(90deg, rgb(244 250 250 / 0.05) 1px, transparent 1px) 0 0 / calc(100% / var(--bands)) 100%,
+    linear-gradient(180deg, #04121a 0%, #0b2733 62%, #174452 100%);
+  box-shadow: inset 0 -2px 0 rgb(245 215 156 / 0.35);
+  container-type: inline-size;
+  isolation: isolate;
+}
+
+.st-hidden {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--snow);
+}
+
+.st-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.st-lines line {
+  stroke: rgb(244 250 250 / 0.16);
+  stroke-width: 1.25px;
+  vector-effect: non-scaling-stroke;
+  transition: stroke var(--t-fast) var(--ease);
+}
+.st-lines line[data-focus] {
+  stroke: rgb(244 250 250 / 0.36);
+}
+.st-lines line[data-dim] {
+  stroke: rgb(244 250 250 / 0.07);
+}
+
+/* Every band covers the whole sky so stars sit by their own coordinates; only stars take taps */
+.st-band {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity var(--t-fast) var(--ease);
+}
+.st-band[data-dim] {
+  opacity: 0.35;
+}
+
+/* ---------- A star ---------- */
+
+.st-star {
+  --hit: min(44px, 8.6cqi);
+  --dot: 9px;
+  --lit: min(28px, 6.4cqi);
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: var(--hit);
+  height: var(--hit);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  font: inherit;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+}
+.st-dot {
+  display: grid;
+  place-items: center;
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+  background: rgb(244 250 250 / 0.72);
+  transition:
+    width var(--t-fast) var(--ease),
+    height var(--t-fast) var(--ease),
+    background-color var(--t-fast) var(--ease);
+}
+
+.st-star[data-colour='red'] { --c: var(--st-red); }
+.st-star[data-colour='gold'] { --c: var(--st-gold); }
+.st-star[data-colour='green'] { --c: var(--st-green); }
+.st-star[data-colour='blue'] { --c: var(--st-blue); }
+.st-star[data-colour='violet'] { --c: var(--st-violet); }
+.st-star[data-colour='white'] { --c: var(--st-white); }
+
+.st-star[data-colour] .st-dot {
+  width: var(--lit);
+  height: var(--lit);
+  background: var(--c);
+}
+.st-mark {
+  width: 58%;
+  height: 58%;
+  fill: rgb(6 22 29 / 0.82);
+}
+/* A light comes up quickly, so even the fastest sky reads as one light after another */
+.st-star[data-lit] .st-dot {
+  animation: st-lit 140ms var(--ease) both;
+}
+@keyframes st-lit {
+  from {
+    transform: scale(0.4);
+  }
+}
+
+/* The picked constellation's stars, ready to tap: a little bigger, with a faint ring */
+button.st-star {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button.st-star:not([data-colour]) .st-dot {
+  --dot: 13px;
+  box-shadow: 0 0 0 4px rgb(244 250 250 / 0.14);
+}
+@media (hover: hover) {
+  button.st-star:not([data-colour]):hover .st-dot {
+    background: var(--snow);
+    box-shadow: 0 0 0 5px rgb(244 250 250 / 0.24);
+  }
+}
+button.st-star:active .st-dot {
+  transform: scale(0.88);
+}
+button.st-star:focus-visible {
+  outline: 2px solid var(--snow);
+  outline-offset: -2px;
+}
+
+/* The tap that slipped */
+.st-star[data-slip] .st-dot {
+  box-shadow:
+    0 0 0 3px #04121a,
+    0 0 0 5px var(--red-soft);
+}
+
+/* At the reveal: the number of every light a star gave, in its colour; filled where the tap was right */
+.st-orders {
+  position: absolute;
+  top: calc(50% + var(--lit) / 2 + 3px);
+  left: 50%;
+  display: flex;
+  gap: 2px;
+  transform: translateX(-50%);
+}
+.st-order {
+  min-width: 17px;
+  padding: 0 3px;
+  border: 1px solid var(--c);
+  border-radius: 4px;
+  color: var(--snow);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 15px;
+  text-align: center;
+}
+.st-order[data-colour='red'] { --c: var(--st-red); }
+.st-order[data-colour='gold'] { --c: var(--st-gold); }
+.st-order[data-colour='green'] { --c: var(--st-green); }
+.st-order[data-colour='blue'] { --c: var(--st-blue); }
+.st-order[data-colour='violet'] { --c: var(--st-violet); }
+.st-order[data-colour='white'] { --c: var(--st-white); }
+.st-order[data-right] {
+  background: var(--c);
+  color: #06161d;
+}
+
+/* ---------- The panel: pick, then tap ---------- */
+
+.st-picker {
+  display: grid;
+  grid-template-columns: repeat(var(--bands), minmax(0, 1fr));
+  gap: var(--s-2);
+}
+.st-pick {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  min-height: 52px;
+  padding: var(--s-2) var(--s-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-control);
+  background: var(--panel-raised);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease),
+    opacity var(--t-fast) var(--ease);
+}
+.st-pick-k {
+  font-weight: 600;
+}
+.st-pick-w {
+  color: var(--text-2);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+}
+@media (hover: hover) {
+  .st-pick:not(:disabled):hover {
+    border-color: var(--text-2);
+  }
+}
+.st-pick:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.st-pick:focus-visible {
+  outline: 2px solid var(--focus, var(--text));
+  outline-offset: 2px;
+}
+/* The pick inverts: a light chip on the deep theme, a dark one on the ice theme */
+.st-pick[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--text);
+  color: var(--panel);
+}
+.st-pick[aria-pressed='true'] .st-pick-w {
+  color: inherit;
+  opacity: 0.78;
+}
+.st-pick:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.st-trace-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3) var(--s-6);
+}
+.st-hint {
+  margin: 0;
+  color: var(--text-2);
+}
+
+@media (max-width: 760px) {
+  /* A phone is narrow: a taller sky spreads each constellation out, so stars and their numbers stay apart */
+  .st-sky {
+    aspect-ratio: auto;
+    height: clamp(300px, 54vh, 440px);
+    max-height: none;
+  }
+  .st-pick {
+    min-height: 48px;
+    padding: var(--s-2) 4px;
+  }
+  .st-pick-k,
+  .st-pick-w {
+    font-size: var(--step--1);
+  }
+}

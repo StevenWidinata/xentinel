@@ -174,6 +174,21 @@ export function makeSky(depth: Depth, seed: number): Sky {
   return { constellations, timeline, stepMs, doneAt: at }
 }
 
+/** Lights stay up most of a step, so two in a row still read as two */
+const ON_SHARE = 0.8
+
+/** Which light is up, and whose turn it is, this far into the sky */
+export function skyAt(sky: Sky, ms: number) {
+  let playing: number | null = null
+  let lit: { c: number; i: number } | null = null
+  for (const e of sky.timeline) {
+    if (e.at > ms) break
+    playing = e.c
+    if (ms < e.at + sky.stepMs * ON_SHARE) lit = { c: e.c, i: e.i }
+  }
+  return { playing, lit }
+}
+
 export function newSeed() {
   return crypto.getRandomValues(new Uint32Array(1))[0]
 }

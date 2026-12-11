@@ -6,6 +6,7 @@ import { flickerField } from './flicker-field'
 import { foldLines } from './fold-lines'
 import { icebergSum } from './iceberg-sum'
 import { spinFloe } from './spin-floe'
+import { starTrace } from './star-trace'
 import { sumLattice } from './sum-lattice'
 import { targetTide } from './target-tide'
 
@@ -20,6 +21,7 @@ const BOARDS: Record<string, BoardInfo> = {
   'spin-floe': spinFloe,
   'target-tide': targetTide,
   'sum-lattice': sumLattice,
+  'star-trace': starTrace,
 }
 
 export const boardFor = (slug: string): BoardInfo | null => BOARDS[slug] ?? null

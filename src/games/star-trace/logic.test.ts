@@ -15,6 +15,7 @@ import {
   pointsFor,
   readTraceOptions,
   roomPoints,
+  skyAt,
   trace,
   worth,
   writeTraceOptions,
@@ -110,6 +111,18 @@ describe('dealing a sky', () => {
     }
     expect(LEVELS.shallow.stepMs).toBeGreaterThan(LEVELS.mid.stepMs)
     expect(LEVELS.mid.stepMs).toBeGreaterThan(LEVELS.deep.stepMs)
+  })
+})
+
+describe('playing the sky', () => {
+  it('shows each light for most of its step, then a dark moment, and knows whose turn it is', () => {
+    const sky = makeSky('shallow', SEEDS[0])
+    expect(skyAt(sky, 0)).toEqual({ playing: null, lit: null })
+    const [first, second] = sky.timeline
+    expect(skyAt(sky, first.at)).toEqual({ playing: first.c, lit: { c: first.c, i: first.i } })
+    expect(skyAt(sky, first.at + sky.stepMs * 0.9).lit).toBeNull()
+    expect(skyAt(sky, second.at + 1).lit).toEqual({ c: second.c, i: second.i })
+    expect(skyAt(sky, sky.doneAt)).toEqual({ playing: sky.constellations.length - 1, lit: null })
   })
 })
 

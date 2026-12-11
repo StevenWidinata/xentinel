@@ -13,6 +13,7 @@ const BUILT = new Set([
   'spin-floe',
   'target-tide',
   'sum-lattice',
+  'star-trace',
 ])
 
 export const isBuilt = (slug: string) => BUILT.has(slug)
