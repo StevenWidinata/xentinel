@@ -404,16 +404,16 @@ export const GAMES: Game[] = [
         tagline: 'Remember where each gem sits and the number it carries.',
         steps: [
           'Gems with numbers appear on a large grid.',
-          'Put every gem back in its square.',
-          'Then race through quick questions about what you placed.',
+          'Put every gem back in its square, with its number.',
+          'Then race through quick questions about where the gems really were.',
         ],
       },
       id: {
         tagline: 'Ingat letak setiap permata dan angka yang dibawanya.',
         steps: [
           'Permata berangka muncul di grid besar.',
-          'Kembalikan tiap permata ke kotaknya.',
-          'Lalu jawab cepat pertanyaan tentang yang sudah kamu susun.',
+          'Kembalikan tiap permata ke kotaknya, lengkap dengan angkanya.',
+          'Lalu jawab cepat pertanyaan tentang letak permata yang sebenarnya.',
         ],
       },
     },
