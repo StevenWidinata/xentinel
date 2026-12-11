@@ -1,11 +1,14 @@
-"""Star Trace, played for real, solo. Rooms come in the next phase.
+"""Star Trace, played for real: solo, and a room of two phones.
 
 The page notes every light as it comes up (constellation, star, when), so the test knows
 each constellation's order, then taps it out, slips on purpose, and lets the clock run out.
 
+The room part needs a build with Supabase keys (or VITE_ROOMS_LOCAL=1).
+
     VITE_ROOMS_LOCAL=1 npx vite build && npx vite preview --port 4179
     python tests/e2e/flows_star_trace.py http://localhost:4179
 """
+import re
 import sys
 from playwright.sync_api import sync_playwright
 
@@ -58,7 +61,11 @@ def score(pg):
 
 
 def pip(pg):
-    return pg.locator('.ice-host .speech-line').first.text_content() or ''
+    return pg.locator('.ice-host .speech-line, .room-pip .speech-line').first.text_content() or ''
+
+
+def seat(pg, who):
+    return int(pg.locator('.room-scores .seat', has_text=who).locator('.seat-score').inner_text().split()[0].replace('−', '-'))
 
 
 def result(pg):
@@ -191,6 +198,84 @@ with sync_playwright() as p:
     for i in orders[big][:2]:
         star(pg, big, i).click()
     check('time up counts the stars tapped right', eventually(pg, lambda: 'Time. 2 of 5 tapped right, +2' in result(pg), 17000) and score(pg) == 2)
+
+    # ---------- Room: two phones ----------
+    host = open_page(ctx)
+    host.goto(base + '/rooms?game=star-trace')
+    host.get_by_role('group', name='Depth', exact=True).locator('label', has_text='Shallow').click()
+    host.fill('#create-name', 'Ana')
+    host.click('button:has-text("Open room")')
+    host.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+    code = re.search(r'room=([A-Z0-9]{6})', host.url).group(1)
+    host.get_by_role('group', name='Seconds to pick and tap', exact=True).locator('label', has_text='15').click()
+    check('lobby shows the setup', eventually(host, lambda: '15 s to pick and tap' in host.locator('.lobby-game').inner_text()))
+
+    guest = open_page(ctx)
+    guest.goto(f'{base}/rooms?join={code}')
+    guest.fill('#join-name', 'Budi')
+    guest.click('button:has-text("Join room")')
+    guest.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+    check('guest sees the setup', eventually(guest, lambda: '15 s to pick and tap' in guest.locator('.lobby-game').inner_text()))
+    check('guest cannot change it', guest.get_by_role('group', name='Seconds to pick and tap', exact=True).count() == 0)
+    eventually(host, lambda: host.locator('button:has-text("Start game")').is_enabled())
+    for pg2 in (host, guest):
+        pg2.evaluate('window.__lights = []')
+    host.click('button:has-text("Start game")')
+
+    # Round 1: the guest slips after two, the host traces the whole biggest one
+    host.wait_for_selector('.st-board[data-phase=watch]', timeout=20000)
+    guest.wait_for_selector('.st-board[data-phase=watch]', timeout=20000)
+    check('no buzzer in a room where everyone traces', host.locator('.buzzer').count() == 0 and guest.locator('.buzzer').count() == 0)
+    hl, horders = watch(host)
+    gl, orders = watch(guest)
+    check('every phone plays the same sky in the same order', horders == orders and len(orders) == 3)
+    check('every phone lights them at the same time', all(abs((a2[3] - hl[0][3]) - (b2[3] - gl[0][3])) < 300 for a2, b2 in zip(hl, gl)))
+    big = max(orders, key=lambda c: len(orders[c]))
+    seq = orders[big]
+    guest.locator('.st-pick').nth(big).click()
+    star(guest, big, seq[0]).click()
+    star(guest, big, seq[1]).click()
+    star(guest, big, next(i for i in range(len(seq)) if i != seq[2])).click()
+    check('a slip sends the trace by itself', eventually(guest, lambda: 'Your trace is in. Waiting for the others' in guest.locator('.ice-status').inner_text()))
+    check('the guest sees how many have answered', eventually(guest, lambda: '1 of 2 answered' in guest.locator('.ice-status').inner_text()))
+    check('a trace that went in can no longer change', guest.locator('button.st-star').count() == 0 and guest.locator('.st-pick').count() == 0)
+    host.locator('.st-pick').nth(big).click()
+    for i in seq:
+        star(host, big, i).click()
+    check('everyone is in, so the traces are revealed', eventually(guest, lambda: guest.locator('.st-rank').count() == 2))
+    check('most points first', guest.locator('.st-rank').first.locator('.st-rank-name').inner_text() == 'Ana')
+    check('your own row is marked', guest.locator('.st-rank[data-me] .st-rank-name').inner_text() == 'Budi (you)')
+    check('each row says how many and how quickly', re.match(r'All 5, \d+\.\d s', guest.locator('.st-rank').first.locator('.st-rank-how').inner_text()) is not None and guest.locator('.st-rank').nth(1).locator('.st-rank-how').inner_text().startswith('2 of 5, '))
+    ana = seat(guest, 'Ana')
+    check('a quick whole constellation scores 10 and a little more', 11 <= ana <= 13)
+    check('the host is told so', f'The whole constellation, +{ana}' in host.locator('.ice-result').inner_text())
+    check('a trace with a slip scores its stars, no speed bonus', eventually(guest, lambda: seat(guest, 'Budi') == 2) and '2 of 5 before the slip, +2' in guest.locator('.ice-result').inner_text())
+    check('each phone shows its own trace', guest.locator('.st-star[data-slip]').count() == 1 and guest.locator('.st-order[data-right]').count() == 2 and host.locator('.st-order[data-right]').count() == 5)
+    check('Pip names who scored the most', eventually(guest, lambda: '1 traced a whole one. Ana scored the most.' in pip(guest)))
+    for pg2 in (host, guest):
+        pg2.evaluate('window.__lights = []')
+    host.click('button:has-text("Next round now")')
+    check('next round starts on every phone', eventually(guest, lambda: guest.locator('.st-rank').count() == 0 and '2 of 5' in guest.locator('.match-head').inner_text()))
+
+    # Round 2: the guest stops after one star, the host never picks; the clock sends the host's nothing
+    gl, orders = watch(guest)
+    c = max(orders, key=lambda k: len(orders[k]))
+    guest.locator('.st-pick').nth(c).click()
+    check('no Stop here before a star is down', guest.locator('button:has-text("Stop here")').count() == 0)
+    star(guest, c, orders[c][0]).click()
+    guest.click('button:has-text("Stop here")')
+    check('Stop here sends what is tapped', eventually(guest, lambda: 'Your trace is in' in guest.locator('.ice-status').inner_text()))
+    check('time up sends the host with no pick', eventually(guest, lambda: guest.locator('.st-rank').count() == 2, 20000))
+    first = guest.locator('.st-rank').first
+    check('one star ranks above no pick', first.locator('.st-rank-name').inner_text() == 'Budi (you)' and first.locator('.st-rank-how').inner_text().startswith(f'1 of {len(orders[c])}, ') and guest.locator('.st-rank').nth(1).locator('.st-rank-how').inner_text() == 'No pick')
+    check('the guest is told they stopped', f'Stopped at 1 of {len(orders[c])}, +1' in guest.locator('.ice-result').inner_text() and eventually(guest, lambda: seat(guest, 'Budi') == 3))
+    check('the host is told time ran out before a pick', 'Time ran out before a pick' in host.locator('.ice-result').inner_text())
+    check('Pip names the top score', eventually(guest, lambda: 'Budi scored the most, +1.' in pip(guest)))
+    host.click('button:has-text("End game")')
+    check('ending the game shows results everywhere', eventually(guest, lambda: guest.locator('[data-room-phase="results"]').count() == 1))
+    check('the right player wins', 'Ana' in guest.locator('#results-title').inner_text())
+    host.close()
+    guest.close()
 
     # ---------- Reduced motion: the lights still come up ----------
     rm = b.new_context(viewport={'width': 1280, 'height': 900}, locale='en-US', reduced_motion='reduce')

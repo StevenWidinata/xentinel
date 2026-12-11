@@ -285,3 +285,83 @@ button.st-star:focus-visible {
     font-size: var(--step--1);
   }
 }
+
+/* ---------- Rooms ---------- */
+
+.st-trace-end {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.st-reveal {
+  display: grid;
+  gap: var(--s-5);
+}
+.st-ranking-title {
+  margin: 0 0 var(--s-2);
+  color: var(--text-2);
+  font-size: var(--step--1);
+}
+.st-ranking ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.st-rank {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto 2.5rem;
+  align-items: baseline;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-2);
+  border-bottom: 1px solid var(--line);
+  box-shadow: inset 3px 0 0 transparent;
+}
+.st-rank[data-me] {
+  box-shadow: inset 3px 0 0 var(--red);
+}
+.st-rank-n {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.st-rank-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.st-rank-how {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.st-rank-points {
+  color: var(--text-3);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.st-rank[data-scored] .st-rank-points {
+  color: var(--text);
+}
+
+/* In a room the sky takes the full width of the match panel */
+.match-stage .st-sky {
+  border-radius: var(--r-card);
+}
+
+@media (max-width: 760px) {
+  .st-rank {
+    grid-template-columns: 1.25rem minmax(0, 1fr) 2.5rem;
+    gap: var(--s-1) var(--s-2);
+  }
+  /* On a phone the trace drops under the name */
+  .st-rank-how {
+    grid-row: 2;
+    grid-column: 2;
+    font-size: var(--step--1);
+  }
+  .st-rank-points {
+    grid-row: 1;
+    grid-column: 3;
+  }
+}

@@ -221,5 +221,20 @@ export function roomPoints(t: Trace, ms: number, limitMs: number) {
   return pointsFor(t) + Math.round(SPEED_BONUS * share)
 }
 
+/**
+ * Whether a run of taps could have come from this sky: a real pick (or none, with no taps),
+ * every tap one of its stars, and nothing tapped after a slip or past the whole order.
+ * The host checks every trace from a room with this before it counts
+ */
+export function validRun(sky: Sky, picked: number | null, taps: readonly number[]) {
+  if (picked === null) return taps.length === 0
+  const con = sky.constellations[picked]
+  if (!Number.isInteger(picked) || !con) return false
+  if (!taps.every((s) => Number.isInteger(s) && s >= 0 && s < con.stars.length)) return false
+  const t = trace(con.order, taps)
+  // A slip is one tap past the right ones; after the whole order there is nothing left to tap
+  return taps.length === t.right + (t.slipped && !t.whole ? 1 : 0)
+}
+
 /** The most a constellation can score: what picking it is worth */
 export const worth = (con: Constellation) => con.order.length * POINTS_PER_STAR + WHOLE_BONUS

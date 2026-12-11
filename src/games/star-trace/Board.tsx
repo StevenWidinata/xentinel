@@ -164,3 +164,45 @@ export function Picker({ sky, picked, onPick, locked }: { sky: Sky; picked: numb
     </div>
   )
 }
+
+/* ---------- A room's reveal: everyone's trace, most points first ---------- */
+
+export interface RankRow {
+  id: string
+  name: string
+  picked: number | null
+  right: number
+  whole: boolean
+  points: number
+  ms: number | null
+}
+
+export function Ranking({ rows, sky, me }: { rows: RankRow[]; sky: Sky; me: string }) {
+  const t = useT()
+  return (
+    <div className="st-ranking">
+      <p className="st-ranking-title">{t('trace.ranking')}</p>
+      <ol>
+        {rows.map((r, i) => {
+          const k = r.picked === null ? 0 : sky.constellations[r.picked].order.length
+          const s = r.ms === null ? '' : (r.ms / 1000).toFixed(1)
+          let how: string
+          if (r.ms === null) how = t('trace.rankNone')
+          else if (r.picked === null) how = t('trace.rankNoPick')
+          else if (r.whole) how = t('trace.rankWhole', { k, s })
+          else how = t('trace.rankSome', { r: r.right, k, s })
+          return (
+            <li key={r.id} className="st-rank" data-me={r.id === me || undefined} data-scored={r.points > 0 || undefined}>
+              <span className="st-rank-n" aria-hidden="true">
+                {r.ms === null ? '' : i + 1}
+              </span>
+              <span className="st-rank-name">{r.id === me ? t('trace.youName', { name: r.name }) : r.name}</span>
+              <span className="st-rank-how">{how}</span>
+              <span className="st-rank-points">{r.points > 0 ? `+${r.points}` : '0'}</span>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
+  )
+}
