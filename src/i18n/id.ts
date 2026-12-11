@@ -973,7 +973,7 @@ export const id: Dict = {
     pipRight: "{name} benar.",
     pipWrong: "Belum tepat, {name}.",
     pipHostChange: "Sekarang {name} jadi host.",
-    round: "Soal {n} dari {total}",
+    round: "Ronde {n} dari {total}",
     countdown: "Mulai dalam {n}",
     buzzerNote: "Papan {game} hadir bersama permainannya nanti. Sementara itu room ini jadi buzzer: host membacakan soal, ponsel tercepat menekan buzzer, dan host menilai.",
     buzz: "Tekan",

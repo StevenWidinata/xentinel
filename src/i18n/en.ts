@@ -971,7 +971,7 @@ export const en = {
     pipRight: "{name} got it.",
     pipWrong: "Not quite, {name}.",
     pipHostChange: "{name} is hosting now.",
-    round: "Question {n} of {total}",
+    round: "Round {n} of {total}",
     countdown: "Starting in {n}",
     buzzerNote: "The {game} board arrives with the game itself. Until then the room plays as a buzzer: the host asks a question out loud, the fastest phone buzzes, and the host judges.",
     buzz: "Buzz",

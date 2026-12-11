@@ -107,7 +107,7 @@ with sync_playwright() as p:
     host.click('button:has-text("Start game")')
     check('countdown shows', wait_phase(budi, 'countdown', 3000))
     check('play begins', wait_phase(budi, 'playing', 6000) and wait_phase(host, 'playing', 2000))
-    check('question counter', 'Question 1 of 5' in budi.locator('.match-head p').inner_text())
+    check('round counter', 'Round 1 of 5' in budi.locator('.match-head p').inner_text())
 
     budi.locator('.buzzer').dispatch_event('pointerdown')
     host.wait_for_timeout(500)
