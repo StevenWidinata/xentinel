@@ -238,21 +238,6 @@
   font-size: var(--step-2);
   font-variant-numeric: tabular-nums;
 }
-.score-chip[data-buzzed] {
-  border-color: var(--scarf);
-  background: color-mix(in oklab, var(--panel), var(--scarf) 18%);
-  box-shadow: inset 0 0 0 1px var(--scarf);
-}
-/* Locked out for the round: marked by a broken edge and muted text, still readable */
-.score-chip[data-locked] {
-  border-style: dashed;
-  border-color: var(--line-strong);
-  color: var(--text-3);
-}
-.score-chip[data-locked]::before,
-.score-chip[data-locked] > svg {
-  opacity: 0.5;
-}
 .score-chip[data-flash='right'] {
   border-color: #4cc38a;
 }

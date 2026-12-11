@@ -25,8 +25,6 @@ export const TIME_CHOICES = [60, 90, 120, 180] as const
 export type Time = (typeof TIME_CHOICES)[number]
 export const DEFAULT_TIME: Time = 90
 
-/** Time a player who buzzed on a shared device has to fill the grid in */
-export const FILL_MS = 45000
 
 export const ROUND_CHOICES = [3, 5, 8] as const
 export const DEFAULT_ROUNDS = 5

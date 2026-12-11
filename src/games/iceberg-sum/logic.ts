@@ -64,8 +64,6 @@ export const ROUND_CHOICES = [5, 8, 10, 15] as const
 export const DEFAULT_ROUNDS = 8
 /** Time to answer once the last number sinks */
 export const ANSWER_MS = 15000
-/** Time a player who buzzed on a shared device has to type the sum */
-export const TYPE_MS = 10000
 /** A short breath of open water before the first number surfaces */
 export const LEAD_MS = 600
 

@@ -35,8 +35,6 @@ export const TIME_CHOICES = [30, 45, 60, 90] as const
 export type Time = (typeof TIME_CHOICES)[number]
 export const DEFAULT_TIME: Time = 60
 
-/** Time a player who buzzed on a shared device has to build their answer */
-export const BUILD_MS = 30000
 
 export const ROUND_CHOICES = [3, 5, 8] as const
 export const DEFAULT_ROUNDS = 5

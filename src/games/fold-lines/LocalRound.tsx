@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Pip, type PipPose } from '../../components/Pip'
 import { SpeechBubble } from '../../components/SpeechBubble'
-import { Keycap } from '../../components/ui/Controls'
 import { useT } from '../../i18n'
 import { buzzDevice, play } from '../../lib/sound'
 import { newSeed } from '../iceberg-sum/logic'
@@ -12,18 +11,15 @@ import { AskPicture, Choices, FoldSea, NetView, marksFor, useAnswerText, useAsk 
 
 /** How long the net takes to fold away */
 export const FOLD_MS = 700
-/** On a shared device, how long whoever buzzed has to pick */
-export const PICK_MS = 8000
 
-type Outcome = { kind: 'right'; who: string; choice: string } | { kind: 'wrong'; choice: string } | { kind: 'time' } | { kind: 'nobody' }
+type Outcome = { kind: 'right'; choice: string } | { kind: 'wrong'; choice: string } | { kind: 'time' }
 
 /**
- * One round of Fold Lines on this device. The net is up for the depth's study time, folds
- * away, and one question follows. Solo: pick an answer before the clock runs out. One
- * device: the first to buzz picks; a wrong pick locks that player out and the others can
- * still buzz, without being told what the wrong pick was. A right answer scores 10
+ * One round of Fold Lines on this phone. The net is up for the depth's study time, folds
+ * away, and one question follows: pick an answer before the clock runs out. A right
+ * answer scores 10
  */
-export function FoldRound({ mode, depth, options, streaks, last, players, buzzed, lockedOut, paused, onBuzzOpen, onPoint, onWrong, onNext }: LocalRoundProps) {
+export function FoldRound({ depth, options, streak, last, paused, onPoint, onWrong, onNext }: LocalRoundProps) {
   const t = useT()
   const ask = useAsk()
   const answerText = useAnswerText()
@@ -33,14 +29,11 @@ export function FoldRound({ mode, depth, options, streaks, last, players, buzzed
   const { cube, question: q } = round
   const answerMs = o.time * 1000
   const studyMs = STUDY_MS[depth]
-  const device = mode === 'device'
 
   const [stage, setStage] = useState<'study' | 'fold' | 'ask'>('study')
   const [studyLeft, setStudyLeft] = useState(studyMs)
   const [left, setLeft] = useState(answerMs)
-  const [pickClock, setPickClock] = useState<{ who: string | null; left: number }>({ who: null, left: PICK_MS })
   const [outcome, setOutcome] = useState<Outcome | null>(null)
-  const [miss, setMiss] = useState<{ name: string; id: number } | null>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
 
   // Pausing while the net is up would let someone study it for as long as they like, so the round is dealt again
@@ -54,19 +47,9 @@ export function FoldRound({ mode, depth, options, streaks, last, players, buzzed
   }
 
   const asking = stage === 'ask' && !outcome
-  const picking = device && asking && !!buzzed
-  const pickLeft = pickClock.who === buzzed ? pickClock.left : PICK_MS
-  const timeUp = asking && !picking && left === 0
-  const nobody = device && asking && !buzzed && players.length > 0 && players.every((p) => lockedOut.includes(p.id))
-  const shown: Outcome | null = outcome ?? (timeUp ? { kind: 'time' } : nobody ? { kind: 'nobody' } : null)
+  const timeUp = asking && left === 0
+  const shown: Outcome | null = outcome ?? (timeUp ? { kind: 'time' } : null)
   const phase = shown ? 'reveal' : stage
-
-  // Buzzers open once the question is up, for whoever is not locked out
-  const open = device && phase === 'ask' && !buzzed && !paused
-  useEffect(() => {
-    onBuzzOpen(open)
-  }, [open, onBuzzOpen])
-  useEffect(() => () => onBuzzOpen(false), [onBuzzOpen])
 
   // The study clock, then the fold
   useEffect(() => {
@@ -86,66 +69,34 @@ export function FoldRound({ mode, depth, options, streaks, last, players, buzzed
     return () => window.clearTimeout(id)
   }, [stage])
 
-  // The clock to answer; it waits while someone who buzzed is picking
+  // The clock to answer
   useEffect(() => {
     if (phase !== 'ask' || paused) return
-    const id = window.setInterval(() => {
-      if (picking) setPickClock((c) => ({ who: buzzed, left: Math.max(0, (c.who === buzzed ? c.left : PICK_MS) - 100) }))
-      else setLeft((v) => Math.max(0, v - 100))
-    }, 100)
+    const id = window.setInterval(() => setLeft((v) => Math.max(0, v - 100)), 100)
     return () => window.clearInterval(id)
-  }, [phase, paused, picking, buzzed])
+  }, [phase, paused])
 
-  const name = (id: string) => players.find((p) => p.id === id)?.name ?? ''
-
-  // Whoever buzzed and runs out of time to pick counts as a wrong answer
-  const pickLeftRef = useRef(pickLeft)
-  useEffect(() => {
-    pickLeftRef.current = pickLeft
-  })
-  useEffect(() => {
-    if (!picking || paused || !buzzed) return
-    const who = buzzed
-    const id = window.setTimeout(() => {
-      onWrong(who)
-      play('wrong')
-      setMiss((m) => ({ name: name(who), id: (m?.id ?? 0) + 1 }))
-    }, pickLeftRef.current)
-    return () => window.clearTimeout(id)
-    // name reads the players, which do not change mid-round
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [picking, paused, buzzed, onWrong])
-
-  useEffect(() => {
-    if (timeUp || nobody) play('wrong')
-  }, [timeUp, nobody])
-
-  // A round that runs out solo counts as a miss, once
+  // A round that runs out counts as a miss, once
   const counted = useRef(false)
   useEffect(() => {
-    if (timeUp && !device && !counted.current) {
-      counted.current = true
-      onWrong('you')
-    }
-  }, [timeUp, device, onWrong])
+    if (!timeUp || counted.current) return
+    counted.current = true
+    play('wrong')
+    onWrong()
+  }, [timeUp, onWrong])
 
   const pick = (choice: string) => {
-    if (!asking || (device && !buzzed) || counted.current) return
-    const who = device ? buzzed! : 'you'
+    if (!asking || counted.current) return
+    counted.current = true
     if (isRight(q, choice)) {
-      counted.current = true
-      onPoint(who, POINTS)
-      setOutcome({ kind: 'right', who, choice })
+      onPoint(POINTS)
+      setOutcome({ kind: 'right', choice })
       return
     }
-    onWrong(who)
+    onWrong()
     play('wrong')
     buzzDevice(80)
-    if (device) setMiss((m) => ({ name: name(who), id: (m?.id ?? 0) + 1 }))
-    else {
-      counted.current = true
-      setOutcome({ kind: 'wrong', choice })
-    }
+    setOutcome({ kind: 'wrong', choice })
   }
 
   // The click that answers must not also press the next-round button it lands on
@@ -170,28 +121,19 @@ export function FoldRound({ mode, depth, options, streaks, last, players, buzzed
     lineKey = 'fold'
   } else if (phase === 'ask') {
     pose = 'stand'
-    if (picking) {
-      line = t('fold.pipGo', { name: name(buzzed!) })
-      lineKey = `go-${buzzed}`
-    } else if (miss) {
-      line = t('fold.pipTryOthers', { name: miss.name })
-      lineKey = `miss-${miss.id}`
-    } else {
-      line = device ? t('fold.pipBuzz') : t('fold.pipAsk')
-      lineKey = 'ask'
-    }
+    line = t('fold.pipAsk')
+    lineKey = 'ask'
   } else if (phase === 'reveal' && shown) {
     lineKey = `reveal-${shown.kind}`
     if (shown.kind === 'right') {
       pose = 'cheer'
-      const run = streaks[shown.who] ?? 0
-      line = run >= 2 ? t('fold.pipStreak', { n: run }) : device ? t('fold.pipRight', { name: name(shown.who) }) : t('fold.pipRightSolo')
+      line = streak >= 2 ? t('fold.pipStreak', { n: streak }) : t('fold.pipRightSolo')
     } else {
-      line = shown.kind === 'wrong' ? t('fold.pipWrong', { answer }) : shown.kind === 'time' ? t('fold.pipTime', { answer }) : t('fold.pipNobody', { answer })
+      line = shown.kind === 'wrong' ? t('fold.pipWrong', { answer }) : t('fold.pipTime', { answer })
     }
   }
 
-  const picked = shown && (shown.kind === 'right' || shown.kind === 'wrong') ? shown.choice : null
+  const picked = shown && shown.kind !== 'time' ? shown.choice : null
   const hidden = paused && phase === 'study'
   const secs = Math.ceil(studyLeft / 1000)
 
@@ -230,35 +172,12 @@ export function FoldRound({ mode, depth, options, streaks, last, players, buzzed
 
         {phase === 'ask' && (
           <div className="fl-ask">
-            <Choices
-              q={q}
-              label={picking ? t('fold.pickFor', { name: name(buzzed!) }) : t('fold.answers')}
-              enabled={device ? picking : true}
-              onPick={pick}
-              focus={(device ? picking : true) && !paused}
-            />
+            <Choices q={q} label={t('fold.answers')} enabled onPick={pick} focus={!paused} />
             <div className="fl-ask-bar">
-              {device && !picking ? (
-                <div>
-                  <p className="ice-status" role="status">
-                    {miss ? t('fold.pipTryOthers', { name: miss.name }) : t('fold.buzzNow')}
-                  </p>
-                  <p className="ice-keys">
-                    {players
-                      .filter((p) => !lockedOut.includes(p.id))
-                      .map((p) => (
-                        <span key={p.id}>
-                          {p.name} {p.key && <Keycap>{p.key}</Keycap>}
-                        </span>
-                      ))}
-                  </p>
-                </div>
-              ) : (
-                <p className="ice-status" role="status">
-                  {picking ? t('fold.pickFor', { name: name(buzzed!) }) : t('fold.pickOne')}
-                </p>
-              )}
-              {picking ? <AnswerClock left={pickLeft} total={PICK_MS} /> : <AnswerClock left={left} total={answerMs} />}
+              <p className="ice-status" role="status">
+                {t('fold.pickOne')}
+              </p>
+              <AnswerClock left={left} total={answerMs} />
             </div>
           </div>
         )}
@@ -268,14 +187,8 @@ export function FoldRound({ mode, depth, options, streaks, last, players, buzzed
             <Choices q={q} label={t('fold.answers')} enabled={false} onPick={() => {}} revealed picked={picked} />
             <div className="ice-reveal">
               <p className="ice-result" data-kind={shown.kind === 'right' ? 'right' : 'miss'} role="status">
-                {shown.kind === 'right'
-                  ? t('fold.gained', { name: device ? name(shown.who) : t('play.you'), n: POINTS })
-                  : shown.kind === 'wrong'
-                    ? t('fold.wrong', { answer })
-                    : shown.kind === 'time'
-                      ? t('fold.timeUp', { answer })
-                      : t('fold.nobody', { answer })}
-                {shown.kind === 'right' && (streaks[shown.who] ?? 0) >= 2 && <span className="ice-streak">{t('iceberg.streak', { n: streaks[shown.who] })}</span>}
+                {shown.kind === 'right' ? t('fold.gained', { name: t('play.you'), n: POINTS }) : shown.kind === 'wrong' ? t('fold.wrong', { answer }) : t('fold.timeUp', { answer })}
+                {shown.kind === 'right' && streak >= 2 && <span className="ice-streak">{t('iceberg.streak', { n: streak })}</span>}
               </p>
               <button ref={nextRef} type="button" className="btn btn-primary" onClick={next}>
                 {last ? t('iceberg.seeResults') : t('play.nextRound')}

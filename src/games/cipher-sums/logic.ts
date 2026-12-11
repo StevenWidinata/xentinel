@@ -41,8 +41,6 @@ export const TERM_CHOICES = [2, 3] as const
 export type Terms = (typeof TERM_CHOICES)[number]
 export const DEFAULT_TERMS: Terms = 2
 
-/** Time a player who buzzed on a shared device has to crack the sum in front of them */
-export const SOLVE_MS = 45000
 
 export const ROUND_CHOICES = [3, 5, 8] as const
 export const DEFAULT_ROUNDS = 3

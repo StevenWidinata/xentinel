@@ -41,7 +41,7 @@ export function CipherSea({ chain, solve, still, hidden }: SeaProps) {
   const selected = solve?.selected ?? null
   const tileRefs = useRef(new Map<string, HTMLButtonElement>())
 
-  // Digits, clearing, moving and checking from the keyboard. No letter keys: they buzz on a shared device and P pauses
+  // Digits, clearing, moving and checking from the keyboard. No letter keys: P pauses, and letters are what the sums are made of
   useEffect(() => {
     if (!solve) return
     const onKey = (e: KeyboardEvent) => {

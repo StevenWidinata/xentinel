@@ -15,9 +15,8 @@ type Outcome = { rebuild: Rebuild; right: number; points: number; timeUp: boolea
  * One round of Card Current, solo: the deck turns over a card at a time, every card at
  * the depth's pace, then sinks. Rebuild the run from the tray against the clock; every
  * card in its right place scores, and running out of time counts whatever was placed.
- * Card Current has no shared-device mode, so this is only ever played solo
  */
-export function CurrentRound({ depth, options, streaks, last, paused, onBuzzOpen, onPoint, onWrong, onNext }: LocalRoundProps) {
+export function CurrentRound({ depth, options, streak, last, paused, onPoint, onWrong, onNext }: LocalRoundProps) {
   const t = useT()
   const o = useMemo(() => readCurrentOptions(options), [options])
   const [seed] = useState(newSeed)
@@ -33,11 +32,6 @@ export function CurrentRound({ depth, options, streaks, last, paused, onBuzzOpen
 
   const index = cardAt(depth, studied)
   const phase = outcome ? 'reveal' : index !== null ? 'study' : 'rebuild'
-
-  // Nobody buzzes here
-  useEffect(() => {
-    onBuzzOpen(false)
-  }, [onBuzzOpen])
 
   // The study clock: it only runs while the game does, so a pause never costs a card
   useEffect(() => {
@@ -74,9 +68,9 @@ export function CurrentRound({ depth, options, streaks, last, paused, onBuzzOpen
     const right = inPlace(deal, r)
     const points = pointsFor(deal, r)
     setOutcome({ rebuild: r, right, points, timeUp })
-    if (points > 0) onPoint('you', points)
+    if (points > 0) onPoint(points)
     else {
-      onWrong('you')
+      onWrong()
       play('wrong')
       buzzDevice(80)
     }
@@ -117,7 +111,7 @@ export function CurrentRound({ depth, options, streaks, last, paused, onBuzzOpen
   let lineKey = 'study'
   let pose: PipPose = 'think'
   if (outcome) {
-    const run = streaks.you ?? 0
+    const run = streak
     if (outcome.right === n) {
       pose = 'cheer'
       lineKey = 'all'
@@ -189,7 +183,7 @@ export function CurrentRound({ depth, options, streaks, last, paused, onBuzzOpen
           <div className="ice-reveal">
             <p className="ice-result" data-kind={outcome.points > 0 ? 'right' : 'miss'} role="status">
               {resultText}
-              {outcome.right === n && (streaks.you ?? 0) >= 2 && <span className="ice-streak">{t('iceberg.streak', { n: streaks.you })}</span>}
+              {outcome.right === n && streak >= 2 && <span className="ice-streak">{t('iceberg.streak', { n: streak })}</span>}
             </p>
             <button ref={nextRef} type="button" className="btn btn-primary" onClick={next}>
               {last ? t('iceberg.seeResults') : t('play.nextRound')}

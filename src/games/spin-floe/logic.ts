@@ -54,8 +54,6 @@ export const DRIFT_PER_S = 1.25
 export const DEPTH_PERIOD_MS = 9000
 /** Time for a round: long enough for every face to come round at least twice */
 export const ROUND_MS = 30000
-/** Time a player who buzzed on a shared device has to answer */
-export const TYPE_MS = 10000
 
 /* ---------- Options ---------- */
 

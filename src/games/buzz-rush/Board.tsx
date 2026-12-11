@@ -36,11 +36,9 @@ export function useAnswerText() {
 interface SeaProps {
   q: Question
   phase: 'flash' | 'ask' | 'reveal'
-  /** Paused while the items are up: they hide, and a new question comes */
-  hidden?: boolean
 }
 
-export function BuzzSea({ q, phase, hidden }: SeaProps) {
+export function BuzzSea({ q, phase }: SeaProps) {
   const t = useT()
   const ask = useQuestionText()
   const flashing = phase === 'flash'
@@ -53,9 +51,7 @@ export function BuzzSea({ q, phase, hidden }: SeaProps) {
   if (revealed && !lines?.flat().some((tk) => tk.t === 'gap') && (q.answer.type === 'number' || q.flash || !lines?.length)) lines = [...(lines ?? []), [gap]]
   return (
     <FoldSea phase="ask" skyLabel={t(`buzz.kind.${q.kind}`)} sky={flashing ? t('buzz.remember') : ask(q)}>
-      {hidden ? (
-        <p className="fl-water-note">{t('buzz.hidden')}</p>
-      ) : lines?.length ? (
+      {lines?.length ? (
         <div key={phase} className="br-sheet" data-flash={flashing || undefined} style={flashing ? ({ '--flash-ms': `${q.flash!.ms}ms` } as CSSProperties) : undefined}>
           <Lines lines={lines} fill={revealed ? right : undefined} />
           {flashing && <span className="br-flash-bar" aria-hidden="true" />}

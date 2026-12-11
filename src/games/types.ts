@@ -9,33 +9,17 @@ import type { Depth } from '../store/settings'
 /** A game's own setup choices, by id; every value is a short string so it fits a URL and a room */
 export type GameOptions = Record<string, string>
 
-export interface LocalPlayer {
-  id: string
-  name: string
-  scarf: string
-  key?: string
-}
-
-/** One round on this device, solo or a shared device. The match mounts a fresh one for every round */
+/** One round on this phone, for one player. The match mounts a fresh one for every round */
 export interface LocalRoundProps {
-  mode: 'solo' | 'device'
   depth: Depth
   options: GameOptions
-  /** Right answers in a row so far, per player, counting this round once it is scored */
-  streaks: Record<string, number>
+  /** Right answers in a row so far, counting this round once it is scored */
+  streak: number
   last: boolean
-  players: LocalPlayer[]
-  /** Who holds the buzzer on a shared device, from the match */
-  buzzed: string | null
-  lockedOut: string[]
   paused: boolean
-  /** Tells the match whether buzzer keys and name taps count right now */
-  onBuzzOpen: (open: boolean) => void
-  onPoint: (id: string, points: number) => void
-  /** A wrong answer; a game that takes points for one, such as Buzz Rush, gives them as a negative penalty */
-  onWrong: (id: string, penalty?: number) => void
-  /** Takes a player out of the rest of the round without counting a miss, as after a claim that still stands */
-  onHold?: (id: string) => void
+  onPoint: (points: number) => void
+  /** A wrong answer, or a round that ran out */
+  onWrong: () => void
   onNext: () => void
 }
 
@@ -73,7 +57,8 @@ export interface BoardInfo {
   summary: (options: GameOptions, t: ReturnType<typeof useT>) => string
   /** The setup controls for the game's own choices */
   Options: ComponentType<OptionsProps>
-  Local: ComponentType<LocalRoundProps>
+  /** Games played only in rooms, such as Buzz Rush, leave this out */
+  Local?: ComponentType<LocalRoundProps>
   /** Games not yet built for rooms leave these out, and play on the buzzer board in a room */
   Room?: ComponentType<RoomRoundProps>
   /** A room's shared board as a match starts */

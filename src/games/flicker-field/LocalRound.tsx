@@ -14,9 +14,9 @@ type Outcome = { kind: 'exact' | 'near' | 'far'; value: number; off: number; poi
 /**
  * One round of Flicker Field, solo: add up the grid against the clock while some of it
  * blinks, and type the total. It counts by how close it lands; running out of time
- * counts nothing. Flicker Field has no shared-device mode, so this is only ever played solo
+ * counts nothing.
  */
-export function FieldRound({ depth, options, streaks, last, paused, onBuzzOpen, onPoint, onWrong, onNext }: LocalRoundProps) {
+export function FieldRound({ depth, options, streak, last, paused, onPoint, onWrong, onNext }: LocalRoundProps) {
   const t = useT()
   const o = useMemo(() => readFieldOptions(options), [options])
   const [seed] = useState(newSeed)
@@ -38,18 +38,13 @@ export function FieldRound({ depth, options, streaks, last, paused, onBuzzOpen, 
   const shown: Outcome | null = outcome ?? (timeUp ? { kind: 'time' } : null)
   const phase = shown ? 'reveal' : 'play'
 
-  // Nobody buzzes here
-  useEffect(() => {
-    onBuzzOpen(false)
-  }, [onBuzzOpen])
-
   // A round that runs out counts nothing, once
   const ended = useRef(false)
   useEffect(() => {
     if (!timeUp || ended.current) return
     ended.current = true
     setOutcome({ kind: 'time' })
-    onWrong('you')
+    onWrong()
     play('wrong')
     // timeUp is what this waits for
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -68,9 +63,9 @@ export function FieldRound({ depth, options, streaks, last, paused, onBuzzOpen, 
     const off = Math.abs(value - total)
     const points = pointsFor(value, total)
     setOutcome({ kind: off === 0 ? 'exact' : points > 0 ? 'near' : 'far', value, off, points })
-    if (points > 0) onPoint('you', points)
+    if (points > 0) onPoint(points)
     else {
-      onWrong('you')
+      onWrong()
       play('wrong')
       buzzDevice(80)
     }
@@ -94,7 +89,7 @@ export function FieldRound({ depth, options, streaks, last, paused, onBuzzOpen, 
   let pose: PipPose = 'think'
   if (shown) {
     lineKey = `reveal-${shown.kind}`
-    const run = streaks.you ?? 0
+    const run = streak
     if (shown.kind === 'exact' || shown.kind === 'near') {
       pose = 'cheer'
       line = run >= 2 ? t('flicker.pipStreak', { n: run }) : shown.kind === 'exact' ? t('flicker.pipExact', { total }) : t('flicker.pipNear', { off: shown.off })
@@ -141,7 +136,7 @@ export function FieldRound({ depth, options, streaks, last, paused, onBuzzOpen, 
           <div className="ice-reveal">
             <p className="ice-result" data-kind={shown.kind === 'exact' || shown.kind === 'near' ? 'right' : 'miss'} role="status">
               {resultText}
-              {(shown.kind === 'exact' || shown.kind === 'near') && (streaks.you ?? 0) >= 2 && <span className="ice-streak">{t('iceberg.streak', { n: streaks.you })}</span>}
+              {(shown.kind === 'exact' || shown.kind === 'near') && streak >= 2 && <span className="ice-streak">{t('iceberg.streak', { n: streak })}</span>}
             </p>
             <button ref={nextRef} type="button" className="btn btn-primary" onClick={next}>
               {last ? t('iceberg.seeResults') : t('play.nextRound')}

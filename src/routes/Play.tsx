@@ -37,7 +37,6 @@ interface Player {
   id: string
   name: string
   scarf: string
-  key?: string
 }
 
 /* ---------- Game state ---------- */
@@ -45,89 +44,47 @@ interface Player {
 interface MatchState {
   round: number
   timeLeft: number
-  scores: Record<string, number>
+  score: number
   correct: number
   wrong: number
-  buzzed: string | null
-  lockedOut: string[]
-  flash: { id: string; kind: 'right' | 'wrong' } | null
+  /** The score chip flashes for a moment after each answer */
+  flash: 'right' | 'wrong' | null
   elapsed: number
-  /** Right answers in a row, per player; a miss or a round won by someone else ends a run */
-  streak: Record<string, number>
+  /** Right answers in a row; a miss, or a round that scores nothing, ends a run */
+  streak: number
   bestStreak: number
-  /** Who scored this round, so everyone else's run ends when it moves on */
-  scored: string | null
+  /** Whether this round scored, so a round that ran out ends the run as it moves on */
+  scored: boolean
 }
 
 type Action =
-  | { type: 'reset'; players: Player[]; seconds: number }
+  | { type: 'reset'; seconds: number }
   | { type: 'tick'; seconds: number }
-  | { type: 'buzz'; id: string }
-  | { type: 'point'; id: string; amount?: number }
-  | { type: 'wrong'; id: string; penalty?: number }
-  | { type: 'hold'; id: string }
+  | { type: 'point'; amount?: number }
+  | { type: 'wrong' }
   | { type: 'nextRound'; seconds: number }
   | { type: 'clearFlash' }
 
 function reducer(s: MatchState, a: Action): MatchState {
   switch (a.type) {
     case 'reset':
-      return {
-        round: 1,
-        timeLeft: a.seconds,
-        scores: Object.fromEntries(a.players.map((p) => [p.id, 0])),
-        correct: 0,
-        wrong: 0,
-        buzzed: null,
-        lockedOut: [],
-        flash: null,
-        elapsed: 0,
-        streak: {},
-        bestStreak: 0,
-        scored: null,
-      }
+      return { round: 1, timeLeft: a.seconds, score: 0, correct: 0, wrong: 0, flash: null, elapsed: 0, streak: 0, bestStreak: 0, scored: false }
     case 'tick':
       return { ...s, timeLeft: Math.max(0, s.timeLeft - 1), elapsed: s.elapsed + 1 }
-    case 'buzz':
-      if (s.buzzed || s.lockedOut.includes(a.id)) return s
-      return { ...s, buzzed: a.id }
-    case 'point': {
-      const run = (s.streak[a.id] ?? 0) + 1
+    case 'point':
       return {
         ...s,
-        streak: { ...s.streak, [a.id]: run },
-        bestStreak: Math.max(s.bestStreak, run),
-        scored: a.id,
-        scores: { ...s.scores, [a.id]: (s.scores[a.id] ?? 0) + (a.amount ?? 100) },
+        streak: s.streak + 1,
+        bestStreak: Math.max(s.bestStreak, s.streak + 1),
+        scored: true,
+        score: s.score + (a.amount ?? 100),
         correct: s.correct + 1,
-        buzzed: null,
-        lockedOut: [],
-        flash: { id: a.id, kind: 'right' },
+        flash: 'right',
       }
-    }
     case 'wrong':
-      return {
-        ...s,
-        streak: { ...s.streak, [a.id]: 0 },
-        wrong: s.wrong + 1,
-        scores: a.penalty ? { ...s.scores, [a.id]: (s.scores[a.id] ?? 0) + a.penalty } : s.scores,
-        buzzed: null,
-        lockedOut: [...s.lockedOut, a.id],
-        flash: { id: a.id, kind: 'wrong' },
-      }
-    case 'hold':
-      return { ...s, buzzed: null, lockedOut: [...s.lockedOut, a.id] }
+      return { ...s, streak: 0, wrong: s.wrong + 1, flash: 'wrong' }
     case 'nextRound':
-      return {
-        ...s,
-        round: s.round + 1,
-        timeLeft: a.seconds,
-        buzzed: null,
-        lockedOut: [],
-        elapsed: s.elapsed + 1,
-        streak: s.scored ? { [s.scored]: s.streak[s.scored] ?? 0 } : {},
-        scored: null,
-      }
+      return { ...s, round: s.round + 1, timeLeft: a.seconds, elapsed: s.elapsed + 1, streak: s.scored ? s.streak : 0, scored: false }
     case 'clearFlash':
       return { ...s, flash: null }
   }
@@ -196,7 +153,7 @@ function PlayGame({ game }: { game: Game }) {
   const [matchId, setMatchId] = useState(0)
   const [result, setResult] = useState<{ newBest: boolean; previousBest?: number } | null>(null)
   const [match, dispatch] = useReducer(reducer, undefined, () =>
-    reducer({} as MatchState, { type: 'reset', players, seconds: ROUND_SECONDS[depth] }),
+    reducer({} as MatchState, { type: 'reset', seconds: ROUND_SECONDS[depth] }),
   )
   const seconds = ROUND_SECONDS[depth]
   // Timers read the latest match through this ref instead of re-subscribing every second
@@ -220,7 +177,7 @@ function PlayGame({ game }: { game: Game }) {
   }
 
   const launch = () => {
-    dispatch({ type: 'reset', players, seconds })
+    dispatch({ type: 'reset', seconds })
     setMatchId((n) => n + 1)
     // The arena opens at the top, even when Start sat further down the setup page
     window.scrollTo({ top: 0 })
@@ -267,7 +224,7 @@ function PlayGame({ game }: { game: Game }) {
     setPhase('results')
     play('win')
     if (mode === 'solo') {
-      const score = matchRef.current.scores.you ?? 0
+      const score = matchRef.current.score
       const previousBest = best?.[depth]
       const newBest = submitScore(scoreKey, depth, score)
       setResult({ newBest, previousBest })
@@ -316,13 +273,13 @@ function PlayGame({ game }: { game: Game }) {
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  const award = (id: string, amount?: number) => {
-    dispatch({ type: 'point', id, amount })
+  const award = (amount?: number) => {
+    dispatch({ type: 'point', amount })
     play('correct')
     buzzDevice(25)
   }
-  const miss = (id: string) => {
-    dispatch({ type: 'wrong', id })
+  const miss = () => {
+    dispatch({ type: 'wrong' })
     play('wrong')
     buzzDevice(80)
   }
@@ -364,22 +321,16 @@ function PlayGame({ game }: { game: Game }) {
           seconds={seconds}
           rounds={rounds}
           board={
-            board && (
+            board?.Local && (
               <board.Local
                 key={`${matchId}-${match.round}`}
-                mode="solo"
                 depth={depth}
                 options={options}
-                streaks={match.streak}
+                streak={match.streak}
                 last={match.round >= rounds}
-                players={players}
-                buzzed={match.buzzed}
-                lockedOut={match.lockedOut}
                 paused={paused || !!howTo || confirmQuit || phase !== 'playing'}
-                onBuzzOpen={noop}
                 onPoint={award}
-                onWrong={(id, penalty) => dispatch({ type: 'wrong', id, penalty })}
-                onHold={(id) => dispatch({ type: 'hold', id })}
+                onWrong={() => dispatch({ type: 'wrong' })}
                 onNext={() => {
                   if (match.round >= rounds) return finish()
                   dispatch({ type: 'nextRound', seconds })
@@ -494,9 +445,6 @@ function PlayGame({ game }: { game: Game }) {
     </div>
   )
 }
-
-/** Boards still take a buzzer hook from the shared-device days; nothing opens it now */
-const noop = () => {}
 
 /* ---------- Setup ---------- */
 
@@ -629,8 +577,8 @@ interface ArenaProps {
   inert: boolean
   onPause: () => void
   onHowTo: () => void
-  onPoint: (id: string) => void
-  onWrong: (id: string) => void
+  onPoint: () => void
+  onWrong: () => void
   onNextRound: () => void
   onEnd: () => void
 }
@@ -687,19 +635,17 @@ function Arena({ game, players, match, seconds, rounds, board, inert, onPause, o
       <div className="container arena-body">
         <ol className="scoreboard" aria-label={t('play.score')}>
           {players.map((p) => {
-            const flash = match.flash?.id === p.id ? match.flash.kind : undefined
+            const flash = match.flash ?? undefined
             return (
               <li
                 key={p.id}
                 className="score-chip"
                 style={{ '--scarf': p.scarf } as React.CSSProperties}
-                data-buzzed={match.buzzed === p.id || undefined}
-                data-locked={match.lockedOut.includes(p.id) || undefined}
                 data-flash={flash}
               >
                 <LogoMark size={32} scarf={p.scarf} />
                 <span className="score-name">{p.name}</span>
-                <span className="score-value">{signed(match.scores[p.id] ?? 0)}</span>
+                <span className="score-value">{signed(match.score)}</span>
                 {flash && colorAssist && (
                   <span className="score-mark" aria-hidden="true">
                     {flash === 'right' ? <Check /> : <X />}
@@ -725,11 +671,11 @@ function Arena({ game, players, match, seconds, rounds, board, inert, onPause, o
         <div className="preview-bar" role="group" aria-label={t('play.preview')}>
           <span className="preview-label">{t('play.preview')}</span>
           <div className="preview-buttons">
-            <button type="button" className="btn btn-secondary" onClick={() => onPoint(players[0].id)}>
+            <button type="button" className="btn btn-secondary" onClick={() => onPoint()}>
               <Check aria-hidden="true" />
               {t('play.addPoint', { name: players[0].name })}
             </button>
-            <button type="button" className="btn btn-secondary" onClick={() => onWrong(players[0].id)}>
+            <button type="button" className="btn btn-secondary" onClick={onWrong}>
               <X aria-hidden="true" />
               {t('play.wrong')}
             </button>
@@ -771,7 +717,7 @@ interface ResultsProps {
 
 function Results({ game, depth, match, result, rounds, totalRounds, summary, onAgain, onSetup }: ResultsProps) {
   const t = useT()
-  const soloScore = match.scores.you ?? 0
+  const soloScore = match.score
   const attempts = match.correct + match.wrong
   const accuracy = attempts ? Math.round((match.correct / attempts) * 100) : 0
   const mins = Math.floor(match.elapsed / 60)
