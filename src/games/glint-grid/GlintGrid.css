@@ -1,0 +1,454 @@
+/* ---------- Glint Grid ----------
+   The rich thing on the screen is the water with its numbered grid, where the gems sit as
+   bright cut stones: each its own colour and its own cut, its number dark on its face. The
+   tray, the number pad and the questions sit in the arena's quiet panel. The water keeps
+   its own colours in both themes: it is world, not chrome. */
+
+.gg-board {
+  --gg-red: #ff7d82;
+  --gg-gold: #f6c95c;
+  --gg-green: #66d7a0;
+  --gg-blue: #79bcff;
+  --gg-violet: #c9a8ff;
+  --gg-white: #f4fafa;
+}
+
+.gg-sea {
+  /* The grid fits the width, and on short screens the height too, so the panel stays in view */
+  --grid-w: min(100%, 540px, max(300px, calc(100svh - 420px)));
+  --gap: 3px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--s-3);
+  padding: var(--s-5) var(--s-4);
+  /* Clears the sticky nav and the game bar when the questions bring the grid back into view */
+  scroll-margin-top: calc(var(--nav-h) + 64px + var(--s-3));
+  border-radius: var(--r-panel);
+  background: linear-gradient(180deg, #0f5866, #07323e 85%);
+  box-shadow: inset 0 1px 0 rgb(244 250 250 / 0.3);
+  color: var(--snow);
+}
+
+.gg-hidden {
+  display: grid;
+  place-items: center;
+  width: var(--grid-w);
+  aspect-ratio: 1;
+  margin: 0;
+  text-align: center;
+}
+
+/* The numbers along the top and the left line up with the squares */
+.gg-frame {
+  display: grid;
+  grid-template-columns: 1.25rem repeat(var(--size), minmax(0, 1fr));
+  gap: var(--gap);
+  width: var(--grid-w);
+}
+.gg-label {
+  display: grid;
+  place-items: center;
+  color: rgb(244 250 250 / 0.6);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.gg-rows {
+  display: grid;
+  grid-template-rows: repeat(var(--size), minmax(0, 1fr));
+  gap: var(--gap);
+}
+.gg-grid {
+  display: grid;
+  grid-column: 2 / -1;
+  grid-template-columns: repeat(var(--size), minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+.gg-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: rgb(244 250 250 / 0.08);
+  color: inherit;
+  font: inherit;
+  container-type: inline-size;
+}
+button.gg-cell {
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--t-fast) var(--ease);
+}
+@media (hover: hover) {
+  button.gg-cell:hover {
+    background: rgb(244 250 250 / 0.18);
+  }
+}
+button.gg-cell:active {
+  transform: scale(0.94);
+}
+button.gg-cell:focus-visible {
+  z-index: 1;
+  outline: 2px solid var(--snow);
+  outline-offset: 1px;
+}
+/* The gem in hand */
+.gg-cell[data-mark='held'] {
+  outline: 2px solid var(--sun);
+  outline-offset: -1px;
+}
+
+/* ---------- A gem ---------- */
+
+.gg-gem {
+  position: relative;
+  display: block;
+  width: 84%;
+  aspect-ratio: 1;
+}
+.gg-gem[data-colour='red'] { --c: var(--gg-red); }
+.gg-gem[data-colour='gold'] { --c: var(--gg-gold); }
+.gg-gem[data-colour='green'] { --c: var(--gg-green); }
+.gg-gem[data-colour='blue'] { --c: var(--gg-blue); }
+.gg-gem[data-colour='violet'] { --c: var(--gg-violet); }
+.gg-gem[data-colour='white'] { --c: var(--gg-white); }
+.gg-gem svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.gg-gem-body {
+  fill: var(--c);
+  stroke: rgb(6 22 29 / 0.35);
+  stroke-width: 0.8;
+}
+.gg-gem-facet {
+  fill: rgb(255 255 255 / 0.55);
+}
+.gg-gem-n {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #06161d;
+  font-family: var(--font-display);
+  font-size: 46cqi;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+/* A triangle's face is low */
+.gg-gem[data-cut='triangle'] .gg-gem-n {
+  padding-top: 26%;
+  font-size: 38cqi;
+}
+.gg-sea[data-view='look'] .gg-gem {
+  animation: gg-glint 240ms var(--ease) both;
+}
+@keyframes gg-glint {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+/* ---------- The reveal ---------- */
+
+.gg-cell[data-mark='right'] {
+  box-shadow: inset 0 0 0 2px var(--snow);
+}
+.gg-cell[data-mark='missed'] {
+  outline: 2px dashed var(--snow);
+  outline-offset: -3px;
+}
+.gg-cell[data-mark='ghost'] .gg-gem {
+  opacity: 0.38;
+}
+.gg-cell[data-mark='ghost'] {
+  outline: 1.5px dotted rgb(244 250 250 / 0.7);
+  outline-offset: -3px;
+}
+/* The number the player gave, struck through, in the corner */
+.gg-their-n {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: #04121a;
+  color: var(--red-soft);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+
+.gg-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s-2) var(--s-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--step--1);
+}
+.gg-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.gg-key {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: rgb(244 250 250 / 0.08);
+}
+.gg-key[data-mark='right'] {
+  box-shadow: inset 0 0 0 2px var(--snow);
+}
+.gg-key[data-mark='missed'] {
+  outline: 2px dashed var(--snow);
+  outline-offset: -3px;
+}
+.gg-key[data-mark='ghost'] {
+  outline: 1.5px dotted rgb(244 250 250 / 0.7);
+  outline-offset: -3px;
+  background: rgb(244 250 250 / 0.2);
+}
+.gg-key-n {
+  width: auto;
+  padding: 0 4px;
+  background: #04121a;
+  color: var(--red-soft);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-decoration: line-through;
+}
+
+/* ---------- The panel ---------- */
+
+.gg-place,
+.gg-ask,
+.gg-reveal {
+  display: grid;
+  gap: var(--s-4);
+}
+.gg-hint {
+  margin: 0;
+  color: var(--text-2);
+}
+.gg-count {
+  margin: 0;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.gg-bar,
+.gg-ask-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3) var(--s-6);
+}
+.gg-bar-end {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+/* The tray: gems by their looks alone; a placed one goes quieter, its number shows once given */
+.gg-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.gg-tray-gem {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-control);
+  background: #0b3a46;
+  cursor: pointer;
+  touch-action: manipulation;
+  container-type: inline-size;
+  transition:
+    border-color var(--t-fast) var(--ease),
+    opacity var(--t-fast) var(--ease);
+}
+.gg-tray-gem .gg-gem {
+  width: 100%;
+}
+.gg-tray-gem[data-placed] {
+  opacity: 0.5;
+}
+.gg-tray-gem[aria-pressed='true'] {
+  border-color: var(--sun);
+  box-shadow: inset 0 0 0 1px var(--sun);
+  opacity: 1;
+}
+@media (hover: hover) {
+  .gg-tray-gem:hover {
+    border-color: var(--text-2);
+  }
+}
+.gg-tray-gem:active {
+  transform: scale(0.95);
+}
+.gg-tray-gem:focus-visible,
+.gg-pad-n:focus-visible,
+.gg-choice:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.gg-hand {
+  display: grid;
+  gap: var(--s-2);
+}
+.gg-pad {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: var(--s-1);
+  max-width: 480px;
+}
+.gg-pad-n {
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-control);
+  background: var(--panel-raised);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+@media (hover: hover) {
+  .gg-pad-n:hover {
+    border-color: var(--text-2);
+  }
+}
+.gg-pad-n:active {
+  transform: scale(0.95);
+}
+.gg-pad-n[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--text);
+  color: var(--panel);
+}
+
+/* A question */
+.gg-ask-n {
+  margin: 0;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.gg-ask-q {
+  margin: 0;
+  font-size: var(--step-1);
+  font-weight: 600;
+}
+.gg-ask-q .gg-hint {
+  display: block;
+  margin-top: var(--s-1);
+  font-size: var(--step-0);
+  font-weight: 400;
+}
+.gg-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-2);
+  max-width: 520px;
+}
+.gg-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 56px;
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-control);
+  background: #0b3a46;
+  color: var(--snow);
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.gg-choice .gg-gem {
+  flex: none;
+  width: 34px;
+}
+@media (hover: hover) {
+  .gg-choice:hover {
+    border-color: var(--snow);
+  }
+}
+.gg-choice:active {
+  transform: scale(0.98);
+}
+
+/* The questions, marked */
+.gg-answers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.gg-answer {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  gap: 2px var(--s-3);
+  padding: var(--s-3) var(--s-1);
+  border-bottom: 1px solid var(--line);
+}
+.gg-answer-mark {
+  grid-row: span 2;
+  color: var(--text-3);
+  font-weight: 700;
+}
+.gg-answer[data-right] .gg-answer-mark {
+  color: var(--text);
+}
+.gg-answer-q {
+  font-weight: 600;
+}
+.gg-answer-a {
+  color: var(--text-2);
+  font-size: var(--step--1);
+}
+
+/* In a room the water takes the full width of the match panel */
+.match-stage .gg-sea {
+  border-radius: var(--r-card);
+}
+
+@media (max-width: 760px) {
+  .gg-sea {
+    --gap: 2px;
+    padding: var(--s-3) var(--s-2);
+  }
+  .gg-tray-gem {
+    width: 46px;
+    height: 46px;
+  }
+  .gg-pad-n {
+    min-height: 40px;
+  }
+}

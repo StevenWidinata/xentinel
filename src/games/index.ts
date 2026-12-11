@@ -4,6 +4,7 @@ import { cardCurrent } from './card-current'
 import { cipherSums } from './cipher-sums'
 import { flickerField } from './flicker-field'
 import { foldLines } from './fold-lines'
+import { glintGrid } from './glint-grid'
 import { hiddenFloes } from './hidden-floes'
 import { icebergSum } from './iceberg-sum'
 import { spinFloe } from './spin-floe'
@@ -24,6 +25,7 @@ const BOARDS: Record<string, BoardInfo> = {
   'sum-lattice': sumLattice,
   'star-trace': starTrace,
   'hidden-floes': hiddenFloes,
+  'glint-grid': glintGrid,
 }
 
 export const boardFor = (slug: string): BoardInfo | null => BOARDS[slug] ?? null

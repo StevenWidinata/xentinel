@@ -196,6 +196,15 @@ export interface Placed {
 
 export const emptyPlacement = (round: Round): Placed[] => round.gems.map(() => ({ cell: null, number: null }))
 
+/** The next gem still missing its square or its number, after this one; null when all are done */
+export function nextOpen(placed: Placed[], from: number): number | null {
+  for (let k = 1; k <= placed.length; k++) {
+    const i = (from + k) % placed.length
+    if (placed[i].cell === null || placed[i].number === null) return i
+  }
+  return null
+}
+
 export interface PlaceCheck {
   /** Per gem: right square, right number */
   gems: { square: boolean; number: boolean }[]
