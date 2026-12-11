@@ -66,3 +66,8 @@
   color: var(--ink);
   font-weight: 600;
 }
+/* On the light theme's white cards an ice fill would vanish: the built tag goes dark instead */
+[data-theme='ice'] .built-tag[data-built] {
+  background: var(--ink);
+  color: var(--snow);
+}
