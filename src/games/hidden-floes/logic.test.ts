@@ -74,15 +74,11 @@ describe('dealing a field', () => {
     for (const depth of DEPTHS)
       for (const s of SEEDS) {
         const { floes } = makeField(depth, s)
-        floes.forEach((a, i) =>
-          floes.forEach((b, j) => {
-            if (i >= j) return
-            for (const c of a) {
-              expect(b).not.toContain(c)
-              for (const n of around(c)) expect(b).not.toContain(n)
-            }
-          }),
-        )
+        // Each cell's floe; a cell on or beside another floe is a clash. One expect per field keeps this quick
+        const owner = new Map<number, number>()
+        floes.forEach((f, i) => f.forEach((c) => owner.set(c, i)))
+        const clashes = floes.flatMap((f, i) => f.flatMap((c) => [c, ...around(c)].filter((n) => owner.has(n) && owner.get(n) !== i)))
+        expect(clashes, `${depth} seed ${s}`).toEqual([])
       }
   })
 
