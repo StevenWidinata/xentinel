@@ -8,6 +8,7 @@ import { glintGrid } from './glint-grid'
 import { hiddenFloes } from './hidden-floes'
 import { icebergSum } from './iceberg-sum'
 import { spinFloe } from './spin-floe'
+import { threeViews } from './three-views'
 import { starTrace } from './star-trace'
 import { sumLattice } from './sum-lattice'
 import { targetTide } from './target-tide'
@@ -26,6 +27,7 @@ const BOARDS: Record<string, BoardInfo> = {
   'star-trace': starTrace,
   'hidden-floes': hiddenFloes,
   'glint-grid': glintGrid,
+  'three-views': threeViews,
 }
 
 export const boardFor = (slug: string): BoardInfo | null => BOARDS[slug] ?? null

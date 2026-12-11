@@ -1,0 +1,332 @@
+/* ---------- Three Views ----------
+   The rich thing on the screen is the build: a stack of ice blocks drawn in three
+   dimensions on the water, lit from above, its front and right faces shaded. The three
+   views across the top and the grid you tap are flat and quiet beside it. The clock and
+   Clear sit in the arena's quiet panel. The water keeps its own colours in both themes:
+   it is world, not chrome. */
+
+.tv-board {
+  --tv-ice: #eaf7fb;
+  --tv-ice-front: #a9d6e5;
+  --tv-ice-right: #6fa9bf;
+  --tv-edge: rgb(6 22 29 / 0.4);
+  --tv-extra: #ff7d82;
+}
+
+.tv-sea {
+  display: grid;
+  gap: var(--s-5);
+  padding: var(--s-5);
+  border-radius: var(--r-panel);
+  background: linear-gradient(180deg, #0f5866, #07323e 85%);
+  box-shadow: inset 0 1px 0 rgb(244 250 250 / 0.3);
+  color: var(--snow);
+}
+.match-stage .tv-sea {
+  border-radius: var(--r-card);
+}
+
+.tv-hidden {
+  display: grid;
+  place-items: center;
+  min-height: 320px;
+  margin: 0;
+  text-align: center;
+}
+
+/* ---------- The three views ---------- */
+
+.tv-views {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--s-4);
+}
+.tv-view {
+  display: grid;
+  gap: var(--s-2);
+  justify-self: center;
+  /* The heading spans the diagram, not the column */
+  width: min(100%, calc(var(--cols) * 40px + 8px));
+  margin: 0;
+}
+.tv-view-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--s-2);
+  font-size: var(--step--1);
+}
+.tv-view-name {
+  font-weight: 600;
+}
+.tv-view-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  color: rgb(244 250 250 / 0.65);
+}
+.tv-view[data-ok] .tv-view-state {
+  color: var(--snow);
+}
+.tv-view-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 2px;
+  width: 100%;
+  padding: 4px;
+  border-radius: 8px;
+  background: rgb(4 18 26 / 0.35);
+}
+/* The front and side views stand on the floor */
+.tv-view-grid:not([data-view='top']) {
+  box-shadow: inset 0 -2px 0 rgb(244 250 250 / 0.5);
+}
+.tv-view[data-ok] .tv-view-grid {
+  box-shadow: inset 0 0 0 1.5px var(--snow);
+}
+
+.tv-sq {
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: rgb(244 250 250 / 0.06);
+}
+/* In the target and in the build: solid ice */
+.tv-sq[data-mark='both'] {
+  background: var(--tv-ice);
+}
+/* In the target only: still to fill */
+.tv-sq[data-mark='need'] {
+  background: none;
+  outline: 1.5px dashed rgb(244 250 250 / 0.8);
+  outline-offset: -2px;
+}
+/* In the build only: too much, crossed out */
+.tv-sq[data-mark='extra'] {
+  background:
+    linear-gradient(45deg, transparent 42%, #3a0a0e 42% 58%, transparent 58%),
+    linear-gradient(-45deg, transparent 42%, #3a0a0e 42% 58%, transparent 58%),
+    var(--tv-extra);
+}
+
+/* The key under the views */
+.tv-key {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  justify-content: center;
+  gap: var(--s-2) var(--s-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: rgb(244 250 250 / 0.75);
+  font-size: var(--step--1);
+}
+.tv-key li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.tv-key .tv-sq {
+  width: 14px;
+}
+
+/* ---------- Building ---------- */
+
+.tv-play {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-5);
+}
+
+/* The grid seen from above, front at the bottom; "Front" under it, "Side" down its right */
+.tv-build {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  gap: var(--s-2);
+  justify-self: center;
+  width: min(100%, 360px);
+}
+.tv-build-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--size), minmax(0, 1fr));
+  gap: 4px;
+}
+.tv-edge {
+  color: rgb(244 250 250 / 0.7);
+  font-size: 0.75rem;
+}
+.tv-edge-front {
+  grid-row: 2;
+  grid-column: 1;
+  justify-self: center;
+  padding-top: 2px;
+  border-top: 2px solid rgb(244 250 250 / 0.5);
+  width: 100%;
+  text-align: center;
+}
+.tv-edge-side {
+  grid-row: 1;
+  grid-column: 2;
+  align-self: center;
+  writing-mode: vertical-rl;
+}
+
+.tv-stack {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  /* Taller stacks are more solid ice */
+  background: color-mix(in srgb, var(--tv-ice) calc(var(--h) / var(--max) * 100%), rgb(244 250 250 / 0.08));
+  color: #06161d;
+  font: inherit;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.tv-stack[data-h='0'] {
+  background: rgb(244 250 250 / 0.08);
+}
+.tv-stack:not([data-h='0']) {
+  box-shadow: inset 0 -3px 0 rgb(6 22 29 / 0.25);
+}
+/* Low stacks still read: on thin ice the number is light */
+.tv-stack[data-thin] {
+  color: var(--snow);
+}
+button.tv-stack {
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+@media (hover: hover) {
+  button.tv-stack[data-h='0']:hover {
+    background: rgb(244 250 250 / 0.18);
+  }
+}
+button.tv-stack:active {
+  transform: scale(0.94);
+}
+button.tv-stack:focus-visible {
+  z-index: 1;
+  outline: 2px solid var(--snow);
+  outline-offset: 2px;
+}
+
+/* ---------- The build in three dimensions ---------- */
+
+.tv-iso {
+  display: block;
+  justify-self: center;
+  width: min(100%, 360px);
+  height: auto;
+  overflow: visible;
+}
+.tv-iso-floor {
+  fill: rgb(244 250 250 / 0.08);
+  stroke: rgb(244 250 250 / 0.25);
+  stroke-width: 0.03;
+}
+.tv-iso-front {
+  fill: none;
+  stroke: rgb(244 250 250 / 0.55);
+  stroke-width: 0.06;
+  stroke-linecap: round;
+}
+.tv-cube polygon {
+  stroke: var(--tv-edge);
+  stroke-width: 0.03;
+  stroke-linejoin: round;
+}
+.tv-cube-top {
+  fill: var(--tv-ice);
+}
+.tv-cube-front {
+  fill: var(--tv-ice-front);
+}
+.tv-cube-right {
+  fill: var(--tv-ice-right);
+}
+.tv-iso-caption {
+  margin: 0;
+  color: rgb(244 250 250 / 0.7);
+  font-size: var(--step--1);
+  text-align: center;
+}
+.tv-model {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+}
+
+/* ---------- The panel ---------- */
+
+.tv-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3) var(--s-6);
+}
+.tv-hint {
+  margin: 0;
+  color: var(--text-2);
+}
+.tv-bar-end {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+@media (max-width: 760px) {
+  .tv-sea {
+    gap: var(--s-4);
+    padding: var(--s-4) var(--s-3);
+  }
+  .tv-views {
+    gap: var(--s-3);
+  }
+  /* On a phone the head stacks: the name, then whether it matches */
+  .tv-view-head {
+    flex-direction: column;
+  }
+  .tv-play {
+    gap: var(--s-3);
+  }
+  .tv-stack {
+    font-size: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.tv-stack {
+    transition: background-color var(--t-fast) var(--ease);
+  }
+  button.tv-stack:active {
+    transform: none;
+  }
+}
+
+/* On a phone the grid takes the taps, so it gets the whole width and the model sits under it */
+@media (max-width: 560px) {
+  .tv-play {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tv-build {
+    width: min(100%, 320px);
+  }
+  .tv-iso {
+    width: min(70%, 220px);
+  }
+}
