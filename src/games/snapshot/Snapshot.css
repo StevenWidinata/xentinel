@@ -1,0 +1,244 @@
+/* ---------- Snapshot ----------
+   The rich thing on the screen is the harbour: a flat drawing in the world's own colours,
+   the same in both themes. The question card and the table of players around it are the
+   arena's quiet chrome: panels, hairlines, one accent for whose turn it is. */
+
+.snap-scene,
+.snap-card {
+  /* Clears the sticky nav when a new stage brings the board into view */
+  scroll-margin-top: calc(var(--nav-h) + var(--s-3));
+}
+.snap-scene {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+}
+.snap-harbour {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--r-card);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+/* The study's clock: a bar that drains */
+.snap-study {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--line);
+}
+.snap-study span {
+  display: block;
+  height: 100%;
+  background: var(--text-2);
+  transform-origin: left;
+  transition: transform 100ms linear;
+}
+
+/* ---------- The question ---------- */
+
+.snap-card {
+  display: grid;
+  gap: var(--s-4);
+  padding: var(--s-5);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--panel-raised);
+}
+.snap-card[data-mine] {
+  border-color: var(--line-strong);
+  box-shadow: inset 3px 0 0 var(--red);
+}
+.snap-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+.snap-card-n {
+  display: grid;
+  gap: var(--s-1);
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--step--1);
+}
+.snap-who {
+  color: var(--text);
+  font-size: var(--step-0);
+  font-weight: 600;
+}
+.snap-last {
+  margin: 0;
+  color: var(--text-2);
+}
+.snap-q {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.snap-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+.snap-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 52px;
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-control);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+}
+button.snap-choice {
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+@media (hover: hover) {
+  button.snap-choice:not(:disabled):hover {
+    border-color: var(--text-3);
+    background: var(--panel-sunk);
+  }
+}
+button.snap-choice:not(:disabled):active {
+  transform: scale(0.98);
+}
+button.snap-choice:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.snap-choice[data-out] {
+  border-style: dashed;
+  color: var(--text-3);
+  cursor: default;
+}
+.snap-choice[data-out] .snap-choice-text {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.snap-key {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 22px;
+  height: 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  color: var(--text-3);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.snap-swatch {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(19 35 43 / 0.5);
+}
+.snap-choice-text {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
+}
+.snap-cross {
+  margin-inline-start: auto;
+  color: var(--red-soft);
+}
+
+/* ---------- The table of players ---------- */
+
+.snap-panel {
+  display: grid;
+  gap: var(--s-4);
+}
+.snap-table {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.snap-seat {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 36px;
+  padding: var(--s-1) var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--panel-raised);
+}
+.snap-seat[data-turn] {
+  border-color: var(--text-2);
+  box-shadow: inset 3px 0 0 var(--red);
+}
+.snap-seat[data-out] {
+  color: var(--text-3);
+  background: none;
+}
+.snap-seat[data-out] .snap-seat-name {
+  text-decoration: line-through;
+}
+.snap-seat-name {
+  font-weight: 600;
+}
+.snap-lives {
+  display: inline-flex;
+  gap: 3px;
+}
+.snap-life {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--red-soft);
+}
+.snap-life[data-lost] {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--text-3);
+}
+.snap-seat-tag {
+  color: var(--text-2);
+  font-size: var(--step--1);
+}
+
+@media (max-width: 560px) {
+  .snap-card {
+    padding: var(--s-4);
+  }
+  .snap-choices {
+    gap: var(--s-2);
+  }
+  .snap-choice {
+    padding: var(--s-3);
+  }
+}
+/* Keys 1 to 4 only help with a keyboard: on a narrow touch screen the room goes to the words */
+@media (max-width: 560px) and (hover: none) {
+  .snap-key {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snap-study span {
+    transition: none;
+  }
+  button.snap-choice:not(:disabled):active {
+    transform: none;
+  }
+}

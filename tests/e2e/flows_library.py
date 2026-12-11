@@ -44,7 +44,7 @@ with sync_playwright() as p:
 
     check('detail title', pg.locator('h1').inner_text() == 'Spin Floe')
     check('a built game says it is ready to play', pg.locator('.detail-built .built-tag[data-built]').inner_text() == 'Ready to play')
-    pg.goto(f'{base}/games/snapshot'); pg.wait_for_selector('.detail-built')
+    pg.goto(f'{base}/games/dossier'); pg.wait_for_selector('.detail-built')
     check('a game not built yet says so, and what Play opens', 'Not built yet' in pg.locator('.detail-built').inner_text() and 'stand-in board' in pg.locator('.detail-built').inner_text())
     pg.go_back(); pg.wait_for_selector('h1:has-text("Spin Floe")')
     pg.locator('.line-next').scroll_into_view_if_needed()
