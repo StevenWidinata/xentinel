@@ -43,6 +43,10 @@ with sync_playwright() as p:
     check('whole row opens detail', pg.url.endswith('/games/spin-floe'))
 
     check('detail title', pg.locator('h1').inner_text() == 'Spin Floe')
+    check('a built game says it is ready to play', pg.locator('.detail-built .built-tag[data-built]').inner_text() == 'Ready to play')
+    pg.goto(f'{base}/games/snapshot'); pg.wait_for_selector('.detail-built')
+    check('a game not built yet says so, and what Play opens', 'Not built yet' in pg.locator('.detail-built').inner_text() and 'stand-in board' in pg.locator('.detail-built').inner_text())
+    pg.go_back(); pg.wait_for_selector('h1:has-text("Spin Floe")')
     pg.locator('.line-next').scroll_into_view_if_needed()
     pg.click('.line-next')
     # The new page starts at the top as it arrives, not after the page animation (about 0.4 s) has played out scrolled down
@@ -53,7 +57,7 @@ with sync_playwright() as p:
     check(f'detail starts at the top as it arrives ({took * 1000:.0f} ms)', took < 0.3)
     pg.wait_for_timeout(400)
     check('down the line goes to next game', pg.url.endswith('/games/cipher-sums'))
-    pg.click('text=Play'); pg.wait_for_timeout(400)
+    pg.get_by_role('link', name='Play', exact=True).click(); pg.wait_for_timeout(400)
     check('play goes to play placeholder', '/play/cipher-sums' in pg.url)
 
     pg.goto(base + '/games/snapshot'); pg.wait_for_timeout(500)

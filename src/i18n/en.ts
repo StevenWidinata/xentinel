@@ -88,7 +88,9 @@ export const en = {
   },
   library: {
     title: 'Games',
-    lead: '{n} games below the surface, from quick sums to a ninety-minute endurance swim. Filter by kind or by how you want to play.',
+    lead: '{n} games below the surface, from quick sums to a ninety-minute endurance swim. {k} are built and ready to play; the rest are still being made. Filter by kind or by how you want to play.',
+    built: 'Ready to play',
+    notBuilt: 'Not built yet',
     filters: 'Filter games',
     kind: 'Kind of game',
     howToPlay: 'How you want to play',
@@ -124,6 +126,7 @@ export const en = {
     unavailable: 'Not available for this game',
     factsTitle: 'At a glance',
     time: 'Time',
+    notBuiltNote: 'Play opens a stand-in board for now, where points are added by hand.',
     upLine: 'Up the line',
     downLine: 'Down the line',
   },

@@ -90,7 +90,9 @@ export const id: Dict = {
   },
   library: {
     title: 'Permainan',
-    lead: '{n} permainan di bawah permukaan, dari penjumlahan kilat sampai renang ketahanan sembilan puluh menit. Saring menurut jenis atau cara bermain.',
+    lead: '{n} permainan di bawah permukaan, dari penjumlahan kilat sampai renang ketahanan sembilan puluh menit. {k} sudah dibuat dan siap dimainkan; sisanya masih dibuat. Saring menurut jenis atau cara bermain.',
+    built: 'Siap dimainkan',
+    notBuilt: 'Belum dibuat',
     filters: 'Saring permainan',
     kind: 'Jenis permainan',
     howToPlay: 'Cara bermain',
@@ -126,6 +128,7 @@ export const id: Dict = {
     unavailable: 'Tidak tersedia untuk permainan ini',
     factsTitle: 'Sekilas',
     time: 'Durasi',
+    notBuiltNote: 'Untuk sementara, Main membuka papan pengganti tempat poin ditambah sendiri.',
     upLine: 'Naik ke atas',
     downLine: 'Turun ke bawah',
   },

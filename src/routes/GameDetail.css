@@ -286,3 +286,18 @@
     flex: 1 1 auto;
   }
 }
+
+/* Built or not, and what Play opens when it is not */
+.detail-built {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  margin-top: var(--s-4);
+  max-width: 34rem;
+  color: var(--on-water-2);
+  font-size: var(--step--1);
+}
+.detail-built .built-tag:not([data-built]) {
+  color: var(--on-water);
+}

@@ -1,7 +1,9 @@
+import { Check, CircleDashed } from 'lucide-react'
 import type { Mode } from '../data/games'
 import type { Depth } from '../store/settings'
 import { MODES, MODE_ICON } from '../lib/gameMeta'
 import { useT } from '../i18n'
+import { isBuilt } from '../games/built'
 import './GameMeta.css'
 
 export function ModeIcons({ modes }: { modes: Mode[] }) {
@@ -36,6 +38,19 @@ export function DepthMark({ depth, showLabel = true }: { depth: Depth; showLabel
         ))}
       </svg>
       <span className={showLabel ? undefined : 'visually-hidden'}>{t(`depth.${depth}`)}</span>
+    </span>
+  )
+}
+
+/** Whether a game has its own board yet, or still opens the placeholder one */
+export function BuiltTag({ slug }: { slug: string }) {
+  const t = useT()
+  const built = isBuilt(slug)
+  const Icon = built ? Check : CircleDashed
+  return (
+    <span className="built-tag" data-built={built || undefined}>
+      <Icon aria-hidden="true" />
+      {t(built ? 'library.built' : 'library.notBuilt')}
     </span>
   )
 }

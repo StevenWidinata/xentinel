@@ -3,7 +3,8 @@ import { Link, useSearchParams } from 'react-router'
 import { LayoutList, Search, Waypoints, X } from 'lucide-react'
 import { GAMES, GROUP_ORDER, metresFor, type Game, type Group, type Mode } from '../data/games'
 import { GamePreview } from '../components/GamePreview'
-import { DepthMark, ModeIcons } from '../components/GameMeta'
+import { BuiltTag, DepthMark, ModeIcons } from '../components/GameMeta'
+import { isBuilt } from '../games/built'
 import { GROUP_ICON, MODES, MODE_ICON, playerRange, useGameCopy, usePlayersLabel } from '../lib/gameMeta'
 import { Pip } from '../components/Pip'
 import { LogoMark } from '../components/Logo'
@@ -52,7 +53,7 @@ export function Library() {
     <div className="library">
       <header className="lib-head container">
         <h1>{t('library.title')}</h1>
-        <p>{t('library.lead', { n: GAMES.length })}</p>
+        <p>{t('library.lead', { n: GAMES.length, k: GAMES.filter((g) => isBuilt(g.slug)).length })}</p>
       </header>
 
       <div className="lib-filters" role="search" aria-label={t('library.filters')}>
@@ -206,12 +207,13 @@ function Stop({ game, side, shape, row }: { game: Game; side: 'left' | 'right'; 
       <span className="stop-node" aria-hidden="true">
         <span className="stop-depth">{t('depth.metres', { m: metres })}</span>
       </span>
-      <Link to={`/games/${game.slug}`} className="station" data-shape={shape}>
+      <Link to={`/games/${game.slug}`} className="station" data-shape={shape} data-built={isBuilt(game.slug) || undefined}>
         <span className="station-ice">
           <GamePreview kind={game.preview} />
         </span>
         <span className="station-body">
           <span className="station-name">{game.name}</span>
+          <BuiltTag slug={game.slug} />
           <span className="station-tagline">{copy.tagline}</span>
           <span className="station-meta">
             <ModeIcons modes={game.modes} />
@@ -327,7 +329,7 @@ function ListRow({ game }: { game: Game }) {
   const playersLabel = usePlayersLabel()
   const Icon = GROUP_ICON[game.group]
   return (
-    <tr>
+    <tr data-built={isBuilt(game.slug) || undefined}>
       <td className="cell-game">
         <div className="cell-game-inner">
         <span className="row-ice">
@@ -338,6 +340,7 @@ function ListRow({ game }: { game: Game }) {
             {game.name}
           </Link>
           <span className="row-tagline">{copy.tagline}</span>
+          <BuiltTag slug={game.slug} />
         </span>
         </div>
       </td>

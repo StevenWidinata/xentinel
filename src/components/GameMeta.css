@@ -39,3 +39,30 @@
 .depth-mark[data-depth='deep'] rect[data-on] {
   fill: var(--accent-text);
 }
+
+/* Built or not: a built game wears a solid ice tag, one still being made a dashed outline */
+.built-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px 2px 7px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 999px;
+  color: var(--text-2);
+  font-size: var(--step--1);
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.built-tag svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  stroke-width: 2;
+}
+.built-tag[data-built] {
+  border: 1px solid transparent;
+  background: var(--ice-hi);
+  color: var(--ink);
+  font-weight: 600;
+}

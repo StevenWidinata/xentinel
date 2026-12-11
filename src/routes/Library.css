@@ -733,3 +733,19 @@
     text-align: left;
   }
 }
+
+/* ---------- Built or not ---------- */
+
+.station-body .built-tag,
+.row-text .built-tag {
+  justify-self: start;
+}
+.row-text .built-tag {
+  margin-top: var(--s-1);
+}
+/* A game still being made keeps its place on the line, a little quieter */
+.station:not([data-built]) .station-ice,
+.lib-table tr:not([data-built]) .row-ice {
+  opacity: 0.6;
+  filter: saturate(0.4);
+}
