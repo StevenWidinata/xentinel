@@ -19,11 +19,13 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: errors.append(str(e)))
 
     pg.goto(base + '/games?group=spatial'); pg.wait_for_timeout(800)
-    try:
-        pg.wait_for_function("document.title === 'Games, Xentinel'", timeout=5000)
-        titled = True
-    except Exception:
-        titled = False
+    # Polled with evaluate: wait_for_function's string runs through eval, which the site's CSP blocks
+    titled = False
+    for _ in range(50):
+        if pg.evaluate('document.title') == 'Games, Xentinel':
+            titled = True
+            break
+        pg.wait_for_timeout(100)
     check('library has a page title', titled)
     # Tab until the first station
     for _ in range(30):
