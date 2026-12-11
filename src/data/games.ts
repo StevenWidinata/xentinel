@@ -377,7 +377,7 @@ export const GAMES: Game[] = [
         steps: [
           'Blocks of ice flash onto a 12 × 12 grid.',
           'They sink. Rebuild them from memory.',
-          'Exact spots score most. Ten rounds, highest total wins.',
+          'Exact cells score most, a cell just beside one a little. Wrong cells cost a point.',
         ],
       },
       id: {
@@ -385,7 +385,7 @@ export const GAMES: Game[] = [
         steps: [
           'Balok es muncul sekilas di grid 12 × 12.',
           'Baloknya tenggelam. Susun kembali dari ingatan.',
-          'Posisi tepat dapat poin terbanyak. Sepuluh ronde, total tertinggi menang.',
+          'Kotak tepat dapat poin terbanyak, kotak di sebelahnya sedikit. Kotak salah mengurangi satu poin.',
         ],
       },
     },

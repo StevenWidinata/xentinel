@@ -14,6 +14,7 @@ const BUILT = new Set([
   'target-tide',
   'sum-lattice',
   'star-trace',
+  'hidden-floes',
 ])
 
 export const isBuilt = (slug: string) => BUILT.has(slug)

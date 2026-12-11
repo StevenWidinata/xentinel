@@ -1,0 +1,188 @@
+/* ---------- Hidden Floes ----------
+   The rich thing on the screen is the water: a square of deep sea ruled into a 12 by 12
+   grid, where the floes sit as blocks of ice while they show. The grid stays the same
+   size through the round, so nothing jumps as the floes sink. The water keeps its own
+   colours in both themes: it is world, not chrome. */
+
+.hf-sea {
+  /* The grid fits the width, and on short screens the height too, so the panel stays in view */
+  --grid-w: min(100%, 540px, max(300px, calc(100svh - 400px)));
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--s-3);
+  padding: var(--s-5) var(--s-4);
+  border-radius: var(--r-panel);
+  background: linear-gradient(180deg, rgb(28 135 150 / 0.92), rgb(10 66 81 / 0.98) 80%);
+  box-shadow: inset 0 1px 0 rgb(244 250 250 / 0.4);
+  color: var(--snow);
+}
+
+.hf-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--size), minmax(0, 1fr));
+  gap: 2px;
+  width: var(--grid-w);
+  aspect-ratio: 1;
+}
+
+.hf-hidden {
+  display: grid;
+  place-items: center;
+  width: var(--grid-w);
+  aspect-ratio: 1;
+  margin: 0;
+  text-align: center;
+}
+
+/* The time left to look, draining from the right */
+.hf-look {
+  width: var(--grid-w);
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgb(244 250 250 / 0.16);
+}
+.hf-look-bar {
+  display: block;
+  height: 100%;
+  background: var(--sun);
+  transform-origin: left;
+}
+/* Keep the grid in the same place once the bar is gone */
+.hf-sea:not([data-view='look']) {
+  padding-top: calc(var(--s-5) + 3px + var(--s-3));
+}
+
+/* ---------- A cell ---------- */
+
+.hf-cell {
+  position: relative;
+  display: block;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: rgb(244 250 250 / 0.08);
+  color: inherit;
+  font: inherit;
+}
+.hf-cell[data-mark='ice'],
+.hf-cell[data-mark='exact'] {
+  background: linear-gradient(180deg, var(--tile-hi), var(--tile-lo));
+  box-shadow: inset 0 -2px 0 rgb(10 29 36 / 0.14);
+}
+/* While the floes show they rise a touch, once, as the round starts */
+.hf-sea[data-view='look'] .hf-cell[data-mark='ice'] {
+  animation: hf-rise 260ms var(--ease) both;
+}
+@keyframes hf-rise {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+button.hf-cell {
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--t-fast) var(--ease);
+}
+@media (hover: hover) {
+  button.hf-cell:not([data-mark]):hover {
+    background: rgb(244 250 250 / 0.2);
+  }
+}
+button.hf-cell:active {
+  transform: scale(0.92);
+}
+button.hf-cell:focus-visible {
+  z-index: 1;
+  outline: 2px solid var(--snow);
+  outline-offset: 1px;
+}
+
+/* At the reveal: a near miss is thinner ice with a ring */
+.hf-cell[data-mark='near'] {
+  background: rgb(208 231 234 / 0.5);
+}
+.hf-cell[data-mark='near']::after {
+  content: '';
+  position: absolute;
+  inset: 28%;
+  border: 2px solid rgb(6 22 29 / 0.75);
+  border-radius: 50%;
+}
+/* A wrong cell is crossed */
+.hf-cell[data-mark='wrong'] {
+  background:
+    linear-gradient(45deg, transparent 44%, var(--red-soft) 44% 56%, transparent 56%),
+    linear-gradient(-45deg, transparent 44%, var(--red-soft) 44% 56%, transparent 56%),
+    rgb(4 27 36 / 0.55);
+  background-size: 64% 64%, 64% 64%, auto;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+/* A floe cell left empty, or stood for by a near miss, is a dashed outline */
+.hf-cell[data-mark='missed'],
+.hf-cell[data-mark='stood'] {
+  background: transparent;
+  outline: 1.5px dashed rgb(244 250 250 / 0.8);
+  outline-offset: -2px;
+}
+
+.hf-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s-2) var(--s-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--step--1);
+}
+.hf-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.hf-legend .hf-cell {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- The panel ---------- */
+
+.hf-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3) var(--s-6);
+}
+.hf-hint {
+  margin: 0;
+  color: var(--text-2);
+}
+.hf-bar-end {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+/* In a room the water takes the full width of the match panel */
+.match-stage .hf-sea {
+  border-radius: var(--r-card);
+}
+
+@media (max-width: 760px) {
+  .hf-sea {
+    padding: var(--s-3) var(--s-2);
+  }
+  .hf-sea:not([data-view='look']) {
+    padding-top: calc(var(--s-3) + 3px + var(--s-3));
+  }
+  .hf-grid {
+    gap: 1.5px;
+  }
+}
