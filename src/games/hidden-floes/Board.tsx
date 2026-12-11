@@ -145,3 +145,40 @@ function Legend() {
     </ul>
   )
 }
+
+/* ---------- A room's reveal: everyone's grid, most points first ---------- */
+
+export interface RankRow {
+  id: string
+  name: string
+  exact: number
+  near: number
+  perfect: boolean
+  points: number
+  ms: number | null
+}
+
+export function Ranking({ rows, me }: { rows: RankRow[]; me: string }) {
+  const t = useT()
+  return (
+    <div className="hf-ranking">
+      <p className="hf-ranking-title">{t('floes.ranking')}</p>
+      <ol>
+        {rows.map((r, i) => {
+          const s = r.ms === null ? '' : (r.ms / 1000).toFixed(1)
+          const how = r.ms === null ? t('floes.rankNone') : r.perfect ? t('floes.rankPerfect', { s }) : t('floes.rankSome', { e: r.exact, n: r.near, s })
+          return (
+            <li key={r.id} className="hf-rank" data-me={r.id === me || undefined} data-scored={r.points > 0 || undefined}>
+              <span className="hf-rank-n" aria-hidden="true">
+                {r.ms === null ? '' : i + 1}
+              </span>
+              <span className="hf-rank-name">{r.id === me ? t('floes.youName', { name: r.name }) : r.name}</span>
+              <span className="hf-rank-how">{how}</span>
+              <span className="hf-rank-points">{r.points > 0 ? `+${r.points}` : '0'}</span>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
+  )
+}

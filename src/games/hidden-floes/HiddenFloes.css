@@ -175,6 +175,58 @@ button.hf-cell:focus-visible {
   border-radius: var(--r-card);
 }
 
+/* ---------- A room's ranking ---------- */
+
+.hf-reveal {
+  display: grid;
+  gap: var(--s-5);
+}
+.hf-ranking-title {
+  margin: 0 0 var(--s-2);
+  color: var(--text-2);
+  font-size: var(--step--1);
+}
+.hf-ranking ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.hf-rank {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto 2.5rem;
+  align-items: baseline;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-2);
+  border-bottom: 1px solid var(--line);
+  box-shadow: inset 3px 0 0 transparent;
+}
+.hf-rank[data-me] {
+  box-shadow: inset 3px 0 0 var(--red);
+}
+.hf-rank-n {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.hf-rank-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.hf-rank-how {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.hf-rank-points {
+  color: var(--text-3);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.hf-rank[data-scored] .hf-rank-points {
+  color: var(--text);
+}
+
 @media (max-width: 760px) {
   .hf-sea {
     padding: var(--s-3) var(--s-2);
@@ -184,5 +236,19 @@ button.hf-cell:focus-visible {
   }
   .hf-grid {
     gap: 1.5px;
+  }
+  .hf-rank {
+    grid-template-columns: 1.25rem minmax(0, 1fr) 2.5rem;
+    gap: var(--s-1) var(--s-2);
+  }
+  /* On a phone the tally drops under the name */
+  .hf-rank-how {
+    grid-row: 2;
+    grid-column: 2;
+    font-size: var(--step--1);
+  }
+  .hf-rank-points {
+    grid-row: 1;
+    grid-column: 3;
   }
 }

@@ -1,11 +1,14 @@
-"""Hidden Floes, played for real, solo. Rooms come in the next phase.
+"""Hidden Floes, played for real: solo, and a room of two phones.
 
 The test reads the floes off the grid while they show, then rebuilds them: exactly, with a
 near miss and a stray, with strays only, and not at all, then lets the clock run out.
 
+The room part needs a build with Supabase keys (or VITE_ROOMS_LOCAL=1).
+
     VITE_ROOMS_LOCAL=1 npx vite build && npx vite preview --port 4179
     python tests/e2e/flows_hidden_floes.py http://localhost:4179
 """
+import re
 import sys
 from playwright.sync_api import sync_playwright
 
@@ -50,7 +53,11 @@ def score(pg):
 
 
 def pip(pg):
-    return pg.locator('.ice-host .speech-line').first.text_content() or ''
+    return pg.locator('.ice-host .speech-line, .room-pip .speech-line').first.text_content() or ''
+
+
+def seat(pg, who):
+    return int(pg.locator('.room-scores .seat', has_text=who).locator('.seat-score').inner_text().split()[0].replace('−', '-'))
 
 
 def result(pg):
@@ -202,6 +209,71 @@ with sync_playwright() as p:
     check('results name the setup', '20 s to rebuild' in pg.locator('.results-kicker').inner_text())
     best = pg.evaluate("JSON.parse(localStorage.getItem('xentinel-scores')).state.best")
     check('best is kept per setup', any(k2.startswith('hidden-floes') and '20' in k2 for k2 in best))
+
+    # ---------- Room: two phones ----------
+    host = open_page(ctx)
+    host.goto(base + '/rooms?game=hidden-floes')
+    host.get_by_role('group', name='Depth', exact=True).locator('label', has_text='Shallow').click()
+    host.fill('#create-name', 'Ana')
+    host.click('button:has-text("Open room")')
+    host.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+    code = re.search(r'room=([A-Z0-9]{6})', host.url).group(1)
+    host.get_by_role('group', name='Seconds to rebuild', exact=True).locator('label', has_text='20').click()
+    check('lobby shows the setup', eventually(host, lambda: '20 s to rebuild' in host.locator('.lobby-game').inner_text()))
+
+    guest = open_page(ctx)
+    guest.goto(f'{base}/rooms?join={code}')
+    guest.fill('#join-name', 'Budi')
+    guest.click('button:has-text("Join room")')
+    guest.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+    check('guest sees the setup', eventually(guest, lambda: '20 s to rebuild' in guest.locator('.lobby-game').inner_text()))
+    check('guest cannot change it', guest.get_by_role('group', name='Seconds to rebuild', exact=True).count() == 0)
+    eventually(host, lambda: host.locator('button:has-text("Start game")').is_enabled())
+    host.click('button:has-text("Start game")')
+
+    # Round 1: the guest puts one cell a step off, the host rebuilds it perfectly
+    host.wait_for_selector('.hf-board[data-phase=look]', timeout=20000)
+    guest.wait_for_selector('.hf-board[data-phase=look]', timeout=20000)
+    check('no buzzer in a room where everyone rebuilds', host.locator('.buzzer').count() == 0 and guest.locator('.buzzer').count() == 0)
+    check('every phone shows the same floes', eventually(guest, lambda: len(guest.evaluate(ICE)) == 8 and guest.evaluate(ICE) == host.evaluate(ICE)))
+    cells = floes(guest)
+    host.wait_for_selector('.hf-board[data-phase=rebuild]', timeout=5000)
+    check('the floes sink on every phone at once', host.locator('button.hf-cell').count() == 144)
+    last = cells[-1]
+    off = next(c for c in sides(last) if c not in cells)
+    fill(guest, cells[:-1] + [off])
+    done(guest)
+    check('guest waits after Done', eventually(guest, lambda: 'Your grid is in. Waiting for the others' in guest.locator('.ice-status').inner_text()))
+    check('the guest sees how many have answered', eventually(guest, lambda: '1 of 2 answered' in guest.locator('.ice-status').inner_text()))
+    check('a grid that went in can no longer change', guest.locator('button.hf-cell').count() == 0 and guest.locator('.hf-grid .hf-cell[data-mark=ice]').count() == 8)
+    fill(host, cells)
+    done(host)
+    check('everyone is in, so the grids are revealed', eventually(guest, lambda: guest.locator('.hf-rank').count() == 2))
+    check('most points first', guest.locator('.hf-rank').first.locator('.hf-rank-name').inner_text() == 'Ana')
+    check('your own row is marked', guest.locator('.hf-rank[data-me] .hf-rank-name').inner_text() == 'Budi (you)')
+    check('each row says how it went and how quickly', re.match(r'Perfect, \d+\.\d s', guest.locator('.hf-rank').first.locator('.hf-rank-how').inner_text()) is not None and guest.locator('.hf-rank').nth(1).locator('.hf-rank-how').inner_text().startswith('7 exact, 1 near, '))
+    ana = seat(guest, 'Ana')
+    check('a quick perfect grid scores 21 and a little more', 22 <= ana <= 24)
+    check('the host is told so', f'Every floe back in place, +{ana}' in host.locator('.ice-result').inner_text())
+    check('a grid with a near miss scores it, no speed bonus', eventually(guest, lambda: seat(guest, 'Budi') == 15) and '7 exact, 1 near, 0 wrong, +15' in guest.locator('.ice-result').inner_text())
+    check('each phone marks its own grid', guest.locator('.hf-grid .hf-cell[data-mark=near]').count() == 1 and host.locator('.hf-grid .hf-cell[data-mark=exact]').count() == 8)
+    check('Pip names the quickest perfect grid', eventually(guest, lambda: '1 rebuilt it perfectly. Ana was quickest.' in pip(guest)))
+    host.click('button:has-text("Next round now")')
+    check('next round starts on every phone', eventually(guest, lambda: guest.locator('.hf-rank').count() == 0 and '2 of 10' in guest.locator('.match-head').inner_text()))
+
+    # Round 2: the guest fills two and never presses Done, the host fills nothing; the clock sends both
+    cells = floes(guest)
+    fill(guest, cells[:2])
+    check('time up sends what each phone has filled', eventually(guest, lambda: guest.locator('.hf-rank').count() == 2, 25000))
+    check('two exact cells rank first', guest.locator('.hf-rank').first.locator('.hf-rank-name').inner_text() == 'Budi (you)')
+    check('the guest scores them', '2 exact, 0 near, 0 wrong, +4' in guest.locator('.ice-result').inner_text() and eventually(guest, lambda: seat(guest, 'Budi') == 19))
+    check('the host is told nothing was filled', 'Time. Nothing filled' in host.locator('.ice-result').inner_text())
+    check('Pip names the top score', eventually(guest, lambda: 'Budi scored the most, +4.' in pip(guest)))
+    host.click('button:has-text("End game")')
+    check('ending the game shows results everywhere', eventually(guest, lambda: guest.locator('[data-room-phase="results"]').count() == 1))
+    check('the right player wins', 'Ana' in guest.locator('#results-title').inner_text())
+    host.close()
+    guest.close()
 
     # ---------- Reduced motion: the floes still show ----------
     rm = b.new_context(viewport={'width': 1280, 'height': 900}, locale='en-US', reduced_motion='reduce')
