@@ -548,16 +548,16 @@ export const GAMES: Game[] = [
         tagline: 'Build the block shape that matches its top, front and side views.',
         steps: [
           'See a shape from the top, the front and the side.',
-          'Stack blocks on the grid until it matches all three.',
-          'The first correct build wins the round.',
+          'Tap squares to stack blocks until your views match all three.',
+          'A right build scores, more the sooner it lands.',
         ],
       },
       id: {
         tagline: 'Susun bentuk balok sesuai tampak atas, depan, dan samping.',
         steps: [
           'Lihat sebuah bentuk dari atas, depan, dan samping.',
-          'Tumpuk balok di grid sampai cocok dengan ketiganya.',
-          'Susunan benar pertama memenangkan ronde.',
+          'Ketuk kotak untuk menumpuk balok sampai ketiga tampaknya cocok.',
+          'Susunan yang benar dapat poin, makin cepat makin banyak.',
         ],
       },
     },
