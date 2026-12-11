@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Pip, type PipPose } from '../../components/Pip'
 import { SpeechBubble } from '../../components/SpeechBubble'
-import { useReducedMotion } from '../../hooks/usePreferences'
 import { useT } from '../../i18n'
 import { buzzDevice, play } from '../../lib/sound'
-import { AnswerClock, AnswerForm } from '../iceberg-sum/Board'
 import type { LocalRoundProps } from '../types'
-import { QUESTION_MS, QUESTION_POINTS, answerType, checkPlacement, emptyPlacement, makeRound, newSeed, nextOpen, readGlintOptions, type PlaceCheck, type Placed } from './logic'
-import { AnswerList, GemChoices, GlintGrid, NumberPad, Tray } from './Board'
-import { useGemName, useQuestionText } from './text'
+import { QUESTION_MS, QUESTION_POINTS, answerType, checkPlacement, makeRound, newSeed, readGlintOptions, type PlaceCheck } from './logic'
+import { AnswerList, AskPanel, GlintGrid, PlacePanel } from './Board'
+import { useGridInView, usePlacing } from './hooks'
 
 type Outcome = { check: PlaceCheck; right: number; points: number }
 
@@ -19,15 +17,11 @@ type Outcome = { check: PlaceCheck; right: number; points: number }
  */
 export function GlintRound({ depth, options, streak, last, paused, onPoint, onWrong, onNext }: LocalRoundProps) {
   const t = useT()
-  const gemName = useGemName()
-  const ask = useQuestionText()
   const o = useMemo(() => readGlintOptions(options), [options])
   const [seed] = useState(newSeed)
   const round = useMemo(() => makeRound(depth, seed, o.questions), [depth, seed, o.questions])
   const placeMs = o.time * 1000
   const [looked, setLooked] = useState(0)
-  const [placed, setPlaced] = useState<Placed[]>(() => emptyPlacement(round))
-  const [selected, setSelected] = useState<number | null>(0)
   const [placeLeft, setPlaceLeft] = useState(placeMs)
   const [placingDone, setPlacingDone] = useState(false)
   const [answers, setAnswers] = useState<(number | null)[]>([])
@@ -39,6 +33,8 @@ export function GlintRound({ depth, options, streak, last, paused, onPoint, onWr
   // Placing ends with Done, or by itself when its clock runs out
   const phase = outcome ? 'reveal' : looked < round.lookMs ? 'look' : !placingDone && placeLeft > 0 ? 'place' : 'ask'
   const q = phase === 'ask' ? round.questions[qi] : null
+  const placing = usePlacing(round, phase === 'place')
+  const { placed } = placing
 
   // The look clock only runs while the game does, so a pause never costs a moment of looking
   useEffect(() => {
@@ -67,74 +63,16 @@ export function GlintRound({ depth, options, streak, last, paused, onPoint, onWr
     if (phase === 'place' || phase === 'ask') play('tap')
   }, [phase, qi])
 
-  // Done may leave the page scrolled down to the panel; a "where" question needs the whole grid
-  const reduced = useReducedMotion()
   const boardRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (phase !== 'ask') return
-    const sea = boardRef.current?.querySelector<HTMLElement>('.gg-sea')
-    if (!sea) return
-    const top = sea.getBoundingClientRect().top
-    if (top < parseFloat(getComputedStyle(sea).scrollMarginTop) || top > window.innerHeight) sea.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' })
-    // only as the questions begin
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase])
+  useGridInView(boardRef, phase === 'ask')
 
   /* ---------- Placing ---------- */
 
   const finishPlacing = () => {
     if (placingDone) return
     setPlacingDone(true)
-    setSelected(null)
+    placing.letGo()
   }
-  const pickGem = (i: number) => {
-    if (phase !== 'place') return
-    setSelected((s) => (s === i ? null : i))
-    play('tap')
-  }
-
-  const onCell = (c: number) => {
-    if (phase !== 'place') return
-    const here = placed.findIndex((p) => p.cell === c)
-    if (here >= 0) {
-      // Tapping the gem in hand lifts it back to the tray; tapping another picks it up
-      if (here === selected) setPlaced((ps) => ps.map((p, i) => (i === here ? { ...p, cell: null } : p)))
-      else setSelected(here)
-      play('tap')
-      return
-    }
-    if (selected === null) return
-    const next = placed.map((p, i) => (i === selected ? { ...p, cell: c } : p))
-    setPlaced(next)
-    if (next[selected].number !== null) setSelected(nextOpen(next, selected))
-    play('tap')
-  }
-
-  const setNumber = (n: number) => {
-    if (phase !== 'place' || selected === null) return
-    const next = placed.map((p, i) => (i === selected ? { ...p, number: n } : p))
-    setPlaced(next)
-    if (next[selected].cell !== null) setSelected(nextOpen(next, selected))
-    play('tap')
-  }
-
-  // Keys 1 to 9 give the gem in hand its number
-  const numberRef = useRef(setNumber)
-  useEffect(() => {
-    numberRef.current = setNumber
-  })
-  useEffect(() => {
-    if (phase !== 'place') return
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement)?.tagName === 'INPUT') return
-      if (/^[1-9]$/.test(e.key)) {
-        e.preventDefault()
-        numberRef.current(Number(e.key))
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [phase])
 
   /* ---------- Questions ---------- */
 
@@ -178,7 +116,6 @@ export function GlintRound({ depth, options, streak, last, paused, onPoint, onWr
 
   const n = round.gems.length
   const nq = round.questions.length
-  const placedCount = placed.filter((p) => p.cell !== null).length
 
   /* What Pip says, and how he stands */
   let line = t('glint.pipLook', { n, s: (round.lookMs / 1000).toLocaleString() })
@@ -205,7 +142,7 @@ export function GlintRound({ depth, options, streak, last, paused, onPoint, onWr
     phase === 'look'
       ? ({ kind: 'look', round } as const)
       : phase === 'place'
-        ? ({ kind: 'place', round, placed, selected, onCell } as const)
+        ? ({ kind: 'place', round, placed, selected: placing.selected, onCell: placing.onCell } as const)
         : phase === 'ask'
           ? ({ kind: 'ask', round, onCell: q && answerType(q) === 'cell' ? (c: number) => answer(c) : undefined } as const)
           : ({ kind: 'reveal', round, placed, check: outcome!.check } as const)
@@ -225,51 +162,9 @@ export function GlintRound({ depth, options, streak, last, paused, onPoint, onWr
       <div className="ice-panel gg-panel">
         {phase === 'look' && <p className="ice-status">{t('glint.watch', { n })}</p>}
 
-        {phase === 'place' && !hidden && (
-          <div className="gg-place">
-            <Tray round={round} placed={placed} selected={selected} onPick={pickGem} />
-            {selected !== null ? (
-              <div className="gg-hand">
-                <p className="gg-hint">{placed[selected].cell === null ? t('glint.hintPlace', { gem: gemName(round.gems[selected]) }) : t('glint.hintNumber', { gem: gemName(round.gems[selected]) })}</p>
-                <NumberPad value={placed[selected].number} gem={gemName(round.gems[selected])} onPick={setNumber} />
-              </div>
-            ) : (
-              <p className="gg-hint">{placedCount === n ? t('glint.hintAll') : t('glint.hintPick')}</p>
-            )}
-            <div className="gg-bar">
-              <p className="gg-count">{t('glint.placed', { k: placedCount, n })}</p>
-              <div className="gg-bar-end">
-                <button type="button" className="btn btn-primary" disabled={!placedCount} onClick={finishPlacing}>
-                  {t('glint.done')}
-                </button>
-                <AnswerClock left={placeLeft} total={placeMs} />
-              </div>
-            </div>
-          </div>
-        )}
+        {phase === 'place' && !hidden && <PlacePanel round={round} placing={placing} left={placeLeft} total={placeMs} onDone={finishPlacing} />}
 
-        {phase === 'ask' && q && !hidden && (
-          <div className="gg-ask" key={qi}>
-            <div className="gg-ask-head">
-              <p className="gg-ask-n">{t('glint.questionOf', { k: qi + 1, n: nq })}</p>
-              <AnswerClock left={qLeft} total={QUESTION_MS} />
-            </div>
-            {answerType(q) === 'number' && <AnswerForm label={ask(round, q)} onAnswer={answer} />}
-            {answerType(q) === 'cell' && (
-              <p className="gg-ask-q" role="status">
-                {ask(round, q)} <span className="gg-hint">{t('glint.hintWhere')}</span>
-              </p>
-            )}
-            {q.kind === 'most' && (
-              <>
-                <p className="gg-ask-q" role="status">
-                  {ask(round, q)}
-                </p>
-                <GemChoices round={round} q={q} onPick={answer} />
-              </>
-            )}
-          </div>
-        )}
+        {phase === 'ask' && q && !hidden && <AskPanel key={qi} round={round} q={q} k={qi} left={qLeft} onAnswer={answer} />}
 
         {phase === 'reveal' && outcome && (
           <div className="gg-reveal">

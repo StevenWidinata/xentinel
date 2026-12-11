@@ -1,9 +1,11 @@
-"""Glint Grid, played for real, solo.
+"""Glint Grid, played for real: solo, and a room of two phones.
 
 The test reads the gems off the grid while they show, puts them back (right, in the wrong
 squares, with wrong numbers, then too slowly) and answers every question from what it saw.
 
-    npx vite build && npx vite preview --port 4179
+The room part needs a build with Supabase keys (or VITE_ROOMS_LOCAL=1).
+
+    VITE_ROOMS_LOCAL=1 npx vite build && npx vite preview --port 4179
     python tests/e2e/flows_glint_grid.py http://localhost:4179
 """
 import re
@@ -51,7 +53,11 @@ def score(pg):
 
 
 def pip(pg):
-    return pg.locator('.ice-host .speech-line').first.text_content() or ''
+    return pg.locator('.ice-host .speech-line, .room-pip .speech-line').first.text_content() or ''
+
+
+def seat(pg, who):
+    return int(pg.locator('.room-scores .seat', has_text=who).locator('.seat-score').inner_text().split()[0].replace('−', '-'))
 
 
 def result(pg):
@@ -271,6 +277,92 @@ with sync_playwright() as p:
     check('results show', eventually(pg, lambda: pg.locator('#results-title').is_visible()))
     check('results name the setup', '45 s to place, 3 questions' in pg.locator('.results-kicker').inner_text())
     check(f'more than one way of answering came up ({", ".join(sorted(kinds))})', len(kinds) >= 2)
+
+    # ---------- Room: two phones ----------
+    host = open_page(ctx)
+    host.goto(base + '/rooms?game=glint-grid')
+    host.get_by_role('group', name='Depth', exact=True).locator('label', has_text='Shallow').click()
+    host.fill('#create-name', 'Ana')
+    host.click('button:has-text("Open room")')
+    host.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+    code = re.search(r'room=([A-Z0-9]{6})', host.url).group(1)
+    host.get_by_role('group', name='Seconds to place', exact=True).locator('label', has_text='45').click()
+    check('lobby shows the setup', eventually(host, lambda: '45 s to place, 3 questions' in host.locator('.lobby-game').inner_text()))
+
+    guest = open_page(ctx)
+    guest.goto(f'{base}/rooms?join={code}')
+    guest.fill('#join-name', 'Budi')
+    guest.click('button:has-text("Join room")')
+    guest.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+    check('guest sees the setup', eventually(guest, lambda: '45 s to place, 3 questions' in guest.locator('.lobby-game').inner_text()))
+    eventually(host, lambda: host.locator('button:has-text("Start game")').is_enabled())
+    host.click('button:has-text("Start game")')
+
+    # Round 1: both place every gem; the host answers everything right, the guest everything wrong
+    host.wait_for_selector('.gg-board[data-phase=look]', timeout=20000)
+    guest.wait_for_selector('.gg-board[data-phase=look]', timeout=20000)
+    check('no buzzer in a room where everyone places', host.locator('.buzzer').count() == 0 and guest.locator('.buzzer').count() == 0)
+    check('every phone shows the same gems', eventually(guest, lambda: len(read_gems(guest)) == 5 and read_gems(guest) == read_gems(host)))
+    gems = look(guest)
+    host.wait_for_selector('.gg-board[data-phase=place]', timeout=5000)
+    check('the gems vanish on every phone at once', host.locator('button.gg-cell').count() == 36)
+    for name, (c, n) in gems.items():
+        place(guest, name, c, n)
+    done(guest)
+    check('the guest waits after Done', eventually(guest, lambda: 'Your gems are down. Waiting for the others' in guest.locator('.ice-status').inner_text()))
+    check('and sees how many are in', eventually(guest, lambda: '1 of 2 answered' in guest.locator('.ice-status').inner_text()))
+    check('placed gems can no longer move', guest.locator('button.gg-cell').count() == 0 and guest.locator('.gg-grid .gg-gem').count() == 5)
+    for name, (c, n) in gems.items():
+        place(host, name, c, n)
+    done(host)
+    check('everyone is down, so the questions start on both phones', eventually(guest, lambda: phase(guest) == 'ask') and eventually(host, lambda: phase(host) == 'ask'))
+    for k in range(3):
+        eventually(guest, lambda: f'Question {k + 1} of 3' in guest.locator('.gg-ask-n').inner_text(), 3000)
+        eventually(host, lambda: f'Question {k + 1} of 3' in host.locator('.gg-ask-n').inner_text(), 3000)
+        if k == 0:
+            check('both phones ask the same question', question(guest) == question(host))
+        answer(guest, gems, False, kinds)
+        if k == 0:
+            check('an answer locks in and waits for the others', eventually(guest, lambda: 'Answer in. Waiting for the others' in guest.locator('.gg-ask').inner_text()) and 'Question 1 of 3' in guest.locator('.gg-ask-n').inner_text())
+        answer(host, gems, True, kinds)
+    check('after the last answer the round is revealed', eventually(guest, lambda: guest.locator('.gg-rank').count() == 2))
+    check('most points first', guest.locator('.gg-rank').first.locator('.gg-rank-name').inner_text() == 'Ana')
+    check('your own row is marked', guest.locator('.gg-rank[data-me] .gg-rank-name').inner_text() == 'Budi (you)')
+    check('each row says how it went and how quickly', re.match(r'5 of 5 in place, 3 of 3 right, \d+\.\d s', guest.locator('.gg-rank').first.locator('.gg-rank-how').inner_text()) is not None)
+    check('quick right answers score 3 each', eventually(guest, lambda: seat(guest, 'Ana') == 24) and '5 of 5 in place, 5 numbers, 3 of 3 answers, +24' in host.locator('.ice-result').inner_text())
+    check('wrong answers score nothing', eventually(guest, lambda: seat(guest, 'Budi') == 15) and '0 of 3 answers, +15' in guest.locator('.ice-result').inner_text())
+    check('each phone lists its own answers', guest.locator('.gg-answer:not([data-right])').count() == 3 and host.locator('.gg-answer[data-right]').count() == 3)
+    check('each phone marks its own gems', guest.locator('.gg-grid .gg-cell[data-mark=right]').count() == 5)
+    check('Pip names whoever got everything', eventually(guest, lambda: 'Ana got every gem and every answer.' in pip(guest)))
+    host.click('button:has-text("Next round now")')
+    check('next round starts on every phone', eventually(guest, lambda: guest.locator('.gg-rank').count() == 0 and '2 of 3' in guest.locator('.match-head').inner_text()))
+
+    # Round 2: the guest places two and presses Done, the host never does; then a question nobody on the host answers
+    gems = look(guest)
+    host.wait_for_selector('.gg-board[data-phase=place]', timeout=5000)
+    names = list(gems)
+    for name in names[:2]:
+        place(guest, name, *gems[name])
+    done(guest)
+    check('the placing clock sends what the host has down', eventually(guest, lambda: phase(guest) == 'ask', 48000))
+    answer(guest, gems, True, kinds)
+    check('a question waits for its clock when someone has not answered', guest.locator('.gg-ask-n').inner_text() == 'Question 1 of 3')
+    check('the clock closes it and the next comes up', eventually(guest, lambda: 'Question 2 of 3' in guest.locator('.gg-ask-n').inner_text(), 15000))
+    answer(guest, gems, True, kinds)
+    answer(host, gems, False, kinds)
+    eventually(guest, lambda: 'Question 3 of 3' in guest.locator('.gg-ask-n').inner_text(), 3000)
+    answer(guest, gems, False, kinds)
+    answer(host, gems, False, kinds)
+    check('round 2 is revealed', eventually(guest, lambda: guest.locator('.gg-rank').count() == 2))
+    check('two gems and two quick answers score 12', '2 of 5 in place, 2 numbers, 2 of 3 answers, +12' in guest.locator('.ice-result').inner_text() and eventually(guest, lambda: seat(guest, 'Budi') == 27))
+    check('nothing down and nothing right scores nothing', '0 of 5 in place, 0 numbers, 0 of 3 answers, +0' in host.locator('.ice-result').inner_text())
+    check('the guest ranks first', guest.locator('.gg-rank').first.locator('.gg-rank-name').inner_text() == 'Budi (you)')
+    check('Pip names the top score', eventually(guest, lambda: 'Budi scored the most, +12.' in pip(guest)))
+    host.click('button:has-text("End game")')
+    check('ending the game shows results everywhere', eventually(guest, lambda: guest.locator('[data-room-phase="results"]').count() == 1))
+    check('the right player wins', 'Budi' in guest.locator('#results-title').inner_text())
+    host.close()
+    guest.close()
 
     # ---------- A phone ----------
     mp = open_page(b.new_context(viewport={'width': 390, 'height': 844}, locale='en-US', is_mobile=True, has_touch=True))

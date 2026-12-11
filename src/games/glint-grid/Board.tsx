@@ -1,6 +1,8 @@
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { useT } from '../../i18n'
-import type { Cut, Gem, PlaceCheck, Placed, Question, Round } from './logic'
+import { AnswerClock, AnswerForm } from '../iceberg-sum/Board'
+import { QUESTION_MS, answerType, type Cut, type Gem, type PlaceCheck, type Placed, type Question, type Round } from './logic'
+import type { Placing } from './hooks'
 import { useAnswerText, useGemName, useQuestionText } from './text'
 import './GlintGrid.css'
 
@@ -276,5 +278,97 @@ export function AnswerList({ round, answers }: { round: Round; answers: (number 
         )
       })}
     </ol>
+  )
+}
+
+/** The tray, the number pad for the gem in hand, and Done with the placing clock */
+export function PlacePanel({ round, placing, left, total, onDone }: { round: Round; placing: Placing; left: number; total: number; onDone: () => void }) {
+  const t = useT()
+  const gemName = useGemName()
+  const { placed, selected, count } = placing
+  const n = round.gems.length
+  return (
+    <div className="gg-place">
+      <Tray round={round} placed={placed} selected={selected} onPick={placing.pickGem} />
+      {selected !== null ? (
+        <div className="gg-hand">
+          <p className="gg-hint">{placed[selected].cell === null ? t('glint.hintPlace', { gem: gemName(round.gems[selected]) }) : t('glint.hintNumber', { gem: gemName(round.gems[selected]) })}</p>
+          <NumberPad value={placed[selected].number} gem={gemName(round.gems[selected])} onPick={placing.setNumber} />
+        </div>
+      ) : (
+        <p className="gg-hint">{count === n ? t('glint.hintAll') : t('glint.hintPick')}</p>
+      )}
+      <div className="gg-bar">
+        <p className="gg-count">{t('glint.placed', { k: count, n })}</p>
+        <div className="gg-bar-end">
+          <button type="button" className="btn btn-primary" disabled={!count} onClick={onDone}>
+            {t('glint.done')}
+          </button>
+          <AnswerClock left={left} total={total} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * One question with its clock, answered its own way: typed, a square tapped on the grid
+ * (the grid takes the tap), or one of four gems. Without onAnswer it is only shown, for
+ * someone watching or someone already answered
+ */
+export function AskPanel({ round, q, k, left, onAnswer, after }: { round: Round; q: Question; k: number; left: number; onAnswer?: (a: number) => void; after?: ReactNode }) {
+  const t = useT()
+  const ask = useQuestionText()
+  const type = answerType(q)
+  // Mount it with key={k}, so a typed answer never carries over to the next question
+  return (
+    <div className="gg-ask">
+      <div className="gg-ask-head">
+        <p className="gg-ask-n">{t('glint.questionOf', { k: k + 1, n: round.questions.length })}</p>
+        <AnswerClock left={left} total={QUESTION_MS} />
+      </div>
+      {type === 'number' && onAnswer ? (
+        <AnswerForm label={ask(round, q)} onAnswer={onAnswer} />
+      ) : (
+        <p className="gg-ask-q" role="status">
+          {ask(round, q)} {type === 'cell' && onAnswer && <span className="gg-hint">{t('glint.hintWhere')}</span>}
+        </p>
+      )}
+      {q.kind === 'most' && onAnswer && <GemChoices round={round} q={q} onPick={onAnswer} />}
+      {after}
+    </div>
+  )
+}
+
+export interface RankRow {
+  id: string
+  name: string
+  squares: number
+  right: number
+  points: number
+  ms: number | null
+}
+
+/** The room's ranking for a round: points, then the quicker; each row says how it went */
+export function Ranking({ rows, gems, questions, me }: { rows: RankRow[]; gems: number; questions: number; me: string }) {
+  const t = useT()
+  return (
+    <div className="gg-ranking">
+      <p className="gg-ranking-title">{t('glint.ranking')}</p>
+      <ol>
+        {rows.map((r, i) => (
+          <li key={r.id} className="gg-rank" data-me={r.id === me || undefined} data-scored={r.points > 0 || undefined}>
+            <span className="gg-rank-n" aria-hidden="true">
+              {r.ms === null ? '' : i + 1}
+            </span>
+            <span className="gg-rank-name">{r.id === me ? t('glint.youName', { name: r.name }) : r.name}</span>
+            <span className="gg-rank-how">
+              {r.ms === null ? t('glint.rankNone') : t('glint.rankHow', { s: r.squares, n: gems, q: r.right, nq: questions, t: (r.ms / 1000).toFixed(1) })}
+            </span>
+            <span className="gg-rank-points">{r.points > 0 ? `+${r.points}` : '0'}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
   )
 }

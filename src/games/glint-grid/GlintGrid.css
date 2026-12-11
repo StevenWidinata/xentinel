@@ -439,6 +439,54 @@ button.gg-cell:focus-visible {
   border-radius: var(--r-card);
 }
 
+/* ---------- The room's ranking ---------- */
+
+.gg-ranking-title {
+  margin: 0 0 var(--s-2);
+  color: var(--text-2);
+  font-size: var(--step--1);
+}
+.gg-ranking ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.gg-rank {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto 2.5rem;
+  align-items: baseline;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-2);
+  border-bottom: 1px solid var(--line);
+  box-shadow: inset 3px 0 0 transparent;
+}
+.gg-rank[data-me] {
+  box-shadow: inset 3px 0 0 var(--red);
+}
+.gg-rank-n {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.gg-rank-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.gg-rank-how {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.gg-rank-points {
+  color: var(--text-3);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.gg-rank[data-scored] .gg-rank-points {
+  color: var(--text);
+}
+
 @media (max-width: 760px) {
   .gg-sea {
     --gap: 2px;
@@ -450,5 +498,22 @@ button.gg-cell:focus-visible {
   }
   .gg-pad-n {
     min-height: 40px;
+  }
+}
+
+@media (max-width: 760px) {
+  .gg-rank {
+    grid-template-columns: 1.25rem minmax(0, 1fr) 2.5rem;
+    gap: var(--s-1) var(--s-2);
+  }
+  /* On a phone the tally drops under the name */
+  .gg-rank-how {
+    grid-row: 2;
+    grid-column: 2;
+    font-size: var(--step--1);
+  }
+  .gg-rank-points {
+    grid-row: 1;
+    grid-column: 3;
   }
 }
