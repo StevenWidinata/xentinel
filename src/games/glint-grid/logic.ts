@@ -37,12 +37,12 @@ interface Level {
 }
 
 export const LEVELS: Record<Depth, Level> = {
-  shallow: { size: 6, gems: 5, lookMs: 8000 },
-  mid: { size: 7, gems: 7, lookMs: 9000 },
-  deep: { size: 8, gems: 9, lookMs: 10000 },
+  shallow: { size: 5, gems: 4, lookMs: 10000 },
+  mid: { size: 6, gems: 5, lookMs: 12000 },
+  deep: { size: 7, gems: 7, lookMs: 14000 },
 }
-export const MAX_SIZE = 8
-export const MAX_GEMS = 9
+export const MAX_SIZE = 7
+export const MAX_GEMS = 7
 
 /* ---------- Scoring ---------- */
 
@@ -52,7 +52,7 @@ export const QUESTION_POINTS = 2
 /** In a room a question answered right and fast earns up to this much more */
 export const SPEED_BONUS = 1
 /** Seconds to answer each question */
-export const QUESTION_MS = 12000
+export const QUESTION_MS = 15000
 
 /* ---------- Options ---------- */
 
@@ -176,7 +176,10 @@ export function makeRound(depth: Depth, seed: number, questions: number = DEFAUL
   let kinds: QuestionKind[] = []
   for (let tries = 0; asked.length < questions && tries < 200; tries++) {
     if (!kinds.length) kinds = d.shuffle(QUESTION_KINDS)
-    const q = ask(d, kinds.pop()!, size, gems)
+    // A few goes at each kind before moving on, so a small layout still mixes kinds
+    const kind = kinds.pop()!
+    let q: Question | null = null
+    for (let go = 0; !q && go < 4; go++) q = ask(d, kind, size, gems)
     if (q && !asked.some((a) => JSON.stringify(a) === JSON.stringify(q))) asked.push(q)
   }
   return { size, gems, lookMs, questions: asked }

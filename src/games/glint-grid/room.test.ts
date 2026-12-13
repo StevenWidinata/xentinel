@@ -40,9 +40,9 @@ describe('what travels through a room', () => {
 describe('scoring a player', () => {
   it('gives everything right 3 a gem, and 2 or 3 a question by speed', () => {
     const quick = scorePlayer(round, { place: { placed: perfect, ms: 20000 }, answers: rightAnswers(2000) }, PLACE, 'Ana')
-    expect(quick).toMatchObject({ squares: 5, numbers: 5, right: 3, points: 15 + 9, ms: 26000 })
+    expect(quick).toMatchObject({ squares: 4, numbers: 4, right: 3, points: 12 + 9, ms: 26000 })
     const slow = scorePlayer(round, { place: { placed: perfect, ms: 20000 }, answers: rightAnswers(QUESTION_MS - 500) }, PLACE, 'Budi')
-    expect(slow.points).toBe(15 + 6)
+    expect(slow.points).toBe(12 + 6)
   })
   it('counts nothing for someone who sent nothing, and ranks them as such', () => {
     expect(scorePlayer(round, undefined, PLACE, 'Eka')).toEqual({ name: 'Eka', squares: 0, numbers: 0, right: 0, points: 0, ms: null })
@@ -57,7 +57,7 @@ describe('scoring a player', () => {
     const late = scorePlayer(round, { place: { placed: perfect, ms: PLACE + LATE_MS + 1 }, answers: [{ answer: round.questions[0].answer, ms: QUESTION_MS + LATE_MS + 1 }] }, PLACE, 'Dewi')
     expect(late).toMatchObject({ squares: 0, right: 0, points: 0 })
     const justIn = scorePlayer(round, { place: { placed: perfect, ms: PLACE + 1000 }, answers: [{ answer: round.questions[0].answer, ms: QUESTION_MS + 1000 }] }, PLACE, 'Dewi')
-    expect(justIn).toMatchObject({ squares: 5, right: 1, points: 15 + 2 })
+    expect(justIn).toMatchObject({ squares: 4, right: 1, points: 12 + 2 })
   })
   it('throws out an answer that does not fit its question, such as a gem that was not offered', () => {
     const r = makeRound('shallow', 11, 5)

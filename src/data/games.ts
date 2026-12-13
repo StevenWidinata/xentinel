@@ -394,7 +394,7 @@ export const GAMES: Game[] = [
     slug: 'glint-grid',
     name: 'Glint Grid',
     group: 'memory',
-    difficulty: 'deep',
+    difficulty: 'mid',
     modes: ALL,
     players: { room: [2, 12] },
     minutes: 10,
@@ -403,7 +403,7 @@ export const GAMES: Game[] = [
       en: {
         tagline: 'Remember where each gem sits and the number it carries.',
         steps: [
-          'Gems with numbers appear on a large grid.',
+          'A few gems with numbers appear on a grid: 4 on Shallow, 7 on Deep.',
           'Put every gem back in its square, with its number.',
           'Then race through quick questions about where the gems really were.',
         ],
@@ -411,7 +411,7 @@ export const GAMES: Game[] = [
       id: {
         tagline: 'Ingat letak setiap permata dan angka yang dibawanya.',
         steps: [
-          'Permata berangka muncul di grid besar.',
+          'Beberapa permata berangka muncul di grid: 4 di Dangkal, 7 di Dalam.',
           'Kembalikan tiap permata ke kotaknya, lengkap dengan angkanya.',
           'Lalu jawab cepat pertanyaan tentang letak permata yang sebenarnya.',
         ],

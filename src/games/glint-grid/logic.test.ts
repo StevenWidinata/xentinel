@@ -5,6 +5,9 @@ import {
   CUTS,
   DEFAULT_OPTIONS,
   LEVELS,
+  MAX_GEMS,
+  MAX_SIZE,
+  QUESTION_MS,
   QUESTION_KINDS,
   answerType,
   best,
@@ -25,6 +28,17 @@ const DEPTHS: Depth[] = ['shallow', 'mid', 'deep']
 const SEEDS = Array.from({ length: 300 }, (_, i) => (i * 2654435761 + 3) >>> 0)
 
 describe('dealing a round', () => {
+  it('is kinder the shallower it goes: a smaller grid, fewer gems, and more time to look', () => {
+    expect(DEPTHS.map((d) => [LEVELS[d].size, LEVELS[d].gems, LEVELS[d].lookMs])).toEqual([
+      [5, 4, 10000],
+      [6, 5, 12000],
+      [7, 7, 14000],
+    ])
+    expect(QUESTION_MS).toBe(15000)
+    expect(Math.max(...DEPTHS.map((d) => LEVELS[d].size))).toBe(MAX_SIZE)
+    expect(Math.max(...DEPTHS.map((d) => LEVELS[d].gems))).toBe(MAX_GEMS)
+  })
+
   it('is the same for the same seed, depth and question count, on every phone', () => {
     for (const depth of DEPTHS) for (const s of SEEDS.slice(0, 20)) expect(makeRound(depth, s, 5)).toEqual(makeRound(depth, s, 5))
   })
