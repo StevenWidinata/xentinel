@@ -366,7 +366,7 @@ export const GAMES: Game[] = [
     slug: 'hidden-floes',
     name: 'Hidden Floes',
     group: 'memory',
-    difficulty: 'mid',
+    difficulty: 'shallow',
     modes: ALL,
     players: { room: [2, 12] },
     minutes: 8,
@@ -375,7 +375,7 @@ export const GAMES: Game[] = [
       en: {
         tagline: 'Floes appear on the grid, then sink. Put them back where they were.',
         steps: [
-          'Blocks of ice flash onto a 12 × 12 grid.',
+          'A few blocks of ice show on a grid: 8 × 8 on Shallow, up to 12 × 12 on Deep.',
           'They sink. Rebuild them from memory.',
           'Exact cells score most, a cell just beside one a little. Wrong cells cost a point.',
         ],
@@ -383,7 +383,7 @@ export const GAMES: Game[] = [
       id: {
         tagline: 'Bongkahan es muncul di grid lalu tenggelam. Kembalikan ke tempatnya.',
         steps: [
-          'Balok es muncul sekilas di grid 12 × 12.',
+          'Beberapa balok es muncul di grid: 8 × 8 di Dangkal, sampai 12 × 12 di Dalam.',
           'Baloknya tenggelam. Susun kembali dari ingatan.',
           'Kotak tepat dapat poin terbanyak, kotak di sebelahnya sedikit. Kotak salah mengurangi satu poin.',
         ],

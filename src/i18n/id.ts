@@ -706,7 +706,7 @@ export const id: Dict = {
   },
   floes: {
     time: 'Detik untuk menyusun',
-    timeHint: 'Kedalaman menentukan berapa bongkahan yang muncul, seberapa besar, dan berapa lama',
+    timeHint: 'Kedalaman menentukan grid, berapa bongkahan yang muncul, seberapa besar, dan berapa lama',
     summary: '{s} dtk untuk menyusun',
     cell: 'Baris {r}, kolom {c}',
     markIce: '{cell}: es',

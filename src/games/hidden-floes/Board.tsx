@@ -1,10 +1,10 @@
 import { useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { useT } from '../../i18n'
-import { CELLS, SIZE, colOf, rowOf, type Cell, type Check, type Field } from './logic'
+import { colOf, rowOf, type Cell, type Check, type Field } from './logic'
 import './HiddenFloes.css'
 
 /*
-  The Hidden Floes board: a square of dark water ruled into a 12 by 12 grid. While the
+  The Hidden Floes board: a square of dark water ruled into a grid, 8, 10 or 12 a side. While the
   floes show, they sit on it as blocks of ice, and a thin bar drains for the time left to
   look. Then the water is empty and every cell is a switch to put ice back. At the reveal
   every cell is marked: exact ice, a near miss (with a ring, and the cell it stood for
@@ -22,8 +22,8 @@ export type GridView =
 
 type Mark = 'ice' | 'exact' | 'near' | 'wrong' | 'missed' | 'stood' | null
 
-function marksFor(view: GridView): Mark[] {
-  const marks: Mark[] = Array(CELLS).fill(null)
+function marksFor(view: GridView, size: number): Mark[] {
+  const marks: Mark[] = Array(size * size).fill(null)
   if (view.kind === 'look') for (const c of view.field.cells) marks[c] = 'ice'
   else if (view.kind === 'rebuild') for (const c of view.filled) marks[c] = 'ice'
   else {
@@ -38,19 +38,21 @@ function marksFor(view: GridView): Mark[] {
 }
 
 interface GridProps {
+  /** The grid's side, in cells */
+  size: number
   view: GridView
   /** The water goes still and empty while the game is paused */
   hidden?: boolean
 }
 
-export function FloeGrid({ view, hidden }: GridProps) {
+export function FloeGrid({ size, view, hidden }: GridProps) {
   const t = useT()
-  const marks = marksFor(view)
+  const marks = marksFor(view, size)
   const live = view.kind === 'rebuild' && !!view.onFlip
   const [focus, setFocus] = useState<Cell>(0)
   const cellRefs = useRef<(HTMLButtonElement | null)[]>([])
 
-  const name = (c: Cell) => t('floes.cell', { r: rowOf(c) + 1, c: colOf(c) + 1 })
+  const name = (c: Cell) => t('floes.cell', { r: rowOf(c, size) + 1, c: colOf(c, size) + 1 })
   const markLabel = (c: Cell, m: Mark) => {
     if (m === 'exact') return t('floes.markExact', { cell: name(c) })
     if (m === 'near') return t('floes.markNear', { cell: name(c) })
@@ -62,12 +64,14 @@ export function FloeGrid({ view, hidden }: GridProps) {
 
   const move = (e: KeyboardEvent, c: Cell) => {
     let next = c
-    if (e.key === 'ArrowRight') next = colOf(c) < SIZE - 1 ? c + 1 : c
-    else if (e.key === 'ArrowLeft') next = colOf(c) > 0 ? c - 1 : c
-    else if (e.key === 'ArrowDown') next = rowOf(c) < SIZE - 1 ? c + SIZE : c
-    else if (e.key === 'ArrowUp') next = rowOf(c) > 0 ? c - SIZE : c
-    else if (e.key === 'Home') next = c - colOf(c)
-    else if (e.key === 'End') next = c - colOf(c) + SIZE - 1
+    const col = colOf(c, size)
+    const row = rowOf(c, size)
+    if (e.key === 'ArrowRight') next = col < size - 1 ? c + 1 : c
+    else if (e.key === 'ArrowLeft') next = col > 0 ? c - 1 : c
+    else if (e.key === 'ArrowDown') next = row < size - 1 ? c + size : c
+    else if (e.key === 'ArrowUp') next = row > 0 ? c - size : c
+    else if (e.key === 'Home') next = c - col
+    else if (e.key === 'End') next = c - col + size - 1
     else return
     e.preventDefault()
     setFocus(next)
@@ -88,7 +92,7 @@ export function FloeGrid({ view, hidden }: GridProps) {
       {hidden ? (
         <p className="hf-hidden">{t('floes.hidden')}</p>
       ) : (
-        <div className="hf-grid" role={live ? 'group' : 'img'} aria-label={live ? label : `${label}. ${summaryOf(view, t)}`} style={{ '--size': SIZE } as CSSProperties}>
+        <div className="hf-grid" role={live ? 'group' : 'img'} aria-label={live ? label : `${label}. ${summaryOf(view, t)}`} style={{ '--size': size } as CSSProperties}>
           {marks.map((m, c) =>
             live ? (
               <button

@@ -136,6 +136,7 @@ export function FloesRound({ depth, options, streak, last, paused, onPoint, onWr
     <div className="ice-board hf-board" data-phase={phase}>
       <div className="ice-stage">
         <FloeGrid
+          size={field.size}
           hidden={hidden}
           view={
             phase === 'look'

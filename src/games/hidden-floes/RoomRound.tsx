@@ -94,7 +94,7 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
         if (msg.type !== 'answer') return
         const a = answerSchema.safeParse(msg.data)
         if (!a.success || a.data.round !== roundNo || a.data.seed !== seed) return
-        if (answers.current.has(msg.from) || !validFilled(a.data.filled)) return
+        if (answers.current.has(msg.from) || !validFilled(a.data.filled, field.size)) return
         answers.current.set(msg.from, { filled: a.data.filled, at: Date.now() })
         if (room.isHost) accept(msg.from)
       }),
@@ -228,7 +228,7 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
   return (
     <div className="ice-board hf-board" data-phase={revealed ? 'reveal' : looking ? 'look' : 'rebuild'}>
       <div className="ice-stage">
-        <FloeGrid view={view} />
+        <FloeGrid size={field.size} view={view} />
       </div>
 
       <div className="ice-panel hf-panel">

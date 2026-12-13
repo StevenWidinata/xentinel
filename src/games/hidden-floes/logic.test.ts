@@ -27,7 +27,7 @@ const SEEDS = Array.from({ length: 300 }, (_, i) => (i * 2654435761 + 7) >>> 0)
 /** A hand-made field: floes given as [row, column] cells */
 const fieldOf = (...floes: [number, number][][]): Field => {
   const fs = floes.map((f) => f.map(([r, k]) => r * SIZE + k).sort((a, b) => a - b))
-  return { floes: fs, cells: fs.flat().sort((a, b) => a - b), lookMs: 4000 }
+  return { size: SIZE, floes: fs, cells: fs.flat().sort((a, b) => a - b), lookMs: 4000 }
 }
 const at = (r: number, k: number) => r * SIZE + k
 
@@ -39,6 +39,13 @@ describe('the grid', () => {
     expect(around(at(11, 5))).toHaveLength(5)
     expect(around(at(5, 5))).toHaveLength(8)
     expect([rowOf(at(3, 7)), colOf(at(3, 7))]).toEqual([3, 7])
+  })
+
+  it('works on a smaller grid too', () => {
+    // On an 8 by 8 grid, cell 7 is the top right corner and 63 the bottom right
+    expect(sides(7, 8).sort((a, b) => a - b)).toEqual([6, 15])
+    expect(around(63, 8).sort((a, b) => a - b)).toEqual([54, 55, 62])
+    expect([rowOf(20, 8), colOf(20, 8)]).toEqual([2, 4])
   })
 })
 
@@ -54,18 +61,26 @@ describe('dealing a field', () => {
         expect(f.floes.map((x) => x.length).sort()).toEqual([...LEVELS[depth].sizes].sort())
         expect(f.cells).toHaveLength(LEVELS[depth].sizes.reduce((a, b) => a + b, 0))
         expect(f.lookMs).toBe(LEVELS[depth].lookMs)
+        expect(f.size).toBe(LEVELS[depth].grid)
       }
-    expect(LEVELS.shallow.lookMs).toBeGreaterThan(LEVELS.mid.lookMs)
-    expect(LEVELS.mid.lookMs).toBeGreaterThan(LEVELS.deep.lookMs)
+  })
+
+  it('is kinder the shallower it goes: a smaller grid, fewer and smaller floes, a longer look', () => {
+    expect(DEPTHS.map((d) => LEVELS[d].grid)).toEqual([8, 10, 12])
+    expect(DEPTHS.map((d) => LEVELS[d].lookMs)).toEqual([8000, 6000, 5000])
+    expect(DEPTHS.map((d) => LEVELS[d].sizes.length)).toEqual([2, 3, 4])
+    expect(Math.max(...DEPTHS.flatMap((d) => LEVELS[d].sizes))).toBeLessThanOrEqual(4)
+    expect(LEVELS.deep.grid).toBe(SIZE)
   })
 
   it('makes every floe one joined shape, on the grid', () => {
     for (const depth of DEPTHS)
       for (const s of SEEDS)
         for (const floe of makeField(depth, s).floes) {
-          expect(floe.every((c) => c >= 0 && c < CELLS)).toBe(true)
+          const g = LEVELS[depth].grid
+          expect(floe.every((c) => c >= 0 && c < g * g)).toBe(true)
           const reached = new Set([floe[0]])
-          for (let k = 0; k < floe.length; k++) for (const c of floe) if (reached.has(c)) for (const n of sides(c)) if (floe.includes(n)) reached.add(n)
+          for (let k = 0; k < floe.length; k++) for (const c of floe) if (reached.has(c)) for (const n of sides(c, g)) if (floe.includes(n)) reached.add(n)
           expect(reached.size).toBe(floe.length)
         }
   })
@@ -73,11 +88,11 @@ describe('dealing a field', () => {
   it('never lets two floes overlap or touch, even corner to corner', () => {
     for (const depth of DEPTHS)
       for (const s of SEEDS) {
-        const { floes } = makeField(depth, s)
+        const { floes, size } = makeField(depth, s)
         // Each cell's floe; a cell on or beside another floe is a clash. One expect per field keeps this quick
         const owner = new Map<number, number>()
         floes.forEach((f, i) => f.forEach((c) => owner.set(c, i)))
-        const clashes = floes.flatMap((f, i) => f.flatMap((c) => [c, ...around(c)].filter((n) => owner.has(n) && owner.get(n) !== i)))
+        const clashes = floes.flatMap((f, i) => f.flatMap((c) => [c, ...around(c, size)].filter((n) => owner.has(n) && owner.get(n) !== i)))
         expect(clashes, `${depth} seed ${s}`).toEqual([])
       }
   })
@@ -92,7 +107,7 @@ describe('dealing a field', () => {
         shapes.add(floe.map((c) => `${rowOf(c) - r0},${colOf(c) - k0}`).join(' '))
         floe.forEach((c) => rows.add(rowOf(c)))
       }
-    expect(shapes.size).toBeGreaterThan(30)
+    expect(shapes.size).toBeGreaterThan(20)
     expect(rows.size).toBe(SIZE)
   })
 })
@@ -198,6 +213,9 @@ describe('checking a rebuild', () => {
     expect(validFilled([3, 3])).toBe(false)
     expect(validFilled([1.5])).toBe(false)
     expect(validFilled(['4'])).toBe(false)
+    // A grid of 8 a side ends at cell 63
+    expect(validFilled([63], 8)).toBe(true)
+    expect(validFilled([64], 8)).toBe(false)
   })
 })
 

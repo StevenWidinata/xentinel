@@ -14,7 +14,8 @@ from playwright.sync_api import sync_playwright
 
 base = sys.argv[1]
 errors, results = [], []
-SIZE = 12
+# The grid's side: 8 on shallow, 10 on mid, 12 on deep. Set before each part
+SIZE = 10
 
 INIT = """
 localStorage.setItem('xentinel-settings', JSON.stringify({ state: { muted: true, countdown: false }, version: 1 }));
@@ -117,7 +118,7 @@ with sync_playwright() as p:
     check('only solo and a room are offered', eventually(pg, lambda: way.locator('input[type=radio]').count() == 2))
     clock = pg.get_by_role('group', name='Seconds to rebuild', exact=True)
     check('setup offers 20, 30 or 45 seconds, 30 by default', clock.locator('input[type=radio]').count() == 3 and clock.locator('input[value="30"]').is_checked())
-    check('the setup says depth sets the floes', 'Depth sets how many floes' in clock.inner_text())
+    check('the setup says depth sets the floes', 'Depth sets the grid' in clock.inner_text())
     rounds = pg.get_by_role('group', name='Rounds', exact=True)
     check('5, 8 or 10 rounds, 10 by default', rounds.locator('input[type=radio]').count() == 3 and rounds.locator('input[value="10"]').is_checked())
     clock.locator('label', has_text='20').click()
@@ -128,10 +129,10 @@ with sync_playwright() as p:
     # ---------- Round 1: look, with a pause in it, then a perfect grid ----------
     pg.wait_for_selector('.hf-board[data-phase=look]')
     started = pg.evaluate('performance.now()')
-    check('Pip gives the floes and the time to look', '4 floes, 4 seconds' in pip(pg))
-    check('the floes show on a 12 by 12 grid, nothing to tap yet', pg.locator('.hf-grid .hf-cell').count() == 144 and pg.locator('button.hf-cell').count() == 0)
+    check('Pip gives the floes and the time to look', '3 floes, 6 seconds' in pip(pg))
+    check('mid has a 10 by 10 grid, nothing to tap yet', pg.locator('.hf-grid .hf-cell').count() == 100 and pg.locator('button.hf-cell').count() == 0)
     cells = pg.evaluate(ICE)
-    check('mid shows 14 cells of ice', len(cells) == 14)
+    check('mid shows 8 cells of ice', len(cells) == 8)
     check('a bar drains for the time left to look', pg.locator('.hf-look-bar').count() == 1)
     pg.wait_for_timeout(1000)
     pg.keyboard.press('p')
@@ -141,10 +142,10 @@ with sync_playwright() as p:
     check('resuming shows the same floes', eventually(pg, lambda: pg.evaluate(ICE) == cells))
     pg.wait_for_selector('.hf-board[data-phase=rebuild]', timeout=15000)
     took = pg.evaluate('performance.now()') - started
-    check(f'the floes show for 4 s, the pause not counted ({took / 1000:.1f} s with a 2.5 s pause)', 6300 <= took <= 8300)
+    check(f'the floes show for 6 s, the pause not counted ({took / 1000:.1f} s with a 2.5 s pause)', 8300 <= took <= 10300)
 
     btns = pg.locator('button.hf-cell')
-    check('the floes sank: 144 empty cells to tap', btns.count() == 144 and pg.locator('button.hf-cell[aria-pressed=true]').count() == 0)
+    check('the floes sank: 100 empty cells to tap', btns.count() == 100 and pg.locator('button.hf-cell[aria-pressed=true]').count() == 0)
     check('Done and Clear wait for a cell', pg.get_by_role('button', name='Done', exact=True).is_disabled() and pg.get_by_role('button', name='Clear', exact=True).is_disabled())
     check('the rebuild clock runs', pg.locator('.ice-clock').count() == 1)
     check('Pip says to put the ice back', 'Put the ice back' in pip(pg))
@@ -153,18 +154,18 @@ with sync_playwright() as p:
     pg.keyboard.press('ArrowRight')
     pg.keyboard.press('ArrowDown')
     pg.keyboard.press('Space')
-    check('arrow keys move through the grid and Space fills a cell', btns.nth(13).get_attribute('aria-pressed') == 'true' and pg.evaluate("document.activeElement.getAttribute('aria-label')") == 'Row 2, column 2')
+    check('arrow keys move through the grid and Space fills a cell', btns.nth(11).get_attribute('aria-pressed') == 'true' and pg.evaluate("document.activeElement.getAttribute('aria-label')") == 'Row 2, column 2')
     check('the panel counts one cell', '1 cell filled' in pg.locator('.hf-hint').inner_text())
     pg.keyboard.press('Enter')
-    check('Enter clears it again', btns.nth(13).get_attribute('aria-pressed') == 'false')
+    check('Enter clears it again', btns.nth(11).get_attribute('aria-pressed') == 'false')
     fill(pg, strays(cells, 2))
     pg.get_by_role('button', name='Clear', exact=True).click()
     check('Clear empties the grid', pg.locator('button.hf-cell[aria-pressed=true]').count() == 0)
     fill(pg, cells)
-    check('the panel counts the cells', '14 cells filled' in pg.locator('.hf-hint').inner_text())
+    check('the panel counts the cells', '8 cells filled' in pg.locator('.hf-hint').inner_text())
     done(pg)
-    check('a perfect grid scores 2 a cell and 5 more', eventually(pg, lambda: 'Every floe back in place, +33' in result(pg)) and score(pg) == 33)
-    check('every floe cell is marked exact', pg.locator('.hf-cell[data-mark=exact]').count() == 14 + 1)
+    check('a perfect grid scores 2 a cell and 5 more', eventually(pg, lambda: 'Every floe back in place, +21' in result(pg)) and score(pg) == 21)
+    check('every floe cell is marked exact', pg.locator('.hf-cell[data-mark=exact]').count() == 8 + 1)
     check('a key explains the marks', pg.locator('.hf-legend li').count() == 4)
     check('Pip cheers', 'Every floe, exactly.' in pip(pg))
     next_round(pg)
@@ -177,7 +178,7 @@ with sync_playwright() as p:
     fill(pg, cells[:-1] + [off] + stray)
     done(pg)
     k = len(cells)
-    check('a step off scores 1, a stray costs 1', eventually(pg, lambda: f'{k - 1} exact, 1 near, 1 wrong, +{2 * k - 2}' in result(pg)) and score(pg) == 33 + 2 * k - 2)
+    check('a step off scores 1, a stray costs 1', eventually(pg, lambda: f'{k - 1} exact, 1 near, 1 wrong, +{2 * k - 2}' in result(pg)) and score(pg) == 21 + 2 * k - 2)
     check('the near miss is ringed, the cell it stood for outlined, the stray crossed',
           pg.locator('.hf-grid .hf-cell').nth(off).get_attribute('data-mark') == 'near'
           and pg.locator('.hf-grid .hf-cell').nth(last).get_attribute('data-mark') == 'stood'
@@ -210,7 +211,8 @@ with sync_playwright() as p:
     best = pg.evaluate("JSON.parse(localStorage.getItem('xentinel-scores')).state.best")
     check('best is kept per setup', any(k2.startswith('hidden-floes') and '20' in k2 for k2 in best))
 
-    # ---------- Room: two phones ----------
+    # ---------- Room: two phones, on shallow's 8 by 8 grid ----------
+    SIZE = 8
     host = open_page(ctx)
     host.goto(base + '/rooms?game=hidden-floes')
     host.get_by_role('group', name='Depth', exact=True).locator('label', has_text='Shallow').click()
@@ -235,28 +237,28 @@ with sync_playwright() as p:
     host.wait_for_selector('.hf-board[data-phase=look]', timeout=20000)
     guest.wait_for_selector('.hf-board[data-phase=look]', timeout=20000)
     check('no buzzer in a room where everyone rebuilds', host.locator('.buzzer').count() == 0 and guest.locator('.buzzer').count() == 0)
-    check('every phone shows the same floes', eventually(guest, lambda: len(guest.evaluate(ICE)) == 8 and guest.evaluate(ICE) == host.evaluate(ICE)))
+    check('every phone shows the same floes', eventually(guest, lambda: len(guest.evaluate(ICE)) == 5 and guest.evaluate(ICE) == host.evaluate(ICE)))
     cells = floes(guest)
     host.wait_for_selector('.hf-board[data-phase=rebuild]', timeout=5000)
-    check('the floes sink on every phone at once', host.locator('button.hf-cell').count() == 144)
+    check('the floes sink on every phone at once', host.locator('button.hf-cell').count() == 64)
     last = cells[-1]
     off = next(c for c in sides(last) if c not in cells)
     fill(guest, cells[:-1] + [off])
     done(guest)
     check('guest waits after Done', eventually(guest, lambda: 'Your grid is in. Waiting for the others' in guest.locator('.ice-status').inner_text()))
     check('the guest sees how many have answered', eventually(guest, lambda: '1 of 2 answered' in guest.locator('.ice-status').inner_text()))
-    check('a grid that went in can no longer change', guest.locator('button.hf-cell').count() == 0 and guest.locator('.hf-grid .hf-cell[data-mark=ice]').count() == 8)
+    check('a grid that went in can no longer change', guest.locator('button.hf-cell').count() == 0 and guest.locator('.hf-grid .hf-cell[data-mark=ice]').count() == 5)
     fill(host, cells)
     done(host)
     check('everyone is in, so the grids are revealed', eventually(guest, lambda: guest.locator('.hf-rank').count() == 2))
     check('most points first', guest.locator('.hf-rank').first.locator('.hf-rank-name').inner_text() == 'Ana')
     check('your own row is marked', guest.locator('.hf-rank[data-me] .hf-rank-name').inner_text() == 'Budi (you)')
-    check('each row says how it went and how quickly', re.match(r'Perfect, \d+\.\d s', guest.locator('.hf-rank').first.locator('.hf-rank-how').inner_text()) is not None and guest.locator('.hf-rank').nth(1).locator('.hf-rank-how').inner_text().startswith('7 exact, 1 near, '))
+    check('each row says how it went and how quickly', re.match(r'Perfect, \d+\.\d s', guest.locator('.hf-rank').first.locator('.hf-rank-how').inner_text()) is not None and guest.locator('.hf-rank').nth(1).locator('.hf-rank-how').inner_text().startswith('4 exact, 1 near, '))
     ana = seat(guest, 'Ana')
-    check('a quick perfect grid scores 21 and a little more', 22 <= ana <= 24)
+    check('a quick perfect grid scores 15 and a little more', 16 <= ana <= 18)
     check('the host is told so', f'Every floe back in place, +{ana}' in host.locator('.ice-result').inner_text())
-    check('a grid with a near miss scores it, no speed bonus', eventually(guest, lambda: seat(guest, 'Budi') == 15) and '7 exact, 1 near, 0 wrong, +15' in guest.locator('.ice-result').inner_text())
-    check('each phone marks its own grid', guest.locator('.hf-grid .hf-cell[data-mark=near]').count() == 1 and host.locator('.hf-grid .hf-cell[data-mark=exact]').count() == 8)
+    check('a grid with a near miss scores it, no speed bonus', eventually(guest, lambda: seat(guest, 'Budi') == 9) and '4 exact, 1 near, 0 wrong, +9' in guest.locator('.ice-result').inner_text())
+    check('each phone marks its own grid', guest.locator('.hf-grid .hf-cell[data-mark=near]').count() == 1 and host.locator('.hf-grid .hf-cell[data-mark=exact]').count() == 5)
     check('Pip names the quickest perfect grid', eventually(guest, lambda: '1 rebuilt it perfectly. Ana was quickest.' in pip(guest)))
     host.click('button:has-text("Next round now")')
     check('next round starts on every phone', eventually(guest, lambda: guest.locator('.hf-rank').count() == 0 and '2 of 10' in guest.locator('.match-head').inner_text()))
@@ -266,7 +268,7 @@ with sync_playwright() as p:
     fill(guest, cells[:2])
     check('time up sends what each phone has filled', eventually(guest, lambda: guest.locator('.hf-rank').count() == 2, 25000))
     check('two exact cells rank first', guest.locator('.hf-rank').first.locator('.hf-rank-name').inner_text() == 'Budi (you)')
-    check('the guest scores them', '2 exact, 0 near, 0 wrong, +4' in guest.locator('.ice-result').inner_text() and eventually(guest, lambda: seat(guest, 'Budi') == 19))
+    check('the guest scores them', '2 exact, 0 near, 0 wrong, +4' in guest.locator('.ice-result').inner_text() and eventually(guest, lambda: seat(guest, 'Budi') == 13))
     check('the host is told nothing was filled', 'Time. Nothing filled' in host.locator('.ice-result').inner_text())
     check('Pip names the top score', eventually(guest, lambda: 'Budi scored the most, +4.' in pip(guest)))
     host.click('button:has-text("End game")')
@@ -282,20 +284,21 @@ with sync_playwright() as p:
     rp.goto(base + '/play/hidden-floes?depth=shallow')
     rp.click('button:has-text("Start")')
     rp.wait_for_selector('.hf-board[data-phase=look]')
-    check('asking for less motion still shows the floes', eventually(rp, lambda: len(rp.evaluate(ICE)) == 8, 3000))
+    check('asking for less motion still shows the floes', eventually(rp, lambda: len(rp.evaluate(ICE)) == 5, 3000))
     rm.close()
 
     # ---------- Phone width, the deepest field ----------
+    SIZE = 12
     m = b.new_context(viewport={'width': 375, 'height': 740}, locale='en-US', is_mobile=True, has_touch=True)
     m.add_init_script(INIT)
     mp = open_page(m)
     mp.goto(base + '/play/hidden-floes?depth=deep')
     mp.click('button:has-text("Start")')
     mp.wait_for_selector('.hf-board[data-phase=look]')
-    check('deep shows 6 floes for 3 s', '6 floes, 3 seconds' in pip(mp) or '6 floes' in mp.locator('.ice-status').inner_text())
+    check('deep shows 4 floes for 5 s on a 12 by 12 grid', '4 floes, 5 seconds' in pip(mp) and mp.locator('.hf-grid .hf-cell').count() == 144)
     check('the grid fits on a phone', mp.evaluate('document.documentElement.scrollWidth <= window.innerWidth'))
     cells = floes(mp)
-    check('deep has 26 cells of ice', len(cells) == 26)
+    check('deep has 14 cells of ice', len(cells) == 14)
     sizes = mp.locator('button.hf-cell').evaluate_all('els => els.map(e => { const r = e.getBoundingClientRect(); return Math.min(r.width, r.height) })')
     check('cells are big enough to tap on a phone', min(sizes) >= 24)
     btns = mp.locator('button.hf-cell')
@@ -303,7 +306,7 @@ with sync_playwright() as p:
         btns.nth(c).tap()
     mp.get_by_role('button', name='Done', exact=True).tap()
     mp.wait_for_selector('.ice-result')
-    check('a perfect deep grid scores 57', '+57' in result(mp))
+    check('a perfect deep grid scores 33', '+33' in result(mp))
     check('no horizontal overflow at the reveal', mp.evaluate('document.documentElement.scrollWidth <= window.innerWidth'))
     if len(sys.argv) > 2:
         mp.screenshot(path=sys.argv[2] + '/hidden-floes-phone.png', full_page=True)

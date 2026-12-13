@@ -704,7 +704,7 @@ export const en = {
   },
   floes: {
     time: 'Seconds to rebuild',
-    timeHint: 'Depth sets how many floes show, how big, and for how long',
+    timeHint: 'Depth sets the grid, how many floes show, how big, and for how long',
     summary: '{s} s to rebuild',
     cell: 'Row {r}, column {c}',
     markIce: '{cell}: ice',
