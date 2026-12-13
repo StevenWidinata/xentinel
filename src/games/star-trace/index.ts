@@ -8,11 +8,11 @@ import { firstBoard } from './room'
 export const starTrace: BoardInfo = {
   rounds: ROUND_CHOICES,
   defaultRounds: DEFAULT_ROUNDS,
-  optionIds: ['time'],
+  optionIds: ['lives'],
   readOptions: (raw) => writeTraceOptions(readTraceOptions(raw)),
-  // "20": the seconds to pick and tap
-  scoreTag: (raw) => String(readTraceOptions(raw).time),
-  summary: (raw, t) => t('trace.summary', { s: readTraceOptions(raw).time }),
+  // "chain-3": the lives a run has. The "chain" keeps old best scores from the first version apart
+  scoreTag: (raw) => `chain-${readTraceOptions(raw).lives}`,
+  summary: (raw, t) => t('trace.summary', { n: readTraceOptions(raw).lives }),
   Options: TraceOptions,
   Local: TraceRound,
   Room: TraceRoomRound,

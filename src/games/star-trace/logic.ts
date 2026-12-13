@@ -2,96 +2,81 @@ import type { Depth } from '../../store/settings'
 import { dice, type Dice } from '../buzz-rush/tools'
 
 /*
-  Star Trace: a night sky of constellations. One after another, each lights its stars in
-  an order, every light in a colour. Then each player picks one constellation and taps
-  its stars in the order they lit. Every star right before the first mistake scores a
-  point, and a whole constellation scores 5 more, so a big one is worth the risk.
+  Star Trace: one night sky, every star in its own colour with its own mark. A chain of
+  stars lights up, one after another; tap it back in the same order. Get it right and
+  the chain grows by one star and plays a little faster. A wrong star (or waiting too
+  long) costs a life and the same chain plays again. The run ends when the lives are
+  gone or the chain reaches the top of the sky. Your score is the longest chain you
+  held, with 5 more for reaching the top.
 
-  The sky is dealt from a seed, so every phone in a room sees the same one.
+  The sky and its chain are dealt from a seed, so every phone in a room plays the same one.
 */
 
-/** The colours a star can light in; each also has its own mark, so colour is never the only cue */
+/** The colours a star can have; each also has its own mark, so colour is never the only cue */
 export const COLOURS = ['red', 'gold', 'green', 'blue', 'violet', 'white'] as const
 export type Colour = (typeof COLOURS)[number]
 
 /** The sky is drawn on a 100 by 60 field */
 export const SKY_W = 100
 export const SKY_H = 60
-/** Stars in one constellation never sit closer than this, so each stays easy to tap */
-export const MIN_GAP = 9
+/** Stars never sit closer than this, so each stays easy to tap */
+export const MIN_GAP = 15
 
 export interface Star {
   x: number
   y: number
 }
 
-/** One light in a constellation's order: which of its stars, in which colour */
-export interface Light {
-  star: number
-  colour: Colour
-}
-
-export interface Constellation {
-  stars: Star[]
-  /** The lines drawn between its stars: a tree that joins them all, unrelated to the order they light */
-  lines: [number, number][]
-  order: Light[]
-}
-
-export interface Sky {
-  constellations: Constellation[]
-  /** Every light in the order it plays, with when it starts after the sky appears */
-  timeline: { c: number; i: number; at: number }[]
-  /** How long each light stays up */
-  stepMs: number
-  /** When the last light is done and picking can start */
-  doneAt: number
-}
-
 interface Level {
-  /** How many lights each constellation shows, one constellation per entry */
-  lengths: number[]
-  /** How many stars each has; fewer stars than lights means some light more than once */
-  stars: number[]
+  /** Stars in the sky */
+  stars: number
+  /** The first chain's length, and the longest the chain grows to */
+  start: number
+  top: number
+  /** How long each light takes in the first chain, and the quickest it ever gets */
   stepMs: number
+  fastestMs: number
+  /** How long you can wait before a tap counts as a miss */
+  idleMs: number
 }
 
 export const LEVELS: Record<Depth, Level> = {
-  shallow: { lengths: [3, 4, 5], stars: [3, 4, 5], stepMs: 900 },
-  mid: { lengths: [4, 6, 7], stars: [4, 6, 7], stepMs: 750 },
-  deep: { lengths: [5, 7, 9, 11], stars: [5, 6, 7, 8], stepMs: 600 },
+  shallow: { stars: 6, start: 2, top: 8, stepMs: 850, fastestMs: 600, idleMs: 6000 },
+  mid: { stars: 8, start: 3, top: 10, stepMs: 750, fastestMs: 500, idleMs: 5000 },
+  deep: { stars: 10, start: 3, top: 12, stepMs: 650, fastestMs: 420, idleMs: 4000 },
 }
 
-/** A moment before the first light, and a breath between constellations */
-export const LEAD_MS = 900
-export const GAP_STEPS = 1.5
+/** A moment before the chain starts to play */
+export const LEAD_MS = 700
+/** Each star the chain grows makes every light this much quicker */
+export const SPEED_UP_MS = 35
+/** Lights stay up most of a step, so the same star twice in a row still reads as two */
+const ON_SHARE = 0.75
 
-export const POINTS_PER_STAR = 1
-/** For tapping a whole constellation right */
+/** For reaching the top of the sky */
 export const WHOLE_BONUS = 5
-/** In a room, a whole constellation finished quickly earns up to this much more */
-export const SPEED_BONUS = 3
 
-/** Seconds to pick a constellation and tap it out */
-export const TIME_CHOICES = [15, 20, 30] as const
-export type Time = (typeof TIME_CHOICES)[number]
-export const DEFAULT_TIME: Time = 20
+/** Lives: how many misses end a run */
+export const LIVES_CHOICES = [3, 5] as const
+export type Lives = (typeof LIVES_CHOICES)[number]
+export const DEFAULT_LIVES: Lives = 3
 
-export const ROUND_CHOICES = [3, 5, 8] as const
-export const DEFAULT_ROUNDS = 5
+/** Each round is one run, from the first chain to the end */
+export const ROUND_CHOICES = [1, 3, 5] as const
+export const DEFAULT_ROUNDS = 3
 
 export interface TraceOptions {
-  time: Time
+  lives: Lives
 }
 
-export const DEFAULT_OPTIONS: TraceOptions = { time: DEFAULT_TIME }
+export const DEFAULT_OPTIONS: TraceOptions = { lives: DEFAULT_LIVES }
 
 export function readTraceOptions(raw: Partial<Record<string, string | null>> | undefined): TraceOptions {
-  const n = Number(raw?.time)
-  return { time: raw?.time && (TIME_CHOICES as readonly number[]).includes(n) ? (n as Time) : DEFAULT_TIME }
+  const n = Number(raw?.lives)
+  return { lives: raw?.lives && (LIVES_CHOICES as readonly number[]).includes(n) ? (n as Lives) : DEFAULT_LIVES }
 }
 
-export const writeTraceOptions = (o: TraceOptions): Record<string, string> => ({ time: String(o.time) })
+export const writeTraceOptions = (o: TraceOptions): Record<string, string> => ({ lives: String(o.lives) })
 
 export function isRoundChoice(n: number): n is (typeof ROUND_CHOICES)[number] {
   return (ROUND_CHOICES as readonly number[]).includes(n)
@@ -99,21 +84,31 @@ export function isRoundChoice(n: number): n is (typeof ROUND_CHOICES)[number] {
 
 /* ---------- Dealing the sky ---------- */
 
+export interface Sky {
+  stars: Star[]
+  /** Each star's colour, by star */
+  colours: Colour[]
+  /** Faint lines joining the stars into one constellation, for the look of it */
+  lines: [number, number][]
+  /** The whole chain, as long as the sky's top; a turn plays the first so many of it */
+  chain: number[]
+}
+
 const dist = (a: Star, b: Star) => Math.hypot(a.x - b.x, a.y - b.y)
 
-/** n stars inside a box, none closer than MIN_GAP to another */
-function scatter(d: Dice, n: number, x0: number, x1: number): Star[] {
+/** n stars across the sky, none closer than MIN_GAP to another */
+function scatter(d: Dice, n: number): Star[] {
   for (;;) {
     const stars: Star[] = []
-    for (let tries = 0; stars.length < n && tries < 400; tries++) {
-      const s = { x: Math.round((x0 + d.next() * (x1 - x0)) * 10) / 10, y: Math.round((7 + d.next() * (SKY_H - 14)) * 10) / 10 }
+    for (let tries = 0; stars.length < n && tries < 600; tries++) {
+      const s = { x: Math.round((7 + d.next() * (SKY_W - 14)) * 10) / 10, y: Math.round((8 + d.next() * (SKY_H - 16)) * 10) / 10 }
       if (stars.every((o) => dist(o, s) >= MIN_GAP)) stars.push(s)
     }
     if (stars.length === n) return stars
   }
 }
 
-/** The shortest set of lines that joins every star: the shape a constellation is drawn with */
+/** The shortest set of lines that joins every star */
 export function joinUp(stars: Star[]): [number, number][] {
   const inTree = new Set([0])
   const lines: [number, number][] = []
@@ -130,111 +125,117 @@ export function joinUp(stars: Star[]): [number, number][] {
   return lines
 }
 
-/**
- * The order a constellation lights in: every star once, in a shuffled order, then (when
- * there are more lights than stars) more stars, never the same one twice running. Each
- * light's colour differs from the one before
- */
-function lightUp(d: Dice, stars: number, length: number): Light[] {
-  const seq = d.shuffle(Array.from({ length: stars }, (_, i) => i)).slice(0, length)
-  while (seq.length < length) {
-    const s = d.int(0, stars - 1)
-    if (s !== seq[seq.length - 1]) seq.push(s)
-  }
-  const out: Light[] = []
-  for (const star of seq) {
-    let colour: Colour
-    do colour = d.pick(COLOURS)
-    while (colour === out[out.length - 1]?.colour)
-    out.push({ star, colour })
-  }
-  return out
-}
-
 export function makeSky(depth: Depth, seed: number): Sky {
   const d = dice(seed)
-  const { lengths, stars, stepMs } = LEVELS[depth]
-  const n = lengths.length
-  const band = SKY_W / n
-  // Each constellation keeps to its own band of the sky, so none overlap; the bands are shuffled so size never says where
-  const sizes = d.shuffle(lengths.map((len, i) => ({ len, stars: stars[i] })))
-  const constellations = sizes.map(({ len, stars: count }, c) => {
-    const s = scatter(d, count, c * band + 5, (c + 1) * band - 5)
-    return { stars: s, lines: joinUp(s), order: lightUp(d, count, len) }
-  })
-  const timeline: Sky['timeline'] = []
-  let at = LEAD_MS
-  constellations.forEach((con, c) => {
-    con.order.forEach((_, i) => {
-      timeline.push({ c, i, at })
-      at += stepMs
-    })
-    if (c < n - 1) at += stepMs * GAP_STEPS
-  })
-  return { constellations, timeline, stepMs, doneAt: at }
-}
-
-/** Lights stay up most of a step, so two in a row still read as two */
-const ON_SHARE = 0.8
-
-/** Which light is up, and whose turn it is, this far into the sky */
-export function skyAt(sky: Sky, ms: number) {
-  let playing: number | null = null
-  let lit: { c: number; i: number } | null = null
-  for (const e of sky.timeline) {
-    if (e.at > ms) break
-    playing = e.c
-    if (ms < e.at + sky.stepMs * ON_SHARE) lit = { c: e.c, i: e.i }
+  const { stars: n, top } = LEVELS[depth]
+  const stars = scatter(d, n)
+  // Colours go round in a shuffled order, so neighbours in the list never match until they must
+  const palette = d.shuffle([...COLOURS])
+  const colours = stars.map((_, i) => palette[i % palette.length])
+  // Any star may come next, but never the one just lit
+  const chain: number[] = []
+  while (chain.length < top) {
+    const s = d.int(0, n - 1)
+    if (s !== chain[chain.length - 1]) chain.push(s)
   }
-  return { playing, lit }
+  return { stars, colours, lines: joinUp(stars), chain }
 }
 
 export function newSeed() {
   return crypto.getRandomValues(new Uint32Array(1))[0]
 }
 
-/* ---------- Checking and scoring ---------- */
+/* ---------- Playing a chain ---------- */
 
-export interface Trace {
-  /** Stars tapped right, in order, before the first mistake */
-  right: number
-  /** The whole order, tapped right */
-  whole: boolean
-  /** A tap went wrong: the round is over for this player */
-  slipped: boolean
+/** How long each light takes in a chain this long: quicker as it grows, never past the depth's quickest */
+export const stepFor = (depth: Depth, length: number) => {
+  const l = LEVELS[depth]
+  return Math.max(l.fastestMs, l.stepMs - (length - l.start) * SPEED_UP_MS)
 }
 
-/** How a run of taps on a constellation's stars measures up against the order it lit in */
-export function trace(order: readonly Light[], taps: readonly number[]): Trace {
-  let right = 0
-  while (right < taps.length && right < order.length && taps[right] === order[right].star) right++
-  return { right, whole: right === order.length, slipped: taps.length > right }
+/** How long a chain this long takes to play, from the start of the turn */
+export const playMs = (depth: Depth, length: number) => LEAD_MS + length * stepFor(depth, length)
+
+/** Which link of the chain is lit this far into its turn, or null between lights and once it is done */
+export function litAt(depth: Depth, length: number, ms: number): number | null {
+  const step = stepFor(depth, length)
+  const t = ms - LEAD_MS
+  if (t < 0) return null
+  const i = Math.floor(t / step)
+  if (i >= length) return null
+  return t - i * step < step * ON_SHARE ? i : null
 }
 
-/** Points for a run: one per star right before the first slip, and 5 more for the whole thing */
-export const pointsFor = (t: Trace) => t.right * POINTS_PER_STAR + (t.whole ? WHOLE_BONUS : 0)
+/* ---------- A run ---------- */
 
-/** In a room a whole constellation also earns up to 3 more, the sooner it was done */
-export function roomPoints(t: Trace, ms: number, limitMs: number) {
-  if (!t.whole) return pointsFor(t)
-  const share = 1 - Math.min(1, Math.max(0, ms) / limitMs)
-  return pointsFor(t) + Math.round(SPEED_BONUS * share)
+export interface Run {
+  /** The chain to tap this turn */
+  length: number
+  /** Stars tapped right so far this turn */
+  taps: number
+  lives: number
+  /** The longest chain tapped back whole */
+  best: number
+  over: boolean
 }
+
+export type Step = 'next' | 'cleared' | 'top' | 'missed' | 'out'
+
+export const startRun = (depth: Depth, lives: number): Run => ({ length: LEVELS[depth].start, taps: 0, lives, best: 0, over: false })
+
+/** A wrong star, or a wait too long: a life goes, and the same chain plays again from its start */
+export function miss(run: Run): { run: Run; step: Step } {
+  if (run.over) return { run, step: 'out' }
+  const lives = run.lives - 1
+  return lives <= 0 ? { run: { ...run, lives: 0, taps: 0, over: true }, step: 'out' } : { run: { ...run, lives, taps: 0 }, step: 'missed' }
+}
+
+/** A tap on a star: the next one in the chain, the last one (the chain grows), the top of the sky, or a miss */
+export function tapStar(depth: Depth, sky: Sky, run: Run, star: number): { run: Run; step: Step } {
+  if (run.over) return { run, step: 'out' }
+  if (sky.chain[run.taps] !== star) return miss(run)
+  const taps = run.taps + 1
+  if (taps < run.length) return { run: { ...run, taps }, step: 'next' }
+  if (run.length >= LEVELS[depth].top) return { run: { ...run, taps, best: run.length, over: true }, step: 'top' }
+  return { run: { ...run, taps: 0, best: run.length, length: run.length + 1 }, step: 'cleared' }
+}
+
+/** What a run is worth: its longest chain, and 5 more for reaching the top */
+export const runPoints = (depth: Depth, run: Pick<Run, 'best'>) => run.best + (run.best >= LEVELS[depth].top ? WHOLE_BONUS : 0)
 
 /**
- * Whether a run of taps could have come from this sky: a real pick (or none, with no taps),
- * every tap one of its stars, and nothing tapped after a slip or past the whole order.
- * The host checks every trace from a room with this before it counts
+ * What clearing a chain this long adds as it happens, so the score grows with the run
+ * and adds up to runPoints: the whole first chain, then one a star, and the bonus at the top
  */
-export function validRun(sky: Sky, picked: number | null, taps: readonly number[]) {
-  if (picked === null) return taps.length === 0
-  const con = sky.constellations[picked]
-  if (!Number.isInteger(picked) || !con) return false
-  if (!taps.every((s) => Number.isInteger(s) && s >= 0 && s < con.stars.length)) return false
-  const t = trace(con.order, taps)
-  // A slip is one tap past the right ones; after the whole order there is nothing left to tap
-  return taps.length === t.right + (t.slipped && !t.whole ? 1 : 0)
+export function clearPoints(depth: Depth, length: number): number {
+  const l = LEVELS[depth]
+  return (length === l.start ? length : 1) + (length >= l.top ? WHOLE_BONUS : 0)
 }
 
-/** The most a constellation can score: what picking it is worth */
-export const worth = (con: Constellation) => con.order.length * POINTS_PER_STAR + WHOLE_BONUS
+/* ---------- Checking a run from a room ---------- */
+
+/** A miss by waiting too long, in a run's list of events; every other event is the star tapped */
+export const WAITED = -1
+
+/**
+ * Plays a run's events back against the sky: a run that could have happened gives where
+ * it got to, anything else (a star that is not there, a tap after the end) gives null.
+ * The host checks every run from a room with this before it counts
+ */
+export function replay(depth: Depth, sky: Sky, lives: number, events: readonly number[]): Run | null {
+  let run = startRun(depth, lives)
+  for (const e of events) {
+    if (run.over || !Number.isInteger(e) || e < WAITED || e >= sky.stars.length) return null
+    run = e === WAITED ? miss(run).run : tapStar(depth, sky, run, e).run
+  }
+  return run
+}
+
+/** The most events a run can have: every tap of every chain up to the top, and every miss */
+export const maxEvents = (depth: Depth, lives: number) => {
+  const { start, top } = LEVELS[depth]
+  let n = lives
+  for (let k = start; k <= top; k++) n += k
+  // A miss can come one short of a whole chain, each life
+  return n + lives * top
+}

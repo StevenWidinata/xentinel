@@ -2,107 +2,47 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Pip, type PipPose } from '../../components/Pip'
 import { SpeechBubble } from '../../components/SpeechBubble'
 import { useT } from '../../i18n'
-import { buzzDevice, play } from '../../lib/sound'
+import { play } from '../../lib/sound'
 import { AnswerClock } from '../iceberg-sum/Board'
 import type { LocalRoundProps } from '../types'
-import { makeSky, newSeed, pointsFor, readTraceOptions, skyAt, trace, type Trace } from './logic'
-import { Picker, StarSky } from './Board'
-
-type Outcome = { picked: number | null; taps: number[]; trace: Trace | null; points: number; timeUp: boolean }
+import { LEVELS, clearPoints, makeSky, newSeed, readTraceOptions, runPoints } from './logic'
+import { ChainBar, StarSky } from './Board'
+import { useChainRun } from './useChainRun'
 
 /**
- * One round of Star Trace, solo: the sky plays every constellation, then the clock starts.
- * Pick one and tap its stars in the order they lit. A slip or the whole order ends it;
- * so does the clock, counting whatever was tapped right.
+ * One round of Star Trace, solo: one run of the growing chain. Watch it, tap it back;
+ * each chain held adds to the score as it happens and the next one is a star longer.
+ * Misses cost a life; the run ends with the last life or at the top of the sky.
  */
 export function TraceRound({ depth, options, streak, last, paused, onPoint, onWrong, onNext }: LocalRoundProps) {
   const t = useT()
   const o = useMemo(() => readTraceOptions(options), [options])
   const [seed] = useState(newSeed)
   const sky = useMemo(() => makeSky(depth, seed), [depth, seed])
-  const roundMs = o.time * 1000
-  const [elapsed, setElapsed] = useState(0)
-  const [picked, setPicked] = useState<number | null>(null)
-  const [taps, setTaps] = useState<number[]>([])
-  const [left, setLeft] = useState(roundMs)
-  const [outcome, setOutcome] = useState<Outcome | null>(null)
+  const { top } = LEVELS[depth]
+  const chain = useChainRun(depth, sky, o.lives, paused, {
+    onClear: (length) => onPoint(clearPoints(depth, length)),
+    onMiss: () => onWrong(),
+  })
+  const { run, phase, flash } = chain
   const nextRef = useRef<HTMLButtonElement>(null)
 
-  const phase = outcome ? 'reveal' : elapsed < sky.doneAt ? 'watch' : 'trace'
-  const now = skyAt(sky, elapsed)
-
-  // The sky's clock only runs while the game does, so a pause never costs a light
-  useEffect(() => {
-    if (phase !== 'watch' || paused) return
-    let last = performance.now()
-    const id = window.setInterval(() => {
-      const at = performance.now()
-      const step = at - last
-      last = at
-      setElapsed((v) => v + step)
-    }, 40)
-    return () => window.clearInterval(id)
-  }, [phase, paused])
-
   // A soft tick as each light comes up
-  const litKey = now.lit ? `${now.lit.c}-${now.lit.i}` : ''
+  const litKey = chain.litIndex === null ? '' : `${run.length}-${chain.litIndex}`
   useEffect(() => {
     if (litKey && !paused) play('tap')
     // only a new light makes the sound
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [litKey])
-
-  // The clock to pick and tap
-  useEffect(() => {
-    if (phase !== 'trace' || paused) return
-    const id = window.setInterval(() => setLeft((v) => Math.max(0, v - 100)), 100)
-    return () => window.clearInterval(id)
-  }, [phase, paused])
-
-  const ended = useRef(false)
-  const finish = (p: number | null, run: number[], timeUp: boolean) => {
-    if (ended.current) return
-    ended.current = true
-    const tr = p === null ? null : trace(sky.constellations[p].order, run)
-    const points = tr ? pointsFor(tr) : 0
-    setOutcome({ picked: p, taps: run, trace: tr, points, timeUp })
-    if (points > 0) {
-      onPoint(points)
-      if (tr?.whole) play('correct')
-    } else {
-      onWrong()
-      play('wrong')
-      buzzDevice(80)
-    }
-  }
-
-  // Time up counts whatever was tapped right
-  useEffect(() => {
-    if (phase === 'trace' && left === 0) finish(picked, taps, true)
-    // finish reads the taps as the clock ran out on them
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [left, phase])
-
   const tap = (star: number) => {
-    if (phase !== 'trace' || picked === null) return
-    const run = [...taps, star]
-    const tr = trace(sky.constellations[picked].order, run)
-    setTaps(run)
-    if (tr.slipped || tr.whole) finish(picked, run, false)
-    else play('tap')
-  }
-
-  // Once a star is down the pick is locked in
-  const pick = (c: number) => {
-    if (phase !== 'trace' || taps.length) return
-    setPicked(c)
+    chain.tap(star)
     play('tap')
   }
 
-  // The tap that finishes must not also press the next-round button it lands on
+  // The tap that ends the run must not also press the next-round button it lands on
   const revealedAt = useRef(0)
   useEffect(() => {
-    if (phase !== 'reveal') return
+    if (phase !== 'over') return
     revealedAt.current = performance.now()
     const id = window.setTimeout(() => nextRef.current?.focus({ preventScroll: true }), 60)
     return () => window.clearTimeout(id)
@@ -111,63 +51,54 @@ export function TraceRound({ depth, options, streak, last, paused, onPoint, onWr
     if (performance.now() - revealedAt.current > 250) onNext()
   }
 
-  const n = sky.constellations.length
-  const total = picked === null ? 0 : sky.constellations[picked].order.length
-
   /* What Pip says, and how he stands */
-  let line = t('trace.pipWatch', { n })
-  let lineKey = 'watch'
+  let line = t('trace.pipWatch', { k: run.length })
+  let lineKey = `watch-${run.length}-${run.lives}`
   let pose: PipPose = 'think'
-  if (outcome) {
-    const tr = outcome.trace
-    if (tr?.whole) {
+  if (phase === 'over') {
+    lineKey = 'over'
+    if (run.best >= top) {
       pose = 'cheer'
-      lineKey = 'whole'
-      line = streak >= 2 ? t('trace.pipStreak', { n: streak }) : t('trace.pipWhole')
-    } else if (tr && tr.right > 0) {
-      pose = 'stand'
-      lineKey = 'some'
-      line = t('trace.pipSome', { k: tr.right, n: sky.constellations[outcome.picked!].order.length })
-    } else {
-      lineKey = 'none'
-      line = outcome.timeUp && !outcome.taps.length ? t('trace.pipTime') : t('trace.pipNone')
-    }
-  } else if (phase === 'trace') {
+      line = t('trace.pipTop')
+    } else if (run.best > 0) {
+      pose = streak >= 3 ? 'cheer' : 'stand'
+      line = t('trace.pipOver', { k: run.best })
+    } else line = t('trace.pipNone')
+  } else if (flash?.kind === 'cleared') {
+    pose = 'cheer'
+    lineKey = `cleared-${flash.length}`
+    line = t('trace.pipCleared', { k: flash.length })
+  } else if (flash?.kind === 'missed') {
+    lineKey = `missed-${run.lives}`
+    const lastLife = run.lives === 1
+    line = flash.tapped === null ? t(lastLife ? 'trace.pipWaitedLast' : 'trace.pipWaited', { n: run.lives }) : t(lastLife ? 'trace.pipMissedLast' : 'trace.pipMissed', { n: run.lives })
+  } else if (phase === 'tap') {
     pose = 'stand'
-    lineKey = picked === null ? 'pick' : 'tap'
-    line = picked === null ? t('trace.pipPick') : t('trace.pipTap')
+    lineKey = `tap-${run.length}`
+    line = t('trace.pipTap')
   }
 
-  const hidden = paused && phase !== 'reveal'
+  const hidden = paused && phase !== 'over'
+  const points = runPoints(depth, run)
 
-  let resultText = ''
-  if (outcome) {
-    const tr = outcome.trace
-    const k = tr?.right ?? 0
-    const all = outcome.picked === null ? 0 : sky.constellations[outcome.picked].order.length
-    if (tr?.whole) resultText = t('trace.whole', { n: outcome.points })
-    else if (k > 0) resultText = t(outcome.timeUp ? 'trace.someTime' : 'trace.some', { k, total: all, n: outcome.points })
-    else if (outcome.timeUp) resultText = t(outcome.picked === null ? 'trace.timeNoPick' : 'trace.timeNone')
-    else resultText = t('trace.none')
-  }
+  let hint = t('trace.watch', { k: run.length })
+  if (phase === 'tap') hint = t('trace.hintTap')
+  else if (flash?.kind === 'cleared') hint = t('trace.cleared', { k: flash.length })
+  else if (flash?.kind === 'missed') hint = flash.tapped === null ? t('trace.waited') : t('trace.missed')
 
   return (
     <div className="ice-board st-board" data-phase={phase}>
       <div className="ice-stage">
-        <div className="st-field">
-          <StarSky
-            sky={sky}
-            hidden={hidden}
-            view={
-              phase === 'watch'
-                ? { kind: 'watch', lit: now.lit, playing: now.playing }
-                : phase === 'trace'
-                  ? { kind: 'trace', picked, taps, onTap: tap }
-                  : { kind: 'reveal', picked: outcome!.picked, taps: outcome!.taps }
-            }
-          />
-          {phase === 'trace' && !hidden && <Picker sky={sky} picked={picked} onPick={pick} locked={taps.length > 0} />}
-        </div>
+        <StarSky
+          sky={sky}
+          hidden={hidden}
+          lit={chain.litStar}
+          litIndex={chain.litIndex}
+          pressed={chain.pressed}
+          flash={flash}
+          onTap={phase === 'tap' && !hidden ? tap : undefined}
+          order={phase === 'over' ? run.length : undefined}
+        />
         <div className="ice-host" aria-hidden="true">
           <SpeechBubble line={line} lineKey={lineKey} tail="down" />
           <div className="ice-host-pip">
@@ -177,24 +108,21 @@ export function TraceRound({ depth, options, streak, last, paused, onPoint, onWr
       </div>
 
       <div className="ice-panel st-panel">
-        {phase === 'watch' && (
-          <p className="ice-status">{now.playing === null ? t('trace.watch', { n }) : t('trace.watching', { c: now.playing + 1, n })}</p>
-        )}
+        <ChainBar length={phase === 'over' ? run.best : run.length} taps={phase === 'tap' ? run.taps : 0} lives={run.lives} of={o.lives} best={run.best} />
 
-        {phase === 'trace' && !hidden && (
-          <div className="st-trace-bar">
-            <p className="st-hint" aria-live="polite">
-              {picked === null ? t('trace.hintPick') : taps.length ? t('trace.progress', { k: taps.length, n: total }) : t('trace.hintTap')}
+        {phase !== 'over' && !hidden && (
+          <div className="st-turn">
+            <p className="st-hint" role="status">
+              {hint}
             </p>
-            <AnswerClock left={left} total={roundMs} />
+            {phase === 'tap' && <AnswerClock left={chain.idle} total={chain.idleMs} />}
           </div>
         )}
 
-        {phase === 'reveal' && outcome && (
+        {phase === 'over' && (
           <div className="ice-reveal">
-            <p className="ice-result" data-kind={outcome.points > 0 ? 'right' : 'miss'} role="status">
-              {resultText}
-              {outcome.trace?.whole && streak >= 2 && <span className="ice-streak">{t('iceberg.streak', { n: streak })}</span>}
+            <p className="ice-result" data-kind={points > 0 ? 'right' : 'miss'} role="status">
+              {run.best >= top ? t('trace.top', { k: run.best, n: points }) : run.best > 0 ? t('trace.over', { k: run.best, n: points }) : t('trace.none')}
             </p>
             <button ref={nextRef} type="button" className="btn btn-primary" onClick={next}>
               {last ? t('iceberg.seeResults') : t('play.nextRound')}

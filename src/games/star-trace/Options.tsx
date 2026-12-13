@@ -1,19 +1,19 @@
 import { Choice } from '../../components/ui/Controls'
 import { useT } from '../../i18n'
 import type { OptionsProps } from '../types'
-import { TIME_CHOICES, readTraceOptions, type Time } from './logic'
+import { LIVES_CHOICES, readTraceOptions, type Lives } from './logic'
 
-/** The clock: how long you get to pick a constellation and tap it out. Depth sets the sky and its pace */
+/** Lives: how many misses end a run. Depth sets the sky, where the chain starts and how far it grows */
 export function TraceOptions({ options, onChange }: OptionsProps) {
   const t = useT()
-  const { time } = readTraceOptions(options)
+  const { lives } = readTraceOptions(options)
   return (
     <Choice
-      legend={t('trace.time')}
-      hint={t('trace.timeHint')}
-      value={String(time)}
-      onChange={(v) => onChange('time', String(Number(v) as Time))}
-      options={TIME_CHOICES.map((s) => ({ value: String(s), label: String(s) }))}
+      legend={t('trace.lives')}
+      hint={t('trace.livesHint')}
+      value={String(lives)}
+      onChange={(v) => onChange('lives', String(Number(v) as Lives))}
+      options={LIVES_CHOICES.map((n) => ({ value: String(n), label: String(n) }))}
     />
   )
 }

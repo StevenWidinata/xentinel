@@ -1,178 +1,194 @@
 import { describe, expect, it } from 'vitest'
 import type { Depth } from '../../store/settings'
 import {
-  COLOURS,
   DEFAULT_OPTIONS,
   LEAD_MS,
   LEVELS,
   MIN_GAP,
   SKY_H,
   SKY_W,
+  WAITED,
   WHOLE_BONUS,
-  isRoundChoice,
-  joinUp,
+  clearPoints,
+  litAt,
   makeSky,
-  pointsFor,
+  maxEvents,
+  miss,
+  playMs,
   readTraceOptions,
-  roomPoints,
-  skyAt,
-  trace,
-  worth,
+  replay,
+  runPoints,
+  startRun,
+  stepFor,
+  tapStar,
   writeTraceOptions,
-  type Light,
+  type Run,
+  type Sky,
 } from './logic'
 
 const DEPTHS: Depth[] = ['shallow', 'mid', 'deep']
-const SEEDS = Array.from({ length: 150 }, (_, i) => (i * 2654435761 + 11) >>> 0)
+const SEEDS = Array.from({ length: 30 }, (_, i) => (i * 2654435761 + 11) >>> 0)
 
-describe('dealing a sky', () => {
-  it('is the same for the same seed and depth, on every phone', () => {
-    for (const depth of DEPTHS) for (const s of SEEDS.slice(0, 20)) expect(makeSky(depth, s)).toEqual(makeSky(depth, s))
+/** Taps the chain back whole, turn after turn, until the run is over */
+function playPerfect(depth: Depth, sky: Sky, lives = 3) {
+  let run = startRun(depth, lives)
+  const events: number[] = []
+  let cleared = 0
+  while (!run.over) {
+    const star = sky.chain[run.taps]
+    events.push(star)
+    const r = tapStar(depth, sky, run, star)
+    if (r.step === 'cleared' || r.step === 'top') cleared += clearPoints(depth, run.length)
+    run = r.run
+  }
+  return { run, events, cleared }
+}
+
+describe('options', () => {
+  it('defaults to 3 lives, and offers 5', () => {
+    expect(readTraceOptions(undefined)).toEqual(DEFAULT_OPTIONS)
+    expect(DEFAULT_OPTIONS).toEqual({ lives: 3 })
+    expect(readTraceOptions(writeTraceOptions({ lives: 5 }))).toEqual({ lives: 5 })
+    expect(readTraceOptions({ lives: '4' })).toEqual(DEFAULT_OPTIONS)
   })
+})
 
-  it('has the depth’s constellations, each its size, in a shuffled place across the sky', () => {
-    for (const depth of DEPTHS) {
-      const { lengths, stars } = LEVELS[depth]
-      const firstSizes = new Set<number>()
-      for (const s of SEEDS) {
-        const sky = makeSky(depth, s)
-        expect(sky.constellations.map((c) => c.order.length).sort((a, b) => a - b)).toEqual([...lengths].sort((a, b) => a - b))
-        for (const con of sky.constellations) expect(con.stars.length).toBe(stars[lengths.indexOf(con.order.length)])
-        firstSizes.add(sky.constellations[0].order.length)
+describe('the sky', () => {
+  it('is the same for the same seed and depth, on every phone', () => {
+    expect(makeSky('mid', 5)).toEqual(makeSky('mid', 5))
+    expect(makeSky('mid', 5).chain).not.toEqual(makeSky('mid', 6).chain)
+  })
+  it('has 6, 8 or 10 stars, inside the sky and spread apart, joined into one constellation', () => {
+    for (const depth of DEPTHS)
+      for (const seed of SEEDS) {
+        const sky = makeSky(depth, seed)
+        expect(sky.stars).toHaveLength(LEVELS[depth].stars)
+        expect(sky.lines).toHaveLength(sky.stars.length - 1)
+        for (const s of sky.stars) {
+          expect(s.x).toBeGreaterThan(0)
+          expect(s.x).toBeLessThan(SKY_W)
+          expect(s.y).toBeGreaterThan(0)
+          expect(s.y).toBeLessThan(SKY_H)
+        }
+        for (let a = 0; a < sky.stars.length; a++)
+          for (let b = a + 1; b < sky.stars.length; b++) expect(Math.hypot(sky.stars[a].x - sky.stars[b].x, sky.stars[a].y - sky.stars[b].y)).toBeGreaterThanOrEqual(MIN_GAP)
       }
-      // The biggest is not always in the same place
-      expect(firstSizes.size).toBeGreaterThan(1)
+  })
+  it('gives neighbouring stars in the list different colours', () => {
+    for (const seed of SEEDS) {
+      const { colours } = makeSky('shallow', seed)
+      expect(new Set(colours).size).toBe(6)
     }
   })
-
-  it('keeps every star on the sky, apart from the others, and each constellation in its own band', () => {
+  it('deals a chain as long as the top, never the same star twice running', () => {
     for (const depth of DEPTHS)
-      for (const s of SEEDS) {
-        const sky = makeSky(depth, s)
-        const band = SKY_W / sky.constellations.length
-        sky.constellations.forEach((con, c) => {
-          for (const st of con.stars) {
-            expect(st.x).toBeGreaterThanOrEqual(c * band)
-            expect(st.x).toBeLessThanOrEqual((c + 1) * band)
-            expect(st.y).toBeGreaterThan(0)
-            expect(st.y).toBeLessThan(SKY_H)
-          }
-          for (let i = 0; i < con.stars.length; i++)
-            for (let j = i + 1; j < con.stars.length; j++) expect(Math.hypot(con.stars[i].x - con.stars[j].x, con.stars[i].y - con.stars[j].y)).toBeGreaterThanOrEqual(MIN_GAP)
+      for (const seed of SEEDS) {
+        const { chain, stars } = makeSky(depth, seed)
+        expect(chain).toHaveLength(LEVELS[depth].top)
+        chain.forEach((s, i) => {
+          expect(s).toBeGreaterThanOrEqual(0)
+          expect(s).toBeLessThan(stars.length)
+          if (i) expect(s).not.toBe(chain[i - 1])
         })
       }
   })
+})
 
-  it('joins every constellation with one line fewer than it has stars, reaching them all', () => {
-    for (const depth of DEPTHS)
-      for (const s of SEEDS.slice(0, 50))
-        for (const con of makeSky(depth, s).constellations) {
-          expect(con.lines).toHaveLength(con.stars.length - 1)
-          const reached = new Set([0])
-          for (let k = 0; k < con.lines.length; k++) for (const [a, b] of con.lines) if (reached.has(a)) reached.add(b)
-          expect(reached.size).toBe(con.stars.length)
-        }
-    expect(joinUp([{ x: 0, y: 0 }])).toEqual([])
-  })
-
-  it('lights every star at least once, never one star twice running, never one colour twice running', () => {
-    for (const depth of DEPTHS)
-      for (const s of SEEDS)
-        for (const con of makeSky(depth, s).constellations) {
-          const lit = new Set(con.order.map((l) => l.star))
-          expect(lit.size).toBe(con.stars.length)
-          con.order.forEach((l, i) => {
-            expect(COLOURS).toContain(l.colour)
-            if (i) {
-              expect(l.star).not.toBe(con.order[i - 1].star)
-              expect(l.colour).not.toBe(con.order[i - 1].colour)
-            }
-          })
-        }
-  })
-
-  it('only lights a star more than once at hard', () => {
-    for (const depth of ['shallow', 'mid'] as const)
-      for (const s of SEEDS) for (const con of makeSky(depth, s).constellations) expect(con.order.length).toBe(con.stars.length)
-    expect(SEEDS.some((s) => makeSky('deep', s).constellations.some((c) => c.order.length > c.stars.length))).toBe(true)
-  })
-
-  it('plays one constellation after another, with a breath between, quicker the deeper', () => {
-    for (const depth of DEPTHS) {
-      const sky = makeSky(depth, SEEDS[0])
-      expect(sky.timeline[0].at).toBe(LEAD_MS)
-      expect(sky.timeline).toHaveLength(LEVELS[depth].lengths.reduce((a, b) => a + b, 0))
-      for (let k = 1; k < sky.timeline.length; k++) {
-        const [a, b] = [sky.timeline[k - 1], sky.timeline[k]]
-        expect(b.c).toBeGreaterThanOrEqual(a.c)
-        expect(b.at - a.at).toBe(b.c === a.c ? sky.stepMs : sky.stepMs * 2.5)
-      }
-      expect(sky.doneAt).toBe(sky.timeline[sky.timeline.length - 1].at + sky.stepMs)
-    }
+describe('depth', () => {
+  it('starts short and slow at Shallow, longer and quicker deeper down', () => {
+    expect(LEVELS.shallow.start).toBeLessThanOrEqual(LEVELS.mid.start)
+    expect(LEVELS.shallow.top).toBeLessThan(LEVELS.mid.top)
+    expect(LEVELS.mid.top).toBeLessThan(LEVELS.deep.top)
     expect(LEVELS.shallow.stepMs).toBeGreaterThan(LEVELS.mid.stepMs)
-    expect(LEVELS.mid.stepMs).toBeGreaterThan(LEVELS.deep.stepMs)
+    expect(LEVELS.shallow.idleMs).toBeGreaterThan(LEVELS.deep.idleMs)
   })
-})
-
-describe('playing the sky', () => {
-  it('shows each light for most of its step, then a dark moment, and knows whose turn it is', () => {
-    const sky = makeSky('shallow', SEEDS[0])
-    expect(skyAt(sky, 0)).toEqual({ playing: null, lit: null })
-    const [first, second] = sky.timeline
-    expect(skyAt(sky, first.at)).toEqual({ playing: first.c, lit: { c: first.c, i: first.i } })
-    expect(skyAt(sky, first.at + sky.stepMs * 0.9).lit).toBeNull()
-    expect(skyAt(sky, second.at + 1).lit).toEqual({ c: second.c, i: second.i })
-    expect(skyAt(sky, sky.doneAt)).toEqual({ playing: sky.constellations.length - 1, lit: null })
-  })
-})
-
-describe('tracing a constellation', () => {
-  const order: Light[] = [0, 2, 1, 3].map((star, i) => ({ star, colour: COLOURS[i] }))
-
-  it('counts the stars tapped right before the first slip', () => {
-    expect(trace(order, [])).toEqual({ right: 0, whole: false, slipped: false })
-    expect(trace(order, [0, 2])).toEqual({ right: 2, whole: false, slipped: false })
-    expect(trace(order, [0, 2, 3])).toEqual({ right: 2, whole: false, slipped: true })
-    expect(trace(order, [0, 2, 1, 3])).toEqual({ right: 4, whole: true, slipped: false })
-    // A slip ends it: taps after it count for nothing even if they happen to match
-    expect(trace(order, [1, 2, 1, 3])).toEqual({ right: 0, whole: false, slipped: true })
-  })
-
-  it('scores a point a star, and 5 more for a whole constellation', () => {
-    expect(pointsFor(trace(order, [0, 2, 3]))).toBe(2)
-    expect(pointsFor(trace(order, [0, 2, 1, 3]))).toBe(4 + WHOLE_BONUS)
-  })
-
-  it('makes a bigger constellation worth more', () => {
-    for (const s of SEEDS.slice(0, 20)) {
-      const cons = makeSky('mid', s).constellations
-      const byLength = [...cons].sort((a, b) => a.order.length - b.order.length)
-      expect(worth(byLength[0])).toBeLessThan(worth(byLength[byLength.length - 1]))
+  it('plays each chain a little quicker as it grows, never quicker than the floor', () => {
+    for (const depth of DEPTHS) {
+      const { start, top, fastestMs } = LEVELS[depth]
+      for (let k = start; k < top; k++) expect(stepFor(depth, k + 1)).toBeLessThanOrEqual(stepFor(depth, k))
+      expect(stepFor(depth, top)).toBeGreaterThanOrEqual(fastestMs)
     }
   })
+})
 
-  it('adds up to 3 in a room for a whole constellation done quickly, and nothing for a part', () => {
-    const whole = trace(order, [0, 2, 1, 3])
-    expect(roomPoints(whole, 0, 20000)).toBe(4 + WHOLE_BONUS + 3)
-    expect(roomPoints(whole, 10000, 20000)).toBe(4 + WHOLE_BONUS + 2)
-    expect(roomPoints(whole, 20000, 20000)).toBe(4 + WHOLE_BONUS)
-    expect(roomPoints(trace(order, [0, 2]), 0, 20000)).toBe(2)
+describe('playing a chain', () => {
+  it('lights each link in turn after a short lead, with a gap before the next', () => {
+    const step = stepFor('mid', 3)
+    expect(litAt('mid', 3, 0)).toBeNull()
+    expect(litAt('mid', 3, LEAD_MS)).toBe(0)
+    expect(litAt('mid', 3, LEAD_MS + step - 1)).toBeNull()
+    expect(litAt('mid', 3, LEAD_MS + step)).toBe(1)
+    expect(litAt('mid', 3, LEAD_MS + 2 * step + 10)).toBe(2)
+    expect(litAt('mid', 3, playMs('mid', 3))).toBeNull()
   })
 })
 
-describe('options', () => {
-  it('defaults to 20 seconds to tap a constellation out', () => {
-    expect(DEFAULT_OPTIONS).toEqual({ time: 20 })
-    expect(readTraceOptions(undefined)).toEqual(DEFAULT_OPTIONS)
-  })
+describe('a run', () => {
+  const depth: Depth = 'shallow'
+  const sky = makeSky(depth, 42)
+  const wrong = (run: Run) => (sky.chain[run.taps] + 1) % sky.stars.length
 
-  it('reads its own choices back and drops anything else', () => {
-    expect(readTraceOptions(writeTraceOptions({ time: 30 }))).toEqual({ time: 30 })
-    expect(readTraceOptions({ time: '12' })).toEqual(DEFAULT_OPTIONS)
+  it('starts on the depth’s first chain with every life', () => {
+    expect(startRun('mid', 3)).toEqual({ length: 3, taps: 0, lives: 3, best: 0, over: false })
   })
+  it('grows the chain by one after a whole chain, and holds it as the best', () => {
+    let run = startRun(depth, 3)
+    let r = tapStar(depth, sky, run, sky.chain[0])
+    expect(r.step).toBe('next')
+    run = r.run
+    r = tapStar(depth, sky, run, sky.chain[1])
+    expect(r.step).toBe('cleared')
+    expect(r.run).toEqual({ length: 3, taps: 0, lives: 3, best: 2, over: false })
+  })
+  it('takes a life for a wrong star or a long wait, and plays the same chain again', () => {
+    let run = tapStar(depth, sky, startRun(depth, 3), sky.chain[0]).run
+    const r = tapStar(depth, sky, run, wrong(run))
+    expect(r.step).toBe('missed')
+    expect(r.run).toEqual({ length: 2, taps: 0, lives: 2, best: 0, over: false })
+    run = miss(r.run).run
+    expect(run.lives).toBe(1)
+    const last = miss(run)
+    expect(last.step).toBe('out')
+    expect(last.run.over).toBe(true)
+  })
+  it('ends at the top of the sky, scoring the chain and the bonus', () => {
+    for (const d of DEPTHS)
+      for (const seed of SEEDS.slice(0, 5)) {
+        const s = makeSky(d, seed)
+        const { run, cleared } = playPerfect(d, s)
+        expect(run.best).toBe(LEVELS[d].top)
+        expect(runPoints(d, run)).toBe(LEVELS[d].top + WHOLE_BONUS)
+        // What each chain adds as it goes sums to the run's score
+        expect(cleared).toBe(runPoints(d, run))
+      }
+  })
+  it('scores the longest chain held, with nothing for none', () => {
+    expect(runPoints('mid', { best: 0 })).toBe(0)
+    expect(runPoints('mid', { best: 6 })).toBe(6)
+  })
+})
 
-  it('offers 3, 5 or 8 rounds', () => {
-    expect([3, 5, 8].every(isRoundChoice)).toBe(true)
-    expect(isRoundChoice(4)).toBe(false)
+describe('playing a run back', () => {
+  const depth: Depth = 'mid'
+  const sky = makeSky(depth, 9)
+
+  it('gives where a real run got to', () => {
+    const { run, events } = playPerfect(depth, sky)
+    expect(replay(depth, sky, 3, events)).toEqual(run)
+    expect(replay(depth, sky, 3, [])).toEqual(startRun(depth, 3))
+    // Three waits end it with nothing held
+    expect(replay(depth, sky, 3, [WAITED, WAITED, WAITED])).toMatchObject({ over: true, best: 0 })
+  })
+  it('throws out stars that are not there and anything after the end', () => {
+    expect(replay(depth, sky, 3, [sky.stars.length])).toBeNull()
+    expect(replay(depth, sky, 3, [-2])).toBeNull()
+    expect(replay(depth, sky, 3, [0.5])).toBeNull()
+    expect(replay(depth, sky, 3, [WAITED, WAITED, WAITED, sky.chain[0]])).toBeNull()
+  })
+  it('never has a real run longer than the most events allowed', () => {
+    for (const d of DEPTHS) {
+      const { events } = playPerfect(d, makeSky(d, 3), 5)
+      expect(events.length).toBeLessThanOrEqual(maxEvents(d, 5))
+    }
   })
 })

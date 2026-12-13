@@ -1,14 +1,14 @@
 import type { CSSProperties } from 'react'
 import { useT } from '../../i18n'
-import { SKY_H, SKY_W, worth, type Colour, type Constellation, type Sky } from './logic'
+import { SKY_H, SKY_W, type Colour, type Sky } from './logic'
+import type { Flash } from './useChainRun'
 import './StarTrace.css'
 
 /*
-  The Star Trace board: a night sky over the ice, split into one band per constellation.
-  While the sky plays, each constellation lights its stars one after another, every
-  light in a colour with its own mark. Then the picked constellation's stars become
-  buttons to tap out in order. At the reveal its stars show the order they lit in,
-  numbered and coloured, with the taps that went right and the one that slipped.
+  The Star Trace board: one night sky over the ice, every star in its own colour with its
+  own mark. While the chain plays, one star at a time lights up bright. Then every star
+  is a button. A miss shows the star that was due, ringed, with the wrong one marked; at
+  the end of a run the stars show the chain's order, numbered.
 */
 
 /** Each colour's own mark, so colour is never the only cue */
@@ -25,172 +25,139 @@ export function ColourMark({ colour }: { colour: Colour }) {
   )
 }
 
-export type SkyView =
-  /** The sky plays: `lit` is the light up now, `playing` the constellation whose turn it is */
-  | { kind: 'watch'; lit: { c: number; i: number } | null; playing: number | null }
-  /** Picking and tapping: the picked constellation's stars are buttons once `onTap` is given */
-  | { kind: 'trace'; picked: number | null; taps: number[]; onTap?: (star: number) => void }
-  /** The picked constellation's order, with how the taps went */
-  | { kind: 'reveal'; picked: number | null; taps: number[] }
-
 interface SkyProps {
   sky: Sky
-  view: SkyView
+  /** The star lit now, and which light of the chain it is, so a star lit twice in a row reads as two */
+  lit: number | null
+  litIndex?: number | null
+  /** The star just tapped right, keyed so it lights again on the next tap */
+  pressed?: { star: number; n: number } | null
+  flash?: Flash | null
+  /** Given while it is your turn: every star is a button */
+  onTap?: (star: number) => void
+  /** At the end of a run: the chain's first so many links, numbered on their stars */
+  order?: number
   /** The stars go under while the game is paused */
   hidden?: boolean
 }
 
 const pos = (x: number, y: number) => ({ left: `${(x / SKY_W) * 100}%`, top: `${(y / SKY_H) * 100}%` }) as CSSProperties
 
-export function StarSky({ sky, view, hidden }: SkyProps) {
+export function StarSky({ sky, lit, litIndex, pressed, flash, onTap, order, hidden }: SkyProps) {
   const t = useT()
-  const n = sky.constellations.length
-  const focus = view.kind === 'watch' ? view.playing : view.picked
+  const due = flash?.kind === 'missed' ? flash.due : null
+  const wrong = flash?.kind === 'missed' ? flash.tapped : null
+  const numbers = (i: number) => (order ? sky.chain.slice(0, order).flatMap((s, k) => (s === i ? [k + 1] : [])) : [])
   return (
-    <div className="st-sky" data-view={view.kind} style={{ '--bands': n } as CSSProperties}>
+    <div className="st-sky" data-live={onTap ? true : undefined} data-cleared={flash?.kind === 'cleared' || undefined}>
       {hidden ? (
         <p className="st-hidden">{t('trace.hidden')}</p>
       ) : (
         <>
           <svg className="st-lines" viewBox={`0 0 ${SKY_W} ${SKY_H}`} preserveAspectRatio="none" aria-hidden="true">
-            {sky.constellations.map((con, c) =>
-              con.lines.map(([a, b], k) => (
-                <line
-                  key={`${c}-${k}`}
-                  x1={con.stars[a].x}
-                  y1={con.stars[a].y}
-                  x2={con.stars[b].x}
-                  y2={con.stars[b].y}
-                  data-focus={focus === c || undefined}
-                  data-dim={(focus !== null && focus !== c) || undefined}
-                />
-              )),
-            )}
+            {sky.lines.map(([a, b], k) => (
+              <line key={k} x1={sky.stars[a].x} y1={sky.stars[a].y} x2={sky.stars[b].x} y2={sky.stars[b].y} />
+            ))}
           </svg>
-          {sky.constellations.map((con, c) => (
-            <Band key={c} con={con} c={c} n={n} view={view} dim={focus !== null && focus !== c && view.kind !== 'watch'} />
-          ))}
+          {sky.stars.map((s, i) => {
+            const colour = sky.colours[i]
+            const isLit = lit === i
+            const isPressed = pressed?.star === i
+            const nums = numbers(i)
+            const name = t('trace.starName', { i: i + 1, colour: t(`trace.colour.${colour}`) })
+            let label = name
+            if (isLit) label = t('trace.starLit', { name })
+            else if (due === i) label = t('trace.starDue', { name })
+            else if (wrong === i) label = t('trace.starWrong', { name })
+            else if (nums.length) label = t('trace.starOrder', { name, k: nums.join(', ') })
+            const common = {
+              className: 'st-star',
+              style: pos(s.x, s.y),
+              'data-colour': colour,
+              'data-lit': isLit || isPressed || undefined,
+              'data-due': due === i || undefined,
+              'data-slip': wrong === i || undefined,
+            }
+            const body = (
+              <>
+                {/* A new key per light, so the same star lit twice running lights twice */}
+                <span key={isLit ? `l${litIndex}` : isPressed ? `p${pressed!.n}` : 'idle'} className="st-dot">
+                  <ColourMark colour={colour} />
+                </span>
+                {nums.length > 0 && (
+                  <span className="st-orders" aria-hidden="true" translate="no">
+                    {nums.map((k) => (
+                      <span key={k} className="st-order">
+                        {k}
+                      </span>
+                    ))}
+                  </span>
+                )}
+              </>
+            )
+            return onTap ? (
+              <button key={i} type="button" {...common} aria-label={label} onClick={() => onTap(i)}>
+                {body}
+              </button>
+            ) : (
+              <span key={i} {...common} role="img" aria-label={label}>
+                {body}
+              </span>
+            )
+          })}
         </>
       )}
     </div>
   )
 }
 
-function Band({ con, c, n, view, dim }: { con: Constellation; c: number; n: number; view: SkyView; dim: boolean }) {
+/** The chain this turn, how far into it you are, and the lives left as a row of marks */
+export function ChainBar({ length, taps, lives, of, best }: { length: number; taps: number; lives: number; of: number; best: number }) {
   const t = useT()
-  const live = view.kind === 'trace' && view.picked === c && view.onTap
-  const shown = view.kind !== 'watch' && view.picked === c ? view.taps : []
-  // Stars tapped right so far, by star, with the light that each tap answered
-  const right = new Map<number, number[]>()
-  let slip: number | null = null
-  shown.forEach((star, k) => {
-    if (slip !== null) return
-    if (con.order[k]?.star === star) right.set(star, [...(right.get(star) ?? []), k])
-    else slip = star
-  })
-  const revealing = view.kind === 'reveal' && view.picked === c
-
   return (
-    <div className="st-band" role="group" aria-label={t('trace.band', { c: c + 1, n })} data-dim={dim || undefined}>
-      {con.stars.map((s, i) => {
-        const lit = view.kind === 'watch' && view.lit?.c === c && con.order[view.lit.i].star === i ? con.order[view.lit.i].colour : null
-        const hits = right.get(i) ?? []
-        const lastHit = hits.length ? con.order[hits[hits.length - 1]].colour : null
-        const lights = revealing ? con.order.map((l, k) => ({ ...l, k })).filter((l) => l.star === i) : []
-        const colour = lit ?? lastHit ?? (revealing ? lights[0]?.colour : null)
-        const style = pos(s.x, s.y)
-        const body = (
-          <>
-            <span className="st-dot">{colour && <ColourMark colour={colour} />}</span>
-            {revealing && lights.length > 0 && (
-              <span className="st-orders" aria-hidden="true" translate="no">
-                {lights.map((l) => (
-                  <span key={l.k} className="st-order" data-colour={l.colour} data-right={hits.includes(l.k) || undefined}>
-                    {l.k + 1}
-                  </span>
-                ))}
-              </span>
-            )}
-          </>
-        )
-        const common = {
-          className: 'st-star',
-          style,
-          'data-colour': colour ?? undefined,
-          'data-lit': lit ? true : undefined,
-          'data-hit': hits.length ? true : undefined,
-          'data-slip': slip === i || undefined,
-        }
-        if (live) {
-          const label = hits.length ? t('trace.starTapped', { i: i + 1, k: hits.map((k) => k + 1).join(', ') }) : t('trace.star', { i: i + 1 })
-          return (
-            <button key={i} type="button" {...common} aria-label={label} onClick={() => view.onTap!(i)}>
-              {body}
-            </button>
-          )
-        }
-        let label = t('trace.star', { i: i + 1 })
-        if (lit) label = t('trace.starLit', { i: i + 1, colour: t(`trace.colour.${lit}`) })
-        else if (revealing && lights.length) label = t('trace.starOrder', { i: i + 1, k: lights.map((l) => l.k + 1).join(', ') })
-        return (
-          <span key={i} {...common} role="img" aria-label={label}>
-            {body}
-          </span>
-        )
-      })}
+    <div className="st-chainbar">
+      <p className="st-chain">
+        <span className="st-chain-label">{t('trace.chain')}</span>
+        <span className="st-chain-n" translate="no">
+          {length}
+        </span>
+      </p>
+      <p className="st-chain-progress" aria-live="polite">
+        {taps > 0 ? t('trace.progress', { k: taps, n: length }) : best > 0 ? t('trace.best', { k: best }) : ''}
+      </p>
+      <p className="st-lives" aria-label={t('trace.livesLeft', { k: lives, n: of })}>
+        {Array.from({ length: of }, (_, i) => (
+          <span key={i} className="st-life" data-gone={i >= lives || undefined} aria-hidden="true" />
+        ))}
+      </p>
     </div>
   )
 }
 
-/** One button per constellation, under its own band: how many lights, and what it is worth */
-export function Picker({ sky, picked, onPick, locked }: { sky: Sky; picked: number | null; onPick: (c: number) => void; locked: boolean }) {
-  const t = useT()
-  return (
-    <div className="st-picker" role="group" aria-label={t('trace.pickLabel')} style={{ '--bands': sky.constellations.length } as CSSProperties}>
-      {sky.constellations.map((con, c) => (
-        <button
-          key={c}
-          type="button"
-          className="st-pick"
-          aria-pressed={picked === c}
-          disabled={locked && picked !== c}
-          onClick={() => onPick(c)}
-          aria-label={t('trace.pickOne', { c: c + 1, k: con.order.length, w: worth(con) })}
-        >
-          <span className="st-pick-k">{t('trace.lights', { k: con.order.length })}</span>
-          <span className="st-pick-w">{t('trace.worth', { w: worth(con) })}</span>
-        </button>
-      ))}
-    </div>
-  )
-}
-
-/* ---------- A room's reveal: everyone's trace, most points first ---------- */
+/* ---------- A room's reveal: everyone's longest chain, longest first ---------- */
 
 export interface RankRow {
   id: string
   name: string
-  picked: number | null
-  right: number
-  whole: boolean
+  best: number
+  top: boolean
   points: number
   ms: number | null
 }
 
-export function Ranking({ rows, sky, me }: { rows: RankRow[]; sky: Sky; me: string }) {
+export function Ranking({ rows, me }: { rows: RankRow[]; me: string }) {
   const t = useT()
   return (
     <div className="st-ranking">
       <p className="st-ranking-title">{t('trace.ranking')}</p>
       <ol>
         {rows.map((r, i) => {
-          const k = r.picked === null ? 0 : sky.constellations[r.picked].order.length
           const s = r.ms === null ? '' : (r.ms / 1000).toFixed(1)
           let how: string
           if (r.ms === null) how = t('trace.rankNone')
-          else if (r.picked === null) how = t('trace.rankNoPick')
-          else if (r.whole) how = t('trace.rankWhole', { k, s })
-          else how = t('trace.rankSome', { r: r.right, k, s })
+          else if (r.top) how = t('trace.rankTop', { k: r.best, s })
+          else if (r.best === 0) how = t('trace.rankZero', { s })
+          else how = t('trace.rankChain', { k: r.best, s })
           return (
             <li key={r.id} className="st-rank" data-me={r.id === me || undefined} data-scored={r.points > 0 || undefined}>
               <span className="st-rank-n" aria-hidden="true">
