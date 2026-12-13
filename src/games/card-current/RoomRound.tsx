@@ -4,18 +4,19 @@ import { play } from '../../lib/sound'
 import type { RoomState } from '../../rooms/protocol'
 import { AnswerClock } from '../iceberg-sum/Board'
 import type { PipLine, Room, RoomRoundProps } from '../types'
-import { PACE, cardAt, emptyRebuild, inPlace, lift, makeDeal, place, readCurrentOptions, roomPoints, studyMs, validRebuild, type Card, type Rebuild } from './logic'
+import { STUDY_CAP_MS, emptyRebuild, inPlace, lift, makeDeal, place, readCurrentOptions, roomPoints, validRebuild, type Card, type Rebuild } from './logic'
 import { LATE_MS, REVEAL_MS, answerSchema, firstBoard, ranked, readBoard, type Board, type Result } from './room'
 import { CurrentSea, Ranking, Tray } from './Board'
 
 /*
-  Card Current in a room. Every phone deals the same deck from the round's seed, and
-  turns it at the same pace from when the round began. Then everyone rebuilds the run
-  on their own phone. A rebuild goes in with Done, or by itself when the clock runs out,
-  and travels to every phone, so whoever hosts (even one who takes over mid-round) has
-  them all. Only the host checks and scores them, reveals and moves on. A whole run in
-  order gets up to 3 more for speed; the reveal ranks everyone by cards in place, then
-  by how quickly they finished.
+  Card Current in a room. Every phone deals the same deck from the round's seed and lays
+  the row face up. Each player studies as long as they like, up to a minute, then presses
+  Start rebuilding (or the minute presses it for them), and their own rebuild clock starts.
+  A rebuild goes in with Done, or by itself when that clock runs out, and travels to every
+  phone, so whoever hosts (even one who takes over mid-round) has them all. Only the host
+  checks and scores them, reveals and moves on. Time counts from when the row first
+  showed, study and rebuild together: a whole run in order gets up to 3 more for speed,
+  and the reveal ranks everyone by cards in place, then by that time.
 */
 
 export function CurrentRoomRound({ room, onPip }: RoomRoundProps) {
@@ -44,7 +45,10 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
   const n = deal.order.length
   const roundMs = o.time * 1000
   const [startedAt] = useState(() => Date.now())
-  const sinksAt = startedAt + studyMs(depth)
+  // The longest a round can run for anyone: the whole minute of study, then the whole clock
+  const windowMs = STUDY_CAP_MS + roundMs
+  // When this phone's row sank, by Start rebuilding or the end of the minute
+  const [sankAt, setSankAt] = useState<number | null>(null)
   const answers = useRef(new Map<string, { rebuild: Rebuild; at: number }>())
   // The listener below outlives renders, so it reads who is here through a ref
   const members = useRef(room.members)
@@ -68,9 +72,9 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
     const results: Record<string, Result> = {}
     for (const id of Object.keys(s.scores)) {
       const a = answers.current.get(id)
-      const ms = a ? Math.max(0, Math.min(600000, a.at - sinksAt)) : null
+      const ms = a ? Math.max(0, Math.min(600000, a.at - startedAt)) : null
       const right = a ? inPlace(deal, a.rebuild) : 0
-      const points = a ? roomPoints(deal, a.rebuild, ms ?? roundMs, roundMs) : 0
+      const points = a ? roomPoints(deal, a.rebuild, ms ?? windowMs, windowMs) : 0
       const name = members.current.find((m) => m.id === id)?.name ?? ''
       results[id] = { name, right, points, ms }
       scores[id] = (scores[id] ?? 0) + points
@@ -108,11 +112,11 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
   // Host: when time is up, reveal with whatever came in
   useEffect(() => {
     if (!room.isHost || revealed) return
-    const wait = Math.max(0, sinksAt + roundMs + LATE_MS - Date.now())
+    const wait = Math.max(0, startedAt + windowMs + LATE_MS - Date.now())
     const id = window.setTimeout(() => room.actions.update(score), wait)
     return () => window.clearTimeout(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [room.isHost, revealed, sinksAt])
+  }, [room.isHost, revealed, startedAt])
 
   // Host: after the reveal, on to the next round or the results
   const advance = () =>
@@ -136,22 +140,27 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
 
   /* ---------- This phone ---------- */
 
-  // One clock for the whole round: which card is up, then how long is left to rebuild
+  // One clock for the whole round: the minute of study, then how long is left to rebuild
   useEffect(() => {
     if (revealed) return
-    const id = window.setInterval(() => setNow(Date.now()), 50)
+    const id = window.setInterval(() => setNow(Date.now()), 100)
     return () => window.clearInterval(id)
   }, [revealed])
-  const index = cardAt(depth, now - startedAt)
-  const studying = index !== null && !revealed
-  const left = Math.max(0, sinksAt + roundMs - now)
-
-  // A soft tick as each card turns
+  const studyLeft = Math.max(0, startedAt + STUDY_CAP_MS - now)
+  // Once the minute runs out with the row still up, it sinks by itself
+  const sunk = sankAt ?? (studyLeft === 0 ? startedAt + STUDY_CAP_MS : null)
+  const studying = sunk === null && !revealed
+  const left = Math.max(0, (sunk ?? startedAt + STUDY_CAP_MS) + roundMs - now)
+  const startRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {
-    if (studying && index > 0) play('tap')
-    // only a new card makes the sound
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index])
+    const id = window.setTimeout(() => startRef.current?.focus({ preventScroll: true }), 60)
+    return () => window.clearTimeout(id)
+  }, [])
+  const sink = () => {
+    if (!studying) return
+    setSankAt(Date.now())
+    play('tap')
+  }
 
   const send = (r: Rebuild) => {
     if (mine !== null || !playing || revealed) return
@@ -208,7 +217,7 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
       else onPip({ text: t('current.pipRoomNone'), key: `r${roundNo}`, pose: 'think' })
     } else if (mine !== null) onPip({ text: t('iceberg.pipLocked'), key: `l${roundNo}`, pose: 'stand' })
     else if (!studying) onPip({ text: t('current.pipRebuild'), key: `b${roundNo}`, pose: 'stand' })
-    else onPip({ text: t('current.pipStudy', { n, s: (PACE[depth] / 1000).toLocaleString() }), key: `s${roundNo}`, pose: 'think' })
+    else onPip({ text: t('current.pipRoomStudy', { n }), key: `s${roundNo}`, pose: 'think' })
     // whole and top are rebuilt from the reveal, which is fixed once it lands
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revealed, mine, studying, roundNo, n, depth, onPip, t])
@@ -226,7 +235,7 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
 
   // The sea: the turning deck; then this phone's slots; at the reveal, this phone's run marked, or the run itself for someone watching
   const view = studying
-    ? ({ kind: 'study', index: index ?? n - 1 } as const)
+    ? ({ kind: 'study' } as const)
     : revealed
       ? ({ kind: 'reveal', rebuild: playing ? (mine ?? emptyRebuild(deal)) : deal.order } as const)
       : live
@@ -240,7 +249,19 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
       </div>
 
       <div className="ice-panel cc-panel">
-        {studying && <p className="ice-status">{t('current.watch')}</p>}
+        {studying && (
+          <div className="cc-study">
+            <p className="cc-hint">{playing ? t('current.watchRoom') : t('current.watchOthers')}</p>
+            <div className="cc-rebuild-end">
+              {playing && (
+                <button ref={startRef} type="button" className="btn btn-primary" onClick={sink}>
+                  {t('current.startRebuild')}
+                </button>
+              )}
+              <AnswerClock left={studyLeft} total={STUDY_CAP_MS} />
+            </div>
+          </div>
+        )}
 
         {live && (
           <div className="cc-rebuild">

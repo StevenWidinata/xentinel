@@ -6,15 +6,15 @@ import { buzzDevice, play } from '../../lib/sound'
 import { newSeed } from '../iceberg-sum/logic'
 import { AnswerClock } from '../iceberg-sum/Board'
 import type { LocalRoundProps } from '../types'
-import { PACE, cardAt, emptyRebuild, inPlace, lift, makeDeal, place, pointsFor, readCurrentOptions, type Card, type Rebuild } from './logic'
+import { emptyRebuild, inPlace, lift, makeDeal, place, pointsFor, readCurrentOptions, type Card, type Rebuild } from './logic'
 import { CurrentSea, Tray } from './Board'
 
 type Outcome = { rebuild: Rebuild; right: number; points: number; timeUp: boolean }
 
 /**
- * One round of Card Current, solo: the deck turns over a card at a time, every card at
- * the depth's pace, then sinks. Rebuild the run from the tray against the clock; every
- * card in its right place scores, and running out of time counts whatever was placed.
+ * One round of Card Current, solo: the whole row lies face up for as long as you like.
+ * Start rebuilding sinks it; rebuild the run from the tray against the clock. Every card
+ * in its right place scores, and running out of time counts whatever was placed.
  */
 export function CurrentRound({ depth, options, streak, last, paused, onPoint, onWrong, onNext }: LocalRoundProps) {
   const t = useT()
@@ -23,36 +23,26 @@ export function CurrentRound({ depth, options, streak, last, paused, onPoint, on
   const deal = useMemo(() => makeDeal(depth, seed), [depth, seed])
   const n = deal.order.length
   const roundMs = o.time * 1000
-  const [studied, setStudied] = useState(0)
+  const [studying, setStudying] = useState(true)
   const [rebuild, setRebuild] = useState<Rebuild>(() => emptyRebuild(deal))
   const [left, setLeft] = useState(roundMs)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
   const doneRef = useRef<HTMLButtonElement>(null)
+  const startRef = useRef<HTMLButtonElement>(null)
 
-  const index = cardAt(depth, studied)
-  const phase = outcome ? 'reveal' : index !== null ? 'study' : 'rebuild'
+  const phase = outcome ? 'reveal' : studying ? 'study' : 'rebuild'
 
-  // The study clock: it only runs while the game does, so a pause never costs a card
+  // The way on from the row is Start rebuilding, so it takes the focus
   useEffect(() => {
+    const id = window.setTimeout(() => startRef.current?.focus({ preventScroll: true }), 60)
+    return () => window.clearTimeout(id)
+  }, [])
+  const sink = () => {
     if (phase !== 'study' || paused) return
-    let last = performance.now()
-    const id = window.setInterval(() => {
-      // The step is worked out here, not inside the update, which may run after last has moved on
-      const now = performance.now()
-      const step = now - last
-      last = now
-      setStudied((v) => v + step)
-    }, 50)
-    return () => window.clearInterval(id)
-  }, [phase, paused])
-
-  // A soft tick as each card turns
-  useEffect(() => {
-    if (phase === 'study' && index !== null && index > 0 && !paused) play('tap')
-    // only a new card makes the sound
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index])
+    setStudying(false)
+    play('tap')
+  }
 
   // The rebuild clock
   useEffect(() => {
@@ -107,7 +97,7 @@ export function CurrentRound({ depth, options, streak, last, paused, onPoint, on
   }
 
   /* What Pip says, and how he stands */
-  let line = t('current.pipStudy', { n, s: (PACE[depth] / 1000).toLocaleString() })
+  let line = t('current.pipStudy', { n })
   let lineKey = 'study'
   let pose: PipPose = 'think'
   if (outcome) {
@@ -147,7 +137,7 @@ export function CurrentRound({ depth, options, streak, last, paused, onPoint, on
           hidden={hidden}
           view={
             phase === 'study'
-              ? { kind: 'study', index: index ?? n - 1 }
+              ? { kind: 'study' }
               : phase === 'rebuild'
                 ? { kind: 'rebuild', rebuild, onLift: (slot) => setRebuild((r) => lift(r, slot)) }
                 : { kind: 'reveal', rebuild: outcome!.rebuild }
@@ -162,7 +152,14 @@ export function CurrentRound({ depth, options, streak, last, paused, onPoint, on
       </div>
 
       <div className="ice-panel cc-panel">
-        {phase === 'study' && <p className="ice-status">{t('current.watch')}</p>}
+        {phase === 'study' && !hidden && (
+          <div className="cc-study">
+            <p className="cc-hint">{t('current.watch')}</p>
+            <button ref={startRef} type="button" className="btn btn-primary" onClick={sink}>
+              {t('current.startRebuild')}
+            </button>
+          </div>
+        )}
 
         {phase === 'rebuild' && !hidden && (
           <div className="cc-rebuild">

@@ -5,9 +5,9 @@ import './CardCurrent.css'
 
 /*
   The Card Current board: a count waits on the hazy sky, and the run of cards rides the
-  current below. While the deck turns, one card at a time floats up on the water. Once
-  it sinks, the water holds a row of numbered slots to rebuild the run into, from a
-  tray of the same cards in the panel. At the reveal each slot is marked right or not,
+  current below. While studying, the whole row lies face up on the water, numbered.
+  Once it sinks, the water holds the same numbered slots, empty, to rebuild the run into,
+  from a tray of the same cards in the panel. At the reveal each slot is marked right or not,
   and a slot that is not shows the card that belonged there.
 */
 
@@ -34,7 +34,7 @@ export function CardFace({ card, size }: { card: Card; size: 'big' | 'small' }) 
 }
 
 type SeaView =
-  | { kind: 'study'; index: number }
+  | { kind: 'study' }
   /** Without onLift the slots are locked: the run went in and waits for the reveal */
   | { kind: 'rebuild'; rebuild: Rebuild; onLift?: (slot: number) => void }
   | { kind: 'reveal'; rebuild: Rebuild }
@@ -52,8 +52,8 @@ export function CurrentSea({ deal, view, hidden }: SeaProps) {
   let label: string
   let count: ReactNode
   if (view.kind === 'study') {
-    label = t('current.card')
-    count = t('current.of', { k: view.index + 1, n })
+    label = t('current.toRemember')
+    count = n
   } else if (view.kind === 'rebuild') {
     label = t('current.placed')
     count = t('current.of', { k: view.rebuild.filter((c) => c !== null).length, n })
@@ -75,7 +75,7 @@ export function CurrentSea({ deal, view, hidden }: SeaProps) {
         {hidden ? (
           <p className="cc-hidden">{t('current.hidden')}</p>
         ) : view.kind === 'study' ? (
-          <Turning deal={deal} index={view.index} />
+          <Slots deal={deal} rebuild={deal.order} mode="study" />
         ) : (
           <Slots deal={deal} rebuild={view.rebuild} mode={view.kind === 'reveal' ? 'reveal' : view.onLift ? 'live' : 'locked'} onLift={view.kind === 'rebuild' ? view.onLift : undefined} />
         )}
@@ -84,30 +84,23 @@ export function CurrentSea({ deal, view, hidden }: SeaProps) {
   )
 }
 
-/** The card turned over now. A new key per card, so each one floats up on its own */
-function Turning({ deal, index }: { deal: Deal; index: number }) {
-  const name = useCardName()
-  const card = deal.order[index]
-  return (
-    <div className="cc-turning">
-      <span key={index} className="cc-card" data-size="big" role="img" aria-label={name(card)}>
-        <CardFace card={card} size="big" />
-      </span>
-    </div>
-  )
-}
-
 /**
- * The slots, in order. While rebuilding, a filled slot is a button that lifts its card back
- * to the tray, and the next empty one is lit. At the reveal each slot is marked
+ * The slots, in order. While studying they hold the row face up. While rebuilding, a filled
+ * slot is a button that lifts its card back to the tray, and the next empty one is lit.
+ * At the reveal each slot is marked
  */
-function Slots({ deal, rebuild, mode, onLift }: { deal: Deal; rebuild: Rebuild; mode: 'live' | 'locked' | 'reveal'; onLift?: (slot: number) => void }) {
+function Slots({ deal, rebuild, mode, onLift }: { deal: Deal; rebuild: Rebuild; mode: 'study' | 'live' | 'locked' | 'reveal'; onLift?: (slot: number) => void }) {
   const t = useT()
   const name = useCardName()
   const next = rebuild.indexOf(null)
   const revealed = mode === 'reveal'
   return (
-    <ol className="cc-slots" aria-label={t(revealed ? 'current.slotsReveal' : 'current.slots')} style={{ '--n': deal.order.length } as CSSProperties}>
+    <ol
+      className="cc-slots"
+      data-mode={mode}
+      aria-label={t(revealed ? 'current.slotsReveal' : mode === 'study' ? 'current.slotsStudy' : 'current.slots')}
+      style={{ '--n': deal.order.length } as CSSProperties}
+    >
       {deal.order.map((right, i) => {
         const card = rebuild[i]
         const ok = card === right
@@ -116,7 +109,7 @@ function Slots({ deal, rebuild, mode, onLift }: { deal: Deal; rebuild: Rebuild; 
         else if (card === null) label = t('current.slotEmpty', { i: i + 1 })
         else label = mode === 'live' ? t('current.slotLift', { i: i + 1, card: name(card) }) : t('current.slotCard', { i: i + 1, card: name(card) })
         return (
-          <li key={i} className="cc-slot" data-next={(mode === 'live' && i === next) || undefined} data-mark={revealed ? (ok ? 'right' : 'wrong') : undefined}>
+          <li key={i} className="cc-slot" style={{ '--i': i } as CSSProperties} data-next={(mode === 'live' && i === next) || undefined} data-mark={revealed ? (ok ? 'right' : 'wrong') : undefined}>
             <span className="cc-slot-n" aria-hidden="true">
               {i + 1}
             </span>

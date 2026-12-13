@@ -1,7 +1,7 @@
 /* ---------- Card Current ----------
    The rich thing on the screen is the sea: a count waits on the hazy sky, and the run of
-   cards rides the current below. One card at a time floats up while the deck turns; then
-   the water holds the numbered slots to rebuild into. The tray of cards sits in the
+   cards rides the current below. The whole row lies face up while you study; then the
+   water holds the same numbered slots, empty, to rebuild into. The tray of cards sits in the
    arena's quiet panel. Cards are plain white stock, red suits in the deck's own red. */
 
 .cc-board {
@@ -167,12 +167,35 @@ button.cc-card:focus-visible {
   outline-offset: 2px;
 }
 
-/* ---------- Studying ---------- */
+/* ---------- Studying ----------
+   The row lies face up at a larger size, each card rising into place a beat after the
+   one before it, left to right, so the eye starts at card 1 */
 
-.cc-turning {
-  display: grid;
-  place-items: center;
-  min-height: 200px;
+.cc-slots[data-mode='study'] {
+  --slot-w: 76px;
+  --slot-h: 106px;
+  max-width: calc(6 * var(--slot-w) + 5 * var(--s-3));
+  gap: var(--s-5) var(--s-3);
+}
+.cc-slots[data-mode='study'] .cc-card {
+  border-radius: 9px;
+  animation: cc-turn 260ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i) * 45ms);
+}
+.cc-slots[data-mode='study'] .cc-face-rank,
+.cc-slots[data-mode='study'] .cc-face-suit {
+  font-size: var(--step-2);
+}
+.cc-slots[data-mode='study'] .cc-slot-n {
+  color: var(--snow);
+  font-weight: 600;
+}
+.cc-study {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3) var(--s-6);
 }
 
 /* ---------- The slots ---------- */
@@ -346,6 +369,15 @@ button.cc-card:focus-visible {
   }
   .cc-sea {
     min-height: 0;
+  }
+  .cc-slots[data-mode='study'] {
+    --slot-w: 58px;
+    --slot-h: 82px;
+    gap: var(--s-3) var(--s-2);
+  }
+  .cc-slots[data-mode='study'] .cc-face-rank,
+  .cc-slots[data-mode='study'] .cc-face-suit {
+    font-size: var(--step-1);
   }
   .cc-sky {
     padding: var(--s-6) var(--s-4) var(--s-3);

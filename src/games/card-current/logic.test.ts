@@ -3,9 +3,8 @@ import type { Depth } from '../../store/settings'
 import {
   DECK,
   DEFAULT_OPTIONS,
-  PACE,
   PERFECT_BONUS,
-  cardAt,
+  STUDY_CAP_MS,
   cardName,
   emptyRebuild,
   inPlace,
@@ -18,7 +17,6 @@ import {
   rankOf,
   readCurrentOptions,
   roomPoints,
-  studyMs,
   suitOf,
   validRebuild,
   writeCurrentOptions,
@@ -59,7 +57,8 @@ describe('dealing', () => {
     expect(makeDeal('mid', 42)).toEqual(makeDeal('mid', 42))
     expect(makeDeal('mid', 42).order).not.toEqual(makeDeal('mid', 43).order)
   })
-  it('deals 8, 13 or 20 different cards by depth', () => {
+  it('deals 6, 8 or 12 different cards by depth', () => {
+    expect(DECK).toEqual({ shallow: 6, mid: 8, deep: 12 })
     for (const depth of DEPTHS)
       for (const seed of SEEDS) {
         const { order } = makeDeal(depth, seed)
@@ -88,19 +87,13 @@ describe('dealing', () => {
 })
 
 describe('the study', () => {
-  it('turns one card per beat, quicker the deeper it goes', () => {
-    expect(PACE.shallow).toBeGreaterThan(PACE.mid)
-    expect(PACE.mid).toBeGreaterThan(PACE.deep)
-    expect(cardAt('mid', 0)).toBe(0)
-    expect(cardAt('mid', PACE.mid - 1)).toBe(0)
-    expect(cardAt('mid', PACE.mid)).toBe(1)
-    expect(cardAt('mid', studyMs('mid') - 1)).toBe(DECK.mid - 1)
+  it('gives a room a whole minute with the row face up', () => {
+    expect(STUDY_CAP_MS).toBe(60000)
   })
-  it('sinks once every card has shown', () => {
-    for (const depth of DEPTHS) expect(cardAt(depth, studyMs(depth))).toBeNull()
-  })
-  it('never gives a card less than a second and a half', () => {
-    for (const depth of DEPTHS) expect(PACE[depth]).toBeGreaterThanOrEqual(1500)
+  it('grows the row with depth, but never past a dozen cards', () => {
+    expect(DECK.shallow).toBeLessThan(DECK.mid)
+    expect(DECK.mid).toBeLessThan(DECK.deep)
+    expect(DECK.deep).toBeLessThanOrEqual(12)
   })
 })
 

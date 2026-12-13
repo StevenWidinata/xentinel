@@ -2,12 +2,13 @@ import type { Depth } from '../../store/settings'
 import { rng } from '../iceberg-sum/logic'
 
 /*
-  Card Current: a shuffled run of playing cards turns over one at a time, then sinks,
-  and the player rebuilds the order from a tray of the same cards. Every card that lands
-  in its right place scores, even after a slip earlier on.
+  Card Current: a shuffled row of playing cards lies face up for as long as the player
+  likes (a minute at most in a room). They press Start, the row sinks, and they rebuild
+  the order from a tray of the same cards. Every card that lands in its right place
+  scores, even after a slip earlier on.
 
   Pure and seeded like the other games, so every phone in a room deals the same deck.
-  Depth sets how many cards there are and how quickly they turn.
+  Depth sets how many cards there are.
 */
 
 /* ---------- Cards ---------- */
@@ -32,15 +33,13 @@ export const isCard = (c: unknown): c is Card => Number.isInteger(c) && (c as nu
 /* ---------- Depth ---------- */
 
 /** How many cards a round deals, by depth */
-export const DECK: Record<Depth, number> = { shallow: 8, mid: 13, deep: 20 }
-/** How long each card shows while the deck turns, in milliseconds, by depth */
-export const PACE: Record<Depth, number> = { shallow: 3000, mid: 2200, deep: 1500 }
-/** How long the whole deck takes to turn over */
-export const studyMs = (depth: Depth) => DECK[depth] * PACE[depth]
+export const DECK: Record<Depth, number> = { shallow: 6, mid: 8, deep: 12 }
+/** In a room, the longest anyone can study the row before it sinks for them */
+export const STUDY_CAP_MS = 60000
 
 /* ---------- Options ---------- */
 
-/** Seconds to rebuild the deck once it sinks */
+/** Seconds to rebuild the row once it sinks */
 export const TIME_CHOICES = [60, 90, 120] as const
 export type Time = (typeof TIME_CHOICES)[number]
 export const DEFAULT_TIME: Time = 90
@@ -70,7 +69,7 @@ export function isRoundChoice(n: number): n is (typeof ROUND_CHOICES)[number] {
 /* ---------- Dealing ---------- */
 
 export interface Deal {
-  /** The order the cards turn over in, the order to rebuild */
+  /** The row as it lies face up, left to right: the order to rebuild */
   order: Card[]
   /** The same cards as the tray lays them out: by suit, then ace to king, so where a card sits gives nothing away */
   tray: Card[]
@@ -86,13 +85,6 @@ export function makeDeal(depth: Depth, seed: number): Deal {
   }
   const order = all.slice(0, DECK[depth])
   return { order, tray: [...order].sort((a, b) => a - b) }
-}
-
-/** Which card is showing this many milliseconds into the study, or null once the deck has sunk */
-export function cardAt(depth: Depth, ms: number): number | null {
-  if (ms < 0) return 0
-  const i = Math.floor(ms / PACE[depth])
-  return i < DECK[depth] ? i : null
 }
 
 /* ---------- Rebuilding ---------- */
@@ -135,7 +127,7 @@ export function lift(rebuild: Rebuild, slot: number): Rebuild {
 
 export const emptyRebuild = (deal: Deal): Rebuild => deal.order.map(() => null)
 
-/** Slot by slot, whether the card there is the one that turned over there */
+/** Slot by slot, whether the card there is the one that lay there */
 export const marks = (deal: Deal, rebuild: Rebuild): boolean[] => deal.order.map((c, i) => rebuild[i] === c)
 
 /** How many cards sit in their right place */
@@ -157,11 +149,13 @@ export const ROOM_BONUS = 3
 
 /**
  * Points in a room: the same, and a whole deck in order adds up to 3 more the sooner
- * it goes in, so the quickest perfect rebuild scores a little more than a slow one
+ * it goes in, so the quickest perfect rebuild scores a little more than a slow one.
+ * msTaken counts from when the row first showed, so a long study costs a little too;
+ * windowMs is the longest a round can run, study and rebuild together
  */
-export function roomPoints(deal: Deal, rebuild: Rebuild, msTaken: number, roundMs: number): number {
+export function roomPoints(deal: Deal, rebuild: Rebuild, msTaken: number, windowMs: number): number {
   const base = pointsFor(deal, rebuild)
   if (inPlace(deal, rebuild) !== deal.order.length) return base
-  const share = Math.max(0, Math.min(1, 1 - msTaken / roundMs))
+  const share = Math.max(0, Math.min(1, 1 - msTaken / windowMs))
   return base + Math.round(ROOM_BONUS * share)
 }

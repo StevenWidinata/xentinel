@@ -59,7 +59,7 @@ export const DEFAULT_SETTINGS: Settings = {
   effectsVolume: 70,
   voiceVolume: 80,
 
-  defaultDepth: 'mid',
+  defaultDepth: 'shallow',
   showTimer: true,
   countdown: true,
   hints: true,
@@ -85,8 +85,14 @@ export const useSettings = create<SettingsStore>()(
     }),
     {
       name: 'xentinel-settings',
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => localStorage),
+      // Version 2 starts everyone on Shallow: Mid had been the default, so a saved Mid
+      // from before is almost always the old default rather than a choice
+      migrate: (persisted, version) => {
+        const saved = (persisted ?? {}) as Partial<Settings>
+        return (version < 2 && saved.defaultDepth === 'mid' ? { ...saved, defaultDepth: 'shallow' } : saved) as SettingsStore
+      },
       partialize: ({ set: _set, reset: _reset, ...rest }) => rest,
       // Anything saved by an older or edited copy is merged over the defaults,
       // so a missing or malformed key never breaks the app

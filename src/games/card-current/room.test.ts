@@ -13,7 +13,7 @@ describe('what travels through a room', () => {
     expect(answerSchema.safeParse({ round: 1, seed: 3, rebuild: [52] }).success).toBe(false)
     expect(answerSchema.safeParse({ round: 1, seed: 3, rebuild: [-1] }).success).toBe(false)
     expect(answerSchema.safeParse({ round: 1, seed: 3, rebuild: ['A♠'] }).success).toBe(false)
-    expect(answerSchema.safeParse({ round: 1, seed: 3, rebuild: Array(21).fill(null) }).success).toBe(false)
+    expect(answerSchema.safeParse({ round: 1, seed: 3, rebuild: Array(13).fill(null) }).success).toBe(false)
   })
   it('leaves the deal-level check to the host: a well-formed run from another deal still fails it', () => {
     const other = makeDeal('deep', 4)
