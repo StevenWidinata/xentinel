@@ -6,8 +6,8 @@ import { buzzDevice, play } from '../../lib/sound'
 import { newSeed } from '../iceberg-sum/logic'
 import { AnswerClock } from '../iceberg-sum/Board'
 import type { LocalRoundProps } from '../types'
-import { POINTS, STUDY_MS, isRight, makeRound, readFoldOptions } from './logic'
-import { AskPicture, Choices, FoldSea, NetView, marksFor, useAnswerText, useAsk } from './Board'
+import { POINTS, STUDY_MS, isRight, makeRound, netStays, readFoldOptions } from './logic'
+import { AskPicture, Choices, FoldSea, FoldUp, NetView, askMarks, marksFor, useAnswerText, useAsk } from './Board'
 
 /** How long the net takes to fold away */
 export const FOLD_MS = 700
@@ -16,8 +16,9 @@ type Outcome = { kind: 'right'; choice: string } | { kind: 'wrong'; choice: stri
 
 /**
  * One round of Fold Lines on this phone. The net is up for the depth's study time, folds
- * away, and one question follows: pick an answer before the clock runs out. A right
- * answer scores 10
+ * away, and one question follows: pick an answer before the clock runs out. At Shallow
+ * the question comes at once and the net stays up beside it. A right answer scores 10,
+ * and the reveal folds the net up into its cube
  */
 export function FoldRound({ depth, options, streak, last, paused, onPoint, onWrong, onNext }: LocalRoundProps) {
   const t = useT()
@@ -30,7 +31,8 @@ export function FoldRound({ depth, options, streak, last, paused, onPoint, onWro
   const answerMs = o.time * 1000
   const studyMs = STUDY_MS[depth]
 
-  const [stage, setStage] = useState<'study' | 'fold' | 'ask'>('study')
+  const stays = netStays(depth)
+  const [stage, setStage] = useState<'study' | 'fold' | 'ask'>(stays ? 'ask' : 'study')
   const [studyLeft, setStudyLeft] = useState(studyMs)
   const [left, setLeft] = useState(answerMs)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
@@ -121,7 +123,7 @@ export function FoldRound({ depth, options, streak, last, paused, onPoint, onWro
     lineKey = 'fold'
   } else if (phase === 'ask') {
     pose = 'stand'
-    line = t('fold.pipAsk')
+    line = stays ? t('fold.pipAskNet') : t('fold.pipAsk')
     lineKey = 'ask'
   } else if (phase === 'reveal' && shown) {
     lineKey = `reveal-${shown.kind}`
@@ -152,11 +154,18 @@ export function FoldRound({ depth, options, streak, last, paused, onPoint, onWro
               <NetView cells={cube.cells} symbols={cube.symbols} />
             </div>
           ) : phase === 'ask' ? (
-            <AskPicture q={q} />
+            stays ? (
+              <div className="fl-with-net">
+                <div className="fl-net-wrap">
+                  <NetView cells={cube.cells} symbols={cube.symbols} marks={askMarks(q)} />
+                </div>
+                {q.kind === 'top' && <AskPicture q={q} />}
+              </div>
+            ) : (
+              <AskPicture q={q} />
+            )
           ) : (
-            <div className="fl-net-wrap">
-              <NetView cells={cube.cells} symbols={cube.symbols} marks={marksFor(q)} />
-            </div>
+            <FoldUp cells={cube.cells} symbols={cube.symbols} marks={marksFor(q)} />
           )}
         </FoldSea>
         <div className="ice-host" aria-hidden="true">

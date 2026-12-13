@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useT } from '../../i18n'
 import type { Cell, Question, Symbol, View } from './logic'
 import './FoldLines.css'
@@ -6,8 +6,9 @@ import './FoldLines.css'
 /*
   The Fold Lines board: the question waits on the hazy sky, and the net lies on the
   water below like a sheet of ice cut into squares, a symbol on each. When it folds
-  away, the water keeps only what the question is about. At the reveal the net comes
-  back with the faces that answer it marked.
+  away, the water keeps only what the question is about (at Shallow the net stays). At
+  the reveal the net comes back with the faces that answer it marked, and folds up into
+  its cube on the water, so you can see how it goes together and turn it to check.
 */
 
 /* ---------- Symbols: each looks the same however it is turned ---------- */
@@ -87,6 +88,136 @@ export function NetView({ cells, symbols, marks }: { cells: readonly Cell[]; sym
         </g>
       ))}
     </svg>
+  )
+}
+
+/* ---------- The reveal: the net folds up into its cube ---------- */
+
+type Dir = 'e' | 'w' | 'n' | 's'
+interface Hinge {
+  i: number
+  dir: Dir
+  kids: Hinge[]
+}
+
+/**
+ * The net as hinges, the way fold() rolls it: the first square stays flat, facing you,
+ * and every other square hangs off the one it was reached from, by the edge they share
+ */
+function hingesOf(cells: readonly Cell[]): Hinge {
+  const at = new Map(cells.map((c, i) => [c.join(':'), i]))
+  const root: Hinge = { i: 0, dir: 'e', kids: [] }
+  const seen = new Set([0])
+  const queue = [root]
+  while (queue.length) {
+    const h = queue.shift()!
+    const [x, y] = cells[h.i]
+    for (const [dx, dy, dir] of [
+      [1, 0, 'e'],
+      [-1, 0, 'w'],
+      [0, -1, 'n'],
+      [0, 1, 's'],
+    ] as const) {
+      const j = at.get(`${x + dx}:${y + dy}`)
+      if (j === undefined || seen.has(j)) continue
+      seen.add(j)
+      const kid: Hinge = { i: j, dir, kids: [] }
+      h.kids.push(kid)
+      queue.push(kid)
+    }
+  }
+  return root
+}
+
+/** Where a square sits against the one it hangs off, and the quarter turn that folds it away from you */
+const HINGE: Record<Dir, { left: string; top: string; origin: string; fold: string }> = {
+  e: { left: '100%', top: '0', origin: 'left center', fold: 'rotateY(90deg)' },
+  w: { left: '-100%', top: '0', origin: 'right center', fold: 'rotateY(-90deg)' },
+  n: { left: '0', top: '-100%', origin: 'center bottom', fold: 'rotateX(90deg)' },
+  s: { left: '0', top: '100%', origin: 'center top', fold: 'rotateX(-90deg)' },
+}
+
+function Face({ h, symbols, marks, root }: { h: Hinge; symbols: readonly Symbol[]; marks?: Marks; root?: boolean }) {
+  const hinge = HINGE[h.dir]
+  return (
+    <div
+      className="fl-face3d"
+      data-mark={marks?.[symbols[h.i]]}
+      style={root ? undefined : ({ left: hinge.left, top: hinge.top, transformOrigin: hinge.origin, '--fold': hinge.fold } as CSSProperties)}
+      data-root={root || undefined}
+    >
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <g transform="translate(18 18) scale(0.64)">
+          <SymbolMark s={symbols[h.i]} />
+        </g>
+      </svg>
+      {h.kids.map((k) => (
+        <Face key={k.i} h={k} symbols={symbols} marks={marks} />
+      ))}
+    </div>
+  )
+}
+
+/**
+ * The marked net, flat at first; a moment later it folds up into its cube and tips so
+ * three faces show. Turn spins it a quarter turn, Tip rolls it forward, and Unfold lays
+ * it flat again. With less motion asked for, every move happens at once
+ */
+export function FoldUp({ cells, symbols, marks }: { cells: readonly Cell[]; symbols: readonly Symbol[]; marks?: Marks }) {
+  const t = useT()
+  const label = useNetLabel()
+  const root = useMemo(() => hingesOf(cells), [cells])
+  const [folded, setFolded] = useState(false)
+  const [yaw, setYaw] = useState(0)
+  const [pitch, setPitch] = useState(0)
+  useEffect(() => {
+    const id = window.setTimeout(() => setFolded(true), 600)
+    return () => window.clearTimeout(id)
+  }, [])
+  const w = Math.max(...cells.map((c) => c[0])) + 1
+  const h = Math.max(...cells.map((c) => c[1])) + 1
+  const [rx, ry] = cells[0]
+  const style = {
+    '--w': w,
+    '--h': h,
+    '--rx': rx,
+    '--ry': ry,
+    // Folded, the cube's middle moves to the middle of the net's box, then turns
+    '--dx': w / 2 - rx - 0.5,
+    '--dy': h / 2 - ry - 0.5,
+    '--yaw': `${-90 * yaw}deg`,
+    '--pitch': `${90 * pitch}deg`,
+  } as CSSProperties
+  return (
+    <div className="fl-foldup">
+      <div className="fl-fold" data-folded={folded || undefined} data-turned={yaw + pitch > 0 || undefined} style={style} role="img" aria-label={`${label(cells, symbols)}. ${t(folded ? 'fold.foldedUp' : 'fold.laidFlat')}`}>
+        <div className="fl-fold-scene">
+          <div className="fl-fold-root">
+            <Face h={root} symbols={symbols} marks={marks} root />
+          </div>
+        </div>
+      </div>
+      <div className="fl-fold-tools">
+        <button
+          type="button"
+          className="btn fl-fold-btn"
+          onClick={() => {
+            // Unfolding lays it flat the way it first lay; folding again starts from the first view
+            setFolded((f) => !f)
+            setYaw(0)
+            setPitch(0)
+          }}
+        >
+          {t(folded ? 'fold.unfold' : 'fold.foldUp')}
+        </button>
+        <button type="button" className="btn fl-fold-btn" disabled={!folded} onClick={() => setYaw((v) => v + 1)}>
+          {t('fold.turn')}
+        </button>
+        <button type="button" className="btn fl-fold-btn" disabled={!folded} onClick={() => setPitch((v) => v + 1)}>
+          {t('fold.tip')}
+        </button>
+      </div>
+    </div>
   )
 }
 
@@ -254,6 +385,14 @@ export function Choices({ q, label, enabled, onPick, revealed, picked, focus }: 
       })}
     </div>
   )
+}
+
+/** Which faces the question is about, for the net that stays up at Shallow */
+export function askMarks(q: Question): Marks {
+  if (q.kind === 'opposite') return { [q.of]: 'ask' }
+  if (q.kind === 'touch') return { [q.a]: 'ask', [q.b]: 'ask' }
+  if (q.kind === 'top') return { [q.front]: 'ask', [q.right]: 'ask' }
+  return {}
 }
 
 /** Which faces the reveal marks on the net: what was asked about, and the answer */

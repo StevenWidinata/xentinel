@@ -282,7 +282,7 @@ export const GAMES: Game[] = [
     slug: 'fold-lines',
     name: 'Fold Lines',
     group: 'memory',
-    difficulty: 'mid',
+    difficulty: 'shallow',
     modes: ALL,
     players: { room: [2, 12] },
     minutes: 7,
@@ -291,17 +291,17 @@ export const GAMES: Game[] = [
       en: {
         tagline: 'Study a flat cube net, then say what meets when it folds.',
         steps: [
-          'A cube net with a symbol on each face shows for a few seconds.',
-          'It folds away. Say which face is opposite, whether two touch, which lands on top, or which cube it makes.',
-          'A right answer scores 10.',
+          'A cube net with a symbol on each face shows for a while. On Shallow it stays up while you answer.',
+          'Say which face is opposite, whether two touch, or which lands on top. Deep also asks which cube it makes.',
+          'A right answer scores 10. Then the net folds up into its cube, so you can see why.',
         ],
       },
       id: {
         tagline: 'Pelajari jaring-jaring kubus, lalu tebak sisi mana yang bertemu saat dilipat.',
         steps: [
-          'Jaring-jaring kubus dengan simbol di tiap sisi tampil beberapa detik.',
-          'Jaringnya terlipat lalu hilang. Jawab sisi mana yang berhadapan, apakah dua sisi bersentuhan, mana yang di atas, atau kubus mana yang terbentuk.',
-          'Jawaban benar dapat 10.',
+          'Jaring-jaring kubus dengan simbol di tiap sisi tampil sebentar. Di Dangkal, jaringnya tetap tampil saat kamu menjawab.',
+          'Jawab sisi mana yang berhadapan, apakah dua sisi bersentuhan, atau mana yang di atas. Di Dalam ada juga soal kubus mana yang terbentuk.',
+          'Jawaban benar dapat 10. Lalu jaringnya terlipat menjadi kubus, jadi kamu bisa lihat alasannya.',
         ],
       },
     },

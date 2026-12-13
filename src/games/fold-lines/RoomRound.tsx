@@ -4,14 +4,15 @@ import { play } from '../../lib/sound'
 import type { RoomState } from '../../rooms/protocol'
 import { AnswerClock } from '../iceberg-sum/Board'
 import type { PipLine, Room, RoomRoundProps } from '../types'
-import { STUDY_MS, choiceIds, isRight, makeRound, readFoldOptions, roomPoints } from './logic'
+import { STUDY_MS, choiceIds, isRight, makeRound, netStays, readFoldOptions, roomPoints } from './logic'
 import { FOLD_MS } from './LocalRound'
 import { LATE_MS, REVEAL_MS, answerSchema, firstBoard, ranked, readBoard, type Board, type Result } from './room'
-import { AskPicture, Choices, FoldSea, NetView, Ranking, marksFor, useAnswerText, useAsk, useChoiceText } from './Board'
+import { AskPicture, Choices, FoldSea, FoldUp, NetView, Ranking, askMarks, marksFor, useAnswerText, useAsk, useChoiceText } from './Board'
 
 /*
   Fold Lines in a room. Every phone deals the same net and question from the round's
-  seed, and shows the net for the depth's study time from when the round began. Then
+  seed, and shows the net for the depth's study time from when the round began (at
+  Shallow the question comes at once, with the net staying up beside it). Then
   everyone picks an answer on their own phone, once. Picks are broadcast to every phone,
   so whoever hosts (even one who takes over mid-round) has them all; only the host
   scores, reveals and moves on. A right answer scores 10 and up to 3 more the sooner it
@@ -48,7 +49,8 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
   const ids = useMemo(() => choiceIds(q), [q])
   const answerMs = o.time * 1000
   const [startedAt] = useState(() => Date.now())
-  const askAt = startedAt + STUDY_MS[depth] + FOLD_MS
+  const stays = netStays(depth)
+  const askAt = stays ? startedAt : startedAt + STUDY_MS[depth] + FOLD_MS
   const answers = useRef(new Map<string, { choice: string; at: number }>())
   // The listener below outlives renders, so it reads who is here through a ref
   const members = useRef(room.members)
@@ -182,7 +184,7 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
       if (rightRows.length) onPip({ text: t('fold.pipRoomRight', { n: rightRows.length, name: rightRows[0].name }), key: `r${roundNo}`, pose: 'cheer' })
       else onPip({ text: t('fold.pipRoomNone', { answer }), key: `r${roundNo}`, pose: 'think' })
     } else if (mine !== null) onPip({ text: t('iceberg.pipLocked'), key: `l${roundNo}`, pose: 'stand' })
-    else if (stage === 'ask') onPip({ text: t('fold.pipAsk'), key: `a${roundNo}`, pose: 'stand' })
+    else if (stage === 'ask') onPip({ text: stays ? t('fold.pipAskNet') : t('fold.pipAsk'), key: `a${roundNo}`, pose: 'stand' })
     else if (stage === 'fold') onPip({ text: t('fold.pipFold'), key: `f${roundNo}`, pose: 'think' })
     else onPip({ text: t('fold.pipStudy'), key: `s${roundNo}`, pose: 'think' })
     // rightRows is rebuilt from the reveal, which is fixed once it lands
@@ -214,11 +216,18 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
               <NetView cells={cube.cells} symbols={cube.symbols} />
             </div>
           ) : stage === 'ask' ? (
-            <AskPicture q={q} />
+            stays ? (
+              <div className="fl-with-net">
+                <div className="fl-net-wrap">
+                  <NetView cells={cube.cells} symbols={cube.symbols} marks={askMarks(q)} />
+                </div>
+                {q.kind === 'top' && <AskPicture q={q} />}
+              </div>
+            ) : (
+              <AskPicture q={q} />
+            )
           ) : (
-            <div className="fl-net-wrap">
-              <NetView cells={cube.cells} symbols={cube.symbols} marks={marksFor(q)} />
-            </div>
+            <FoldUp cells={cube.cells} symbols={cube.symbols} marks={marksFor(q)} />
           )}
         </FoldSea>
       </div>

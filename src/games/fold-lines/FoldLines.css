@@ -327,3 +327,130 @@
     justify-content: center;
   }
 }
+
+/* ---------- The reveal: the net folds up into its cube ----------
+   Each square is a pane of ice hinged to the one it was reached from. They fold away
+   from you together, then the cube moves to the middle and tips so three faces show.
+   Unfolding runs it the other way. Turn and Tip are quarter turns of the folded cube */
+
+.fl-foldup {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-8);
+  width: 100%;
+}
+.fl-fold {
+  --cell: 84px;
+  --ease-fold: cubic-bezier(0.45, 0, 0.2, 1);
+  width: calc(var(--w) * var(--cell));
+  height: calc(var(--h) * var(--cell));
+  perspective: 900px;
+}
+.fl-fold-scene {
+  position: relative;
+  /* In 3D the cube can reach past its flat box; the buttons below must still take taps */
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  /* The cube turns round its own middle: the first square's middle, half a square back */
+  transform-origin: calc((var(--rx) + 0.5) * var(--cell)) calc((var(--ry) + 0.5) * var(--cell)) calc(var(--cell) * -0.5);
+  transition: transform 700ms var(--ease-fold);
+}
+.fl-fold[data-folded] .fl-fold-scene {
+  transform: translate3d(calc(var(--dx) * var(--cell)), calc(var(--dy) * var(--cell)), calc(var(--cell) * 0.5)) rotateX(-24deg) rotateY(-36deg) rotateY(var(--yaw)) rotateX(var(--pitch));
+  transition-delay: 650ms;
+}
+/* Turning a folded cube needs no wait */
+.fl-fold[data-folded][data-turned] .fl-fold-scene {
+  transition-delay: 0ms;
+}
+.fl-fold-root {
+  position: absolute;
+  left: calc(var(--rx) * var(--cell));
+  top: calc(var(--ry) * var(--cell));
+  width: var(--cell);
+  height: var(--cell);
+  transform-style: preserve-3d;
+}
+.fl-face3d {
+  position: absolute;
+  inset: 0;
+  width: var(--cell);
+  height: var(--cell);
+  transform-style: preserve-3d;
+  background: var(--ice-hi);
+  box-shadow: inset 0 0 0 2px rgb(10 66 81 / 0.55);
+  color: var(--ink);
+  transition: transform 650ms var(--ease-fold);
+}
+.fl-face3d[data-root] {
+  position: relative;
+}
+.fl-fold:not([data-folded]) .fl-face3d {
+  transition-delay: 500ms;
+}
+.fl-fold[data-folded] .fl-face3d:not([data-root]) {
+  transform: var(--fold);
+}
+.fl-face3d > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.fl-face3d[data-mark='ask'] {
+  box-shadow: inset 0 0 0 4px var(--sun);
+}
+.fl-face3d[data-mark='answer'] {
+  background: #c9efdc;
+  box-shadow: inset 0 0 0 4px #2f9e6a;
+}
+
+.fl-fold-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s-2);
+}
+/* A thin pane of ice on the water, like the secondary button on the sky */
+.fl-fold-btn {
+  padding: 0 var(--s-4);
+  background: rgb(232 246 246 / 0.1);
+  border-color: rgb(232 246 246 / 0.26);
+  color: var(--snow);
+  font-size: var(--step--1);
+}
+.fl-fold-btn:hover:not(:disabled) {
+  background: rgb(232 246 246 / 0.18);
+  border-color: rgb(232 246 246 / 0.4);
+}
+.fl-fold-btn:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 2px;
+}
+
+/* At Shallow the net stays up beside what the question is about */
+.fl-with-net {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-6);
+  width: 100%;
+}
+.fl-with-net .fl-net-wrap {
+  width: auto;
+  flex: 1 1 220px;
+  max-width: 340px;
+}
+
+[data-motion='reduced'] .fl-fold-scene,
+[data-motion='reduced'] .fl-face3d {
+  transition-delay: 0s !important;
+}
+
+@media (max-width: 760px) {
+  .fl-fold {
+    --cell: 60px;
+  }
+}

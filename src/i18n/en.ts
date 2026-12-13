@@ -548,6 +548,7 @@ export const en = {
   fold: {
     kinds: 'Questions',
     kindsHint: 'Pick any mix. One kind always stays on',
+    kindsHintDeep: 'Pick any mix. Which cube is asked only at Deep',
     kind: { opposite: 'Opposite', touch: 'Touching', top: 'On top', cube: 'Which cube' },
     allKinds: 'every kind of question',
     time: 'Seconds to answer',
@@ -581,6 +582,7 @@ export const en = {
     pipStudy: 'Fold it in your head while it is still flat.',
     pipFold: 'Folding.',
     pipAsk: 'Pick one.',
+    pipAskNet: 'The net stays up. Fold it by eye.',
     pipRightSolo: 'Folded right.',
     pipStreak: 'Right again. {n} in a row.',
     pipWrong: 'Not that one. It was {answer}.',
@@ -594,6 +596,12 @@ export const en = {
     noAnswer: 'No answer. It was {answer}',
     pipRoomRight: '{n} got it. {name} was quickest.',
     pipRoomNone: 'Nobody got it. It was {answer}.',
+    foldedUp: 'Folded into its cube',
+    laidFlat: 'Laid flat',
+    foldUp: 'Fold',
+    unfold: 'Unfold',
+    turn: 'Turn',
+    tip: 'Tip over',
   },
   flicker: {
     size: 'Grid',

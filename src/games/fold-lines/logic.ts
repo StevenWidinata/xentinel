@@ -5,7 +5,8 @@ import { rng } from '../iceberg-sum/logic'
   Fold Lines: a flat cube net with a symbol on each face is up for a few seconds, then
   folds away, and one question about the folded cube follows: which face is opposite,
   whether two faces touch, which face is on top when two others are placed, or which of
-  four drawn cubes it folds into.
+  four drawn cubes it folds into. At Shallow the net stays up while you answer, and the
+  which-cube question waits for Deep.
 
   The net folds by rolling: start from one face lying flat and roll the cube across the
   net square by square, noting which way each face points once folded. A shape of six
@@ -152,8 +153,11 @@ export const hasRowOfFour = (cells: readonly Cell[]) =>
 
 /* ---------- Depth ---------- */
 
-/** How long the net stays up before it folds away, in milliseconds */
-export const STUDY_MS: Record<Depth, number> = { shallow: 10000, mid: 7000, deep: 5000 }
+/** How long the net stays up before it folds away, in milliseconds. Shallow has no study: the net never goes */
+export const STUDY_MS: Record<Depth, number> = { shallow: 0, mid: 15000, deep: 9000 }
+
+/** At Shallow the net stays on the water while you answer, so you fold it by looking, not from memory */
+export const netStays = (depth: Depth) => depth === 'shallow'
 
 /** Which nets a depth deals from: shallow keeps to the six with a row of four */
 export const netsFor = (depth: Depth) => (depth === 'shallow' ? NETS.filter(hasRowOfFour) : NETS)
@@ -165,9 +169,13 @@ export type Kind = (typeof KINDS)[number]
 const LETTER: Record<Kind, string> = { opposite: 'o', touch: 't', top: 'p', cube: 'c' }
 
 /** Seconds to answer once the net folds away */
-export const TIME_CHOICES = [10, 15, 20] as const
+export const TIME_CHOICES = [15, 20, 30] as const
 export type Time = (typeof TIME_CHOICES)[number]
-export const DEFAULT_TIME: Time = 15
+export const DEFAULT_TIME: Time = 20
+
+/** Kinds asked only at Deep: picking the right drawn cube is the hardest */
+export const DEEP_ONLY: readonly Kind[] = ['cube']
+export const kindPlays = (depth: Depth, k: Kind) => depth === 'deep' || !DEEP_ONLY.includes(k)
 
 export const ROUND_CHOICES = [5, 8, 10] as const
 export const DEFAULT_ROUNDS = 8
@@ -197,6 +205,12 @@ export function readFoldOptions(raw: Partial<Record<string, string | null>> | un
 }
 
 export const writeFoldOptions = (o: FoldOptions): Record<string, string> => ({ kinds: kindsKey(o.kinds), time: String(o.time) })
+
+/** The choices as they play at a depth: kinds that wait for Deep drop out, and if none is left, every kind that plays comes on */
+export function playable(depth: Depth, o: FoldOptions): FoldOptions {
+  const kinds = o.kinds.filter((k) => kindPlays(depth, k))
+  return { ...o, kinds: kinds.length ? kinds : KINDS.filter((k) => kindPlays(depth, k)) }
+}
 
 export function isRoundChoice(n: number): n is (typeof ROUND_CHOICES)[number] {
   return (ROUND_CHOICES as readonly number[]).includes(n)
@@ -281,7 +295,7 @@ export function makeRound(depth: Depth, seed: number, o: FoldOptions = DEFAULT_O
   const symbols = shuffle(SYMBOLS).slice(0, 6)
   const cube: Cube = { cells, symbols, normals: fold(cells)! }
 
-  const kind = pick(o.kinds.length ? o.kinds : KINDS)
+  const kind = pick(playable(depth, o).kinds)
   let question: Question
   if (kind === 'opposite') {
     const of = pick(symbols)

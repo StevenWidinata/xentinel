@@ -11,7 +11,9 @@ import {
   isRight,
   kindsKey,
   makeRound,
+  netStays,
   netsFor,
+  playable,
   onTop,
   oppositeOf,
   readFoldOptions,
@@ -143,17 +145,24 @@ describe('every way to draw a cube', () => {
 })
 
 describe('options', () => {
-  it('defaults to every kind of question and 15 seconds to answer', () => {
+  it('defaults to every kind of question and 20 seconds to answer', () => {
     expect(readFoldOptions(undefined)).toEqual(DEFAULT_OPTIONS)
-    expect(DEFAULT_OPTIONS).toEqual({ kinds: [...KINDS], time: 15 })
+    expect(DEFAULT_OPTIONS).toEqual({ kinds: [...KINDS], time: 20 })
     expect(kindsKey(KINDS)).toBe('otpc')
   })
   it('reads its own choices back and drops anything else', () => {
-    const o: FoldOptions = { kinds: ['touch', 'cube'], time: 20 }
+    const o: FoldOptions = { kinds: ['touch', 'cube'], time: 30 }
     expect(readFoldOptions(writeFoldOptions(o))).toEqual(o)
-    expect(readFoldOptions({ kinds: 'cpt', time: '10' })).toEqual({ kinds: ['touch', 'top', 'cube'], time: 10 })
+    expect(readFoldOptions({ kinds: 'cpt', time: '15' })).toEqual({ kinds: ['touch', 'top', 'cube'], time: 15 })
+    expect(readFoldOptions({ kinds: 'o', time: '10' })).toEqual({ kinds: ['opposite'], time: 20 })
     expect(readFoldOptions({ kinds: 'xyz', time: '12' })).toEqual(DEFAULT_OPTIONS)
     expect(readFoldOptions({ kinds: '', time: '' })).toEqual(DEFAULT_OPTIONS)
+  })
+  it('keeps which cube for Deep: above it that kind drops out, and if it was the only one, every other kind comes on', () => {
+    const o: FoldOptions = { kinds: ['touch', 'cube'], time: 20 }
+    expect(playable('deep', o)).toEqual(o)
+    expect(playable('mid', o).kinds).toEqual(['touch'])
+    expect(playable('shallow', { kinds: ['cube'], time: 20 }).kinds).toEqual(['opposite', 'touch', 'top'])
   })
 })
 
@@ -172,8 +181,12 @@ describe('dealing a round', () => {
       }
   })
   it('asks every kind of question across a match, and only the kinds chosen', () => {
-    const seen = new Set(SEEDS.map((s) => makeRound('mid', s).question.kind))
+    const seen = new Set(SEEDS.map((s) => makeRound('deep', s).question.kind))
     expect(seen).toEqual(new Set(KINDS))
+    for (const depth of ['shallow', 'mid'] as const) {
+      const easier = new Set(SEEDS.map((s) => makeRound(depth, s).question.kind))
+      expect(easier).toEqual(new Set(['opposite', 'touch', 'top']))
+    }
     const only: FoldOptions = { kinds: ['touch'], time: 15 }
     expect(new Set(SEEDS.map((s) => makeRound('mid', s, only).question.kind))).toEqual(new Set(['touch']))
   })
@@ -219,9 +232,11 @@ describe('dealing a round', () => {
 })
 
 describe('depth and scoring', () => {
-  it('gives less time to study the deeper it goes', () => {
-    expect(STUDY_MS.shallow).toBeGreaterThan(STUDY_MS.mid)
+  it('keeps the net up at Shallow, and gives less time to study the deeper it goes', () => {
+    expect(netStays('shallow')).toBe(true)
+    expect(netStays('mid') || netStays('deep')).toBe(false)
     expect(STUDY_MS.mid).toBeGreaterThan(STUDY_MS.deep)
+    expect(STUDY_MS.deep).toBeGreaterThanOrEqual(9000)
   })
   it('scores a right answer 10, with up to 3 more for speed in a room', () => {
     expect(roomPoints(true, 0, 15000)).toBe(13)

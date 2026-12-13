@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Choice, Toggles } from '../../components/ui/Controls'
 import { useT } from '../../i18n'
 import type { OptionsProps } from '../types'
-import { KINDS, TIME_CHOICES, kindsKey, readFoldOptions, type Kind } from './logic'
+import { KINDS, TIME_CHOICES, kindPlays, kindsKey, playable, readFoldOptions, type Kind } from './logic'
 
 /* A small drawing per kind of question, in the key's own colour */
 const KIND_MARK: Record<Kind, ReactNode> = {
@@ -37,15 +37,16 @@ const KIND_MARK: Record<Kind, ReactNode> = {
   ),
 }
 
-/** Which kinds of question to ask, any mix of at least one, and the clock to answer */
-export function FoldOptions({ options, onChange }: OptionsProps) {
+/** Which kinds of question to ask, any mix of at least one, and the clock to answer. Kinds that wait for Deep are greyed out above it */
+export function FoldOptions({ options, depth, onChange }: OptionsProps) {
   const t = useT()
-  const o = readFoldOptions(options)
+  const o = playable(depth, readFoldOptions(options))
+  const deepOnly = KINDS.some((k) => !kindPlays(depth, k))
   return (
     <>
       <Toggles<Kind>
         legend={t('fold.kinds')}
-        hint={t('fold.kindsHint')}
+        hint={deepOnly ? t('fold.kindsHintDeep') : t('fold.kindsHint')}
         value={o.kinds}
         onChange={(next) => {
           if (next.length) onChange('kinds', kindsKey(next))
@@ -54,8 +55,8 @@ export function FoldOptions({ options, onChange }: OptionsProps) {
           value: k,
           mark: KIND_MARK[k],
           label: t(`fold.kind.${k}`),
-          // The last kind cannot be switched off
-          disabled: o.kinds.length === 1 && o.kinds[0] === k,
+          // The last kind cannot be switched off, and a kind that waits for Deep cannot come on
+          disabled: !kindPlays(depth, k) || (o.kinds.length === 1 && o.kinds[0] === k),
         }))}
       />
       <Choice

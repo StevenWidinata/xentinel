@@ -160,6 +160,40 @@ def click_choice(pg, label):
     pg.locator(f'.fl-choice[aria-label="{label}"]').click()
 
 
+# Where the middle of each face of the folded cube sits, from the transforms the page really
+# applies: each face's offset, origin and turn, chained up to the first square
+FACE_CENTRES = """() => {
+  const out = []
+  for (const f of document.querySelectorAll('.fl-face3d')) {
+    let m = new DOMMatrix()
+    let e = f
+    while (e && e.classList.contains('fl-face3d')) {
+      const cs = getComputedStyle(e)
+      const [ox, oy, oz] = cs.transformOrigin.split(' ').map(parseFloat).concat([0, 0, 0])
+      const own = new DOMMatrix().translate(e.offsetLeft, e.offsetTop).translate(ox, oy, oz || 0)
+        .multiply(new DOMMatrix(cs.transform === 'none' ? undefined : cs.transform)).translate(-ox, -oy, -(oz || 0))
+      m = own.multiply(m)
+      e = e.parentElement
+    }
+    const s = f.offsetWidth / 2
+    const p = m.transformPoint(new DOMPoint(s, s, 0))
+    out.push({ mark: f.dataset.mark || null, x: p.x, y: p.y, z: p.z, cell: f.offsetWidth })
+  }
+  return out
+}"""
+
+
+def folded_cube(pg):
+    """Waits for the reveal's net to fold up, then gives each face's middle in 3D"""
+    pg.wait_for_selector('.fl-fold[data-folded]')
+    pg.wait_for_timeout(1700)
+    return pg.evaluate(FACE_CENTRES)
+
+
+def dist(a, b):
+    return ((a['x'] - b['x']) ** 2 + (a['y'] - b['y']) ** 2 + (a['z'] - b['z']) ** 2) ** 0.5
+
+
 with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={'width': 1280, 'height': 900}, locale='en-US')
@@ -174,27 +208,27 @@ with sync_playwright() as p:
     check('setup offers all four kinds of question, all on', kinds.locator('input[type=checkbox]').count() == 4 and kinds.locator('input:checked').count() == 4)
     check('solo and a room are on offer, nothing else', pg.get_by_role('group', name='Way to play', exact=True).locator('input[type=radio]').count() == 2)
     clock = pg.get_by_role('group', name='Seconds to answer', exact=True)
-    check('10, 15 or 20 seconds to answer, 15 by default', clock.locator('input[type=radio]').count() == 3 and clock.locator('input[value="15"]').is_checked())
+    check('15, 20 or 30 seconds to answer, 20 by default', clock.locator('input[type=radio]').count() == 3 and clock.locator('input[value="20"]').is_checked())
     check('5, 8 or 10 rounds, 8 by default', pg.get_by_role('group', name='Rounds', exact=True).locator('input[value="8"]').is_checked())
     for name in ['Touching', 'On top', 'Which cube']:
         kinds.locator('label', has_text=name).click()
     check('the kinds go in the link', eventually(pg, lambda: 'kinds=o' in pg.url))
     check('the last kind cannot be switched off', eventually(pg, lambda: kinds.locator('label', has_text='Opposite').locator('input').is_disabled()))
-    clock.locator('label', has_text='10').click()
+    clock.locator('label', has_text='15').click()
     pg.get_by_role('group', name='Rounds', exact=True).locator('label', has_text='5').click()
-    eventually(pg, lambda: 'time=10' in pg.url and 'rounds=5' in pg.url)
+    eventually(pg, lambda: 'time=15' in pg.url and 'rounds=5' in pg.url)
     pg.click('button:has-text("Start")')
 
     # ---------- Round 1: study, a pause that deals again, then a right answer ----------
     pg.wait_for_selector('.fl-net')
-    check('the net is up with a count to the fold', 'Folds in' in pg.locator('.fl-sky-label').inner_text() and sky(pg) in ('5 s', '4 s'))
+    check('the net is up with a count to the fold', 'Folds in' in pg.locator('.fl-sky-label').inner_text() and sky(pg) in ('9 s', '8 s'))
     check('the net is a real cube net of six symbols', len(read_net(pg.locator('.fl-net').get_attribute('aria-label'))) == 6)
     first = pg.locator('.fl-net').get_attribute('aria-label')
     pg.wait_for_timeout(1500)
     pg.keyboard.press('p')
     check('pausing hides the net', eventually(pg, lambda: pg.locator('.fl-net').count() == 0))
     pg.click('button:has-text("Resume")')
-    check('resuming deals a new net with the full time', eventually(pg, lambda: pg.locator('.fl-net').count() == 1) and sky(pg) == '5 s' and pg.locator('.fl-net').get_attribute('aria-label') != first)
+    check('resuming deals a new net with the full time', eventually(pg, lambda: pg.locator('.fl-net').count() == 1) and sky(pg) == '9 s' and pg.locator('.fl-net').get_attribute('aria-label') != first)
     side = study(pg)
     check('the question is about the opposite face', sky(pg).startswith('Which symbol is opposite the'))
     check('five symbols to pick from', len(choices(pg)) == 5)
@@ -202,8 +236,21 @@ with sync_playwright() as p:
     right = answer_of(pg, side)
     click_choice(pg, right)
     check('the answer the test folded is the one the game marks right', eventually(pg, lambda: 'You: right, +10' in pg.locator('.ice-result').inner_text()) and score(pg) == 10)
-    check('the net comes back with the faces marked', pg.locator('.fl-square[data-mark=ask]').count() == 1 and pg.locator('.fl-square[data-mark=answer]').count() == 1)
+    check('the net comes back flat with the faces marked', pg.locator('.fl-face3d[data-mark=ask]').count() == 1 and pg.locator('.fl-face3d[data-mark=answer]').count() == 1 and pg.locator('.fl-fold[data-folded]').count() == 0)
     check('the answer is marked right', pg.locator('.fl-choice[data-state=right]').get_attribute('aria-label') == f'{right}, the right answer')
+    faces = folded_cube(pg)
+    cell = faces[0]['cell']
+    mid = {k: sum(f[k] for f in faces) / 6 for k in 'xyz'}
+    check('then it folds up into a closed cube: every face half a square from the middle', len(faces) == 6 and all(abs(dist(f, mid) - cell / 2) < 1.5 for f in faces))
+    ask_face = next(f for f in faces if f['mark'] == 'ask')
+    answer_face = next(f for f in faces if f['mark'] == 'answer')
+    check('and the faces the game says are opposite really are, once folded', abs(dist(ask_face, answer_face) - cell) < 1.5)
+    check('the folded cube says so to a screen reader', 'Folded into its cube' in pg.locator('.fl-fold').get_attribute('aria-label'))
+    pg.click('.fl-fold-btn:has-text("Turn")')
+    check('Turn spins the cube', eventually(pg, lambda: pg.locator('.fl-fold[data-turned]').count() == 1))
+    pg.click('.fl-fold-btn:has-text("Tip over")')
+    pg.click('.fl-fold-btn:has-text("Unfold")')
+    check('Unfold lays it flat again', eventually(pg, lambda: pg.locator('.fl-fold[data-folded]').count() == 0 and pg.locator('.fl-fold-btn:has-text("Turn")').is_disabled()))
     pg.wait_for_timeout(300)
     pg.click('.ice-reveal button')
 
@@ -221,7 +268,7 @@ with sync_playwright() as p:
     # ---------- Round 3: the clock runs out ----------
     side = study(pg)
     right = answer_of(pg, side)
-    check('time up names the answer', eventually(pg, lambda: f'Time. It was {right}' in pg.locator('.ice-result').inner_text(), 13000))
+    check('time up names the answer', eventually(pg, lambda: f'Time. It was {right}' in pg.locator('.ice-result').inner_text(), 18000))
     check('and scores nothing', score(pg) == 10)
     pg.wait_for_timeout(300)
     pg.click('.ice-reveal button')
@@ -232,12 +279,12 @@ with sync_playwright() as p:
         pg.wait_for_timeout(300)
         pg.click('.ice-reveal button')
     check('results show', eventually(pg, lambda: pg.locator('#results-title').is_visible()))
-    check('results name the setup', 'Opposite, 10 s to answer' in pg.locator('.results-kicker').inner_text() or 'opposite, 10 s to answer' in pg.locator('.results-kicker').inner_text())
+    check('results name the setup', 'opposite, 15 s to answer' in pg.locator('.results-kicker').inner_text().lower())
     check('the score adds up: three right of five', '30' in pg.locator('#results-title').inner_text() and pg.locator('.results-stats dd').nth(2).inner_text() == '60%')
 
     # ---------- Every other kind, answered the test's way ----------
     for kind, ask in [('t', 'Do the'), ('p', 'faces you and'), ('c', 'Which cube')]:
-        pg.goto(base + f'/play/fold-lines?mode=solo&depth=mid&kinds={kind}&rounds=5')
+        pg.goto(base + f'/play/fold-lines?mode=solo&depth=deep&kinds={kind}&rounds=5')
         pg.click('button:has-text("Start")')
         agreed = 0
         for r in range(3):
@@ -259,7 +306,31 @@ with sync_playwright() as p:
             right = answer_of(pg, side)
             click_choice(pg, right)
             pg.wait_for_selector('.ice-result')
-            check('the right cube’s three faces are marked on the net', pg.locator('.fl-square[data-mark=answer]').count() == 3)
+            check('the right cube’s three faces are marked on the net', pg.locator('.fl-face3d[data-mark=answer]').count() == 3)
+
+    # ---------- Which cube waits for Deep ----------
+    pg.goto(base + '/play/fold-lines?mode=solo&depth=mid&kinds=c')
+    kinds = pg.get_by_role('group', name='Questions', exact=True)
+    kinds.wait_for()
+    check('above Deep, which cube is greyed out and said to be for Deep', kinds.locator('label', has_text='Which cube').locator('input').is_disabled() and 'only at Deep' in kinds.inner_text())
+    check('a link asking only for it turns every other kind on', kinds.locator('input:checked').count() == 3 and not kinds.locator('label', has_text='Which cube').locator('input').is_checked())
+    pg.click('button:has-text("Start")')
+    pg.wait_for_selector('.fl-choice', timeout=20000)
+    check('and asks one of them', not sky(pg).startswith('Which cube'))
+
+    # ---------- Shallow: the net stays up while you answer ----------
+    pg.goto(base + '/play/fold-lines?mode=solo&depth=shallow&kinds=o&rounds=5')
+    pg.click('button:has-text("Start")')
+    pg.wait_for_selector('.fl-choice')
+    check('shallow asks at once, with no count to a fold', 'Question' in pg.locator('.fl-sky-label').inner_text() and sky(pg).startswith('Which symbol is opposite'))
+    check('and the net stays up beside the question', pg.locator('.fl-water .fl-net').count() == 1)
+    side = wrap(read_net(pg.locator('.fl-net').get_attribute('aria-label')))
+    check('the face asked about is marked on the net', pg.locator('.fl-square[data-mark=ask]').count() == 1)
+    pg.wait_for_timeout(2500)
+    check('the net is still up a while later', pg.locator('.fl-water .fl-net').count() == 1)
+    click_choice(pg, answer_of(pg, side))
+    check('a right answer with the net up scores', eventually(pg, lambda: 'right, +10' in pg.locator('.ice-result').inner_text()))
+    check('the reveal folds it up here too', eventually(pg, lambda: pg.locator('.fl-fold[data-folded]').count() == 1, 3000))
 
     # ---------- Room: two phones ----------
     host = open_page(ctx)
@@ -273,15 +344,15 @@ with sync_playwright() as p:
     for name in ['Touching', 'On top', 'Which cube']:
         hk.locator('label', has_text=name).click()
         host.wait_for_timeout(200)
-    host.get_by_role('group', name='Seconds to answer', exact=True).locator('label', has_text='10').click()
-    check('lobby shows the setup', eventually(host, lambda: 'opposite, 10 s to answer' in host.locator('.lobby-game').inner_text()))
+    host.get_by_role('group', name='Seconds to answer', exact=True).locator('label', has_text='15').click()
+    check('lobby shows the setup', eventually(host, lambda: 'opposite, 15 s to answer' in host.locator('.lobby-game').inner_text()))
 
     guest = open_page(ctx)
     guest.goto(f'{base}/rooms?join={code}')
     guest.fill('#join-name', 'Budi')
     guest.click('button:has-text("Join room")')
     guest.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
-    check('guest sees the setup', eventually(guest, lambda: 'opposite, 10 s to answer' in guest.locator('.lobby-game').inner_text()))
+    check('guest sees the setup', eventually(guest, lambda: 'opposite, 15 s to answer' in guest.locator('.lobby-game').inner_text()))
     check('guest cannot change it', guest.get_by_role('group', name='Questions', exact=True).count() == 0)
     eventually(host, lambda: host.locator('button:has-text("Start game")').is_enabled())
     host.click('button:has-text("Start game")')
@@ -309,7 +380,7 @@ with sync_playwright() as p:
     check('the host is told so', f'You: right, +{ana}' in host.locator('.ice-result').inner_text())
     check('the guest is told the answer', f'Not that one. It was {right}' in guest.locator('.ice-result').inner_text() and seat(guest, 'Budi') == 0)
     check('each phone marks its own pick and the answer', guest.locator('.fl-choice[data-state=wrong]').count() == 1 and guest.locator('.fl-choice[data-state=right]').count() == 1 and host.locator('.fl-choice[data-state=wrong]').count() == 0)
-    check('the net comes back marked on every phone', guest.locator('.fl-square[data-mark=answer]').count() == 1 and host.locator('.fl-square[data-mark=answer]').count() == 1)
+    check('the net comes back marked on every phone, and folds up', guest.locator('.fl-face3d[data-mark=answer]').count() == 1 and host.locator('.fl-face3d[data-mark=answer]').count() == 1 and eventually(guest, lambda: guest.locator('.fl-fold[data-folded]').count() == 1))
     check('Pip names the quickest', eventually(guest, lambda: '1 got it. Ana was quickest.' in pip(guest)))
     host.click('button:has-text("Next round now")')
     check('next round starts on every phone', eventually(guest, lambda: guest.locator('.fl-rank').count() == 0 and '2 of 8' in guest.locator('.match-head').inner_text()))
@@ -317,7 +388,7 @@ with sync_playwright() as p:
     # Round 2: nobody answers, and the clock ends it
     side = study(guest)
     right = answer_of(guest, side)
-    check('time up reveals with no answers', eventually(guest, lambda: guest.locator('.fl-rank').count() == 2, 16000))
+    check('time up reveals with no answers', eventually(guest, lambda: guest.locator('.fl-rank').count() == 2, 21000))
     check('no answer shows as such', guest.locator('.fl-rank', has_text='No answer').count() == 2)
     check('the host is told the answer', f'No answer. It was {right}' in host.locator('.ice-result').inner_text())
     check('Pip gives the answer', eventually(guest, lambda: f'Nobody got it. It was {right}.' in pip(guest)))
@@ -333,7 +404,13 @@ with sync_playwright() as p:
     rp = open_page(rm)
     rp.goto(base + '/play/fold-lines?mode=solo&depth=deep')
     rp.click('button:has-text("Start")')
-    check('asking for less motion still gets to the question', eventually(rp, lambda: rp.locator('.fl-choice').count() > 0, 9000))
+    check('asking for less motion still gets to the question', eventually(rp, lambda: rp.locator('.fl-choice').count() > 0, 13000))
+    rp.locator('.fl-choice').first.click()
+    rp.wait_for_selector('.fl-fold[data-folded]', timeout=3000)
+    rp.wait_for_timeout(150)
+    faces = rp.evaluate(FACE_CENTRES)
+    centre = {k: sum(f[k] for f in faces) / 6 for k in 'xyz'}
+    check('with less motion the cube is folded at once', all(abs(dist(f, centre) - faces[0]['cell'] / 2) < 1.5 for f in faces))
     rm.close()
 
     # ---------- Phone width ----------
@@ -352,6 +429,9 @@ with sync_playwright() as p:
     check('no horizontal overflow on a phone', mp.evaluate('document.documentElement.scrollWidth <= window.innerWidth'))
     click_choice(mp, answer_of(mp, side))
     check('a right cube on a phone scores', eventually(mp, lambda: 'right, +10' in mp.locator('.ice-result').inner_text()))
+    mp.wait_for_selector('.fl-fold[data-folded]')
+    mp.wait_for_timeout(1700)
+    check('the folded cube and its buttons fit on a phone', mp.evaluate('document.documentElement.scrollWidth <= window.innerWidth'))
     if len(sys.argv) > 2:
         mp.screenshot(path=sys.argv[2] + '/fold-phone.png', full_page=True)
 

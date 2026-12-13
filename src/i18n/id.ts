@@ -550,6 +550,7 @@ export const id: Dict = {
   fold: {
     kinds: 'Pertanyaan',
     kindsHint: 'Pilih campuran apa saja. Satu jenis selalu menyala',
+    kindsHintDeep: 'Pilih campuran apa saja. Kubus yang mana hanya ditanyakan di Dalam',
     kind: { opposite: 'Berhadapan', touch: 'Bersentuhan', top: 'Di atas', cube: 'Kubus mana' },
     allKinds: 'semua jenis pertanyaan',
     time: 'Detik untuk menjawab',
@@ -583,6 +584,7 @@ export const id: Dict = {
     pipStudy: 'Lipat di kepalamu selagi masih datar.',
     pipFold: 'Melipat.',
     pipAsk: 'Pilih satu.',
+    pipAskNet: 'Jaring-jaringnya tetap tampil. Lipat dengan mata.',
     pipRightSolo: 'Terlipat dengan benar.',
     pipStreak: 'Benar lagi. {n} kali berturut-turut.',
     pipWrong: 'Bukan itu. Jawabannya {answer}.',
@@ -596,6 +598,12 @@ export const id: Dict = {
     noAnswer: 'Tidak menjawab. Jawabannya {answer}',
     pipRoomRight: '{n} benar. {name} paling cepat.',
     pipRoomNone: 'Tidak ada yang benar. Jawabannya {answer}.',
+    foldedUp: 'Terlipat menjadi kubusnya',
+    laidFlat: 'Terbentang datar',
+    foldUp: 'Lipat',
+    unfold: 'Buka',
+    turn: 'Putar',
+    tip: 'Gulingkan',
   },
   flicker: {
     size: 'Grid',
