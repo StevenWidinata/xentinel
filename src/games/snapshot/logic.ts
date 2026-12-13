@@ -64,13 +64,13 @@ interface Level {
 }
 
 export const LEVELS: Record<Depth, Level> = {
-  shallow: { boats: 2, penguins: [2, 5], crates: [1, 4], gulls: [1, 3], buoys: [2, 3], bunting: [3, 4], things: 2, numbers: 20, studyMs: 20000 },
-  mid: { boats: 3, penguins: [3, 7], crates: [2, 6], gulls: [2, 5], buoys: [3, 4], bunting: [4, 5], things: 3, numbers: 60, studyMs: 15000 },
-  deep: { boats: 4, penguins: [4, 9], crates: [3, 8], gulls: [2, 6], buoys: [3, 5], bunting: [5, 6], things: 3, numbers: 99, studyMs: 12000 },
+  shallow: { boats: 2, penguins: [2, 4], crates: [1, 3], gulls: [1, 2], buoys: [2, 3], bunting: [3, 4], things: 2, numbers: 20, studyMs: 30000 },
+  mid: { boats: 3, penguins: [2, 6], crates: [2, 5], gulls: [1, 4], buoys: [2, 4], bunting: [3, 5], things: 3, numbers: 40, studyMs: 25000 },
+  deep: { boats: 3, penguins: [3, 7], crates: [2, 6], gulls: [2, 5], buoys: [3, 4], bunting: [4, 5], things: 3, numbers: 60, studyMs: 20000 },
 }
 
 /** Seconds a player has for a turn; running out counts as a miss */
-export const TURN_MS = 15000
+export const TURN_MS = 20000
 export const LIVES = 2
 /** Questions asked about each scene before the next one comes up */
 export const QUESTIONS_PER_SCENE = 6

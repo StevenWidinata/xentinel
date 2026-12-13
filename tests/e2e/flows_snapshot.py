@@ -136,7 +136,7 @@ with sync_playwright() as p:
     ana.click('button:has-text("Open room")')
     ana.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
     code = re.search(r'room=([A-Z0-9]{6})', ana.url).group(1)
-    check('the lobby names the rules', eventually(ana, lambda: 'Two lives each, 15 s a turn' in ana.locator('.lobby-game').inner_text()))
+    check('the lobby names the rules', eventually(ana, lambda: 'Two lives each, 20 s a turn' in ana.locator('.lobby-game').inner_text()))
     phones = {}
     for n in ['Budi', 'Cita']:
         g = page(phone=True)
@@ -157,19 +157,19 @@ with sync_playwright() as p:
     label = ana.locator('.snap-harbour').get_attribute('aria-label')
     check('every phone draws the same harbour', budi.locator('.snap-harbour').get_attribute('aria-label') == label == cita.locator('.snap-harbour').get_attribute('aria-label'))
     s = read_scene(label)
-    check(f'deep: four boats, each its own hull and number ({len(s["boats"])})', len(s['boats']) == 4 and len({x['hull'] for x in s['boats']}) == 4)
-    check('the picture draws them all', ana.locator('.snap-harbour text').count() == 4)
+    check(f'deep: three boats, each its own hull and number ({len(s["boats"])})', len(s['boats']) == 3 and len({x['hull'] for x in s['boats']}) == 3)
+    check('the picture draws them all', ana.locator('.snap-harbour text').count() == 3)
     check('a bar drains for the study', ana.locator('.snap-study').count() == 1)
-    check('the panel says what comes', 'Study the harbour: 12 seconds' in ana.locator('.ice-status').inner_text())
-    check('Pip gives the time', '12 seconds' in pip(ana))
+    check('the panel says what comes', 'Study the harbour: 20 seconds' in ana.locator('.ice-status').inner_text())
+    check('Pip gives the time', '20 seconds' in pip(ana))
     check('the table seats three, two lives each', ana.locator('.snap-seat').count() == 3 and ana.locator('.snap-life:not([data-lost])').count() == 6)
     check('a phone shows the harbour in view', budi.evaluate("document.querySelector('.snap-scene').getBoundingClientRect().top < innerHeight / 2"))
 
     # ---------- Turn 1: Ana, right, by key ----------
     for pg in (ana, budi, cita):
-        pg.wait_for_selector('.snap-board[data-stage=ask] .snap-card', timeout=16000)
+        pg.wait_for_selector('.snap-board[data-stage=ask] .snap-card', timeout=24000)
     took = ana.evaluate('performance.now()') - started
-    check(f'the harbour goes after its 12 s ({took / 1000:.1f} s)', 11000 <= took <= 14000 and ana.locator('.snap-harbour').count() == 0)
+    check(f'the harbour goes after its 20 s ({took / 1000:.1f} s)', 19000 <= took <= 22000 and ana.locator('.snap-harbour').count() == 0)
     check('every phone asks the same question', budi.locator('.snap-q').inner_text() == ana.locator('.snap-q').inner_text() == cita.locator('.snap-q').inner_text())
     check('Ana answers first; only her phone takes picks', ana.locator('button.snap-choice').count() == 4 and budi.locator('button.snap-choice').count() == 0 and 'Your turn' in card(ana) and "Ana's turn" in card(budi))
     check('the table shows who is answering', budi.locator('.snap-seat[data-turn]').inner_text().startswith('Ana'))
@@ -189,7 +189,7 @@ with sync_playwright() as p:
     check('and a life gone', f'Budi picked {miss}. Wrong, one life lost.' in cita.locator('.snap-last').inner_text() and ana.locator('.snap-seat', has_text='Budi').locator('.snap-life[data-lost]').count() == 1)
 
     # ---------- Turn 3: Cita lets the clock run out ----------
-    check('a turn left alone runs out, costing a life', eventually(ana, lambda: 'Your turn' in card(ana), 19000) and 'Cita ran out of time. One life lost.' in ana.locator('.snap-last').inner_text())
+    check('a turn left alone runs out, costing a life', eventually(ana, lambda: 'Your turn' in card(ana), 24000) and 'Cita ran out of time. One life lost.' in ana.locator('.snap-last').inner_text())
     check('running out crosses nothing out', ana.locator('.snap-choice[data-out]').count() == 1)
 
     # ---------- Turns 4 and 5: Ana misses, Budi misses on his last life ----------

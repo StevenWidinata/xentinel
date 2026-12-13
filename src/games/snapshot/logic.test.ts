@@ -7,6 +7,7 @@ import {
   LIVES,
   QUESTIONS_PER_SCENE,
   THINGS,
+  TURN_MS,
   answer,
   drop,
   finalists,
@@ -94,6 +95,14 @@ describe('dealing a harbour', () => {
   it('gives slower studies to shallower scenes', () => {
     expect(LEVELS.shallow.studyMs).toBeGreaterThan(LEVELS.mid.studyMs)
     expect(LEVELS.mid.studyMs).toBeGreaterThan(LEVELS.deep.studyMs)
+    expect(DEPTHS.map((d) => LEVELS[d].studyMs)).toEqual([30000, 25000, 20000])
+    expect(TURN_MS).toBe(20000)
+  })
+
+  it('keeps even the deepest harbour to three boats and a handful of each thing', () => {
+    expect(Math.max(...DEPTHS.map((d) => LEVELS[d].boats))).toBe(3)
+    expect(Math.max(...DEPTHS.map((d) => LEVELS[d].penguins[1]))).toBeLessThanOrEqual(7)
+    expect(Math.max(...DEPTHS.map((d) => LEVELS[d].crates[1]))).toBeLessThanOrEqual(6)
   })
 })
 

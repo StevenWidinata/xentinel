@@ -347,7 +347,7 @@ export const GAMES: Game[] = [
       en: {
         tagline: 'Study a busy scene, then answer questions about it in turn.',
         steps: [
-          'Everyone studies the same detailed scene.',
+          'Everyone studies the same harbour, 30 seconds on Shallow and 20 on Deep.',
           'Take turns answering. A miss passes the question on.',
           'Lose both lives and you are out. Last two standing win.',
         ],
@@ -355,7 +355,7 @@ export const GAMES: Game[] = [
       id: {
         tagline: 'Amati gambar yang ramai, lalu jawab pertanyaan secara bergiliran.',
         steps: [
-          'Semua pemain mengamati gambar detail yang sama.',
+          'Semua pemain mengamati pelabuhan yang sama, 30 detik di Dangkal dan 20 di Dalam.',
           'Jawab bergiliran. Salah jawab, pertanyaan pindah ke pemain berikutnya.',
           'Habis dua nyawa, kamu keluar. Dua terakhir menang.',
         ],
