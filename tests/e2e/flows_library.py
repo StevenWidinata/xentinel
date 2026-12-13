@@ -26,7 +26,7 @@ with sync_playwright() as p:
     check('mode filter in URL', 'mode=solo' in pg.url)
     check('memory + solo shows 6 (Snapshot has no solo)', pg.locator('.station').count() == 6)
 
-    pg.fill('.search input', 'deck'); pg.wait_for_timeout(200)
+    pg.fill('.search input', 'playing cards'); pg.wait_for_timeout(200)
     check('search narrows to Card Current', pg.locator('.station').count() == 1 and 'Card Current' in pg.locator('.station').inner_text())
 
     pg.fill('.search input', 'qqqq'); pg.wait_for_timeout(200)
