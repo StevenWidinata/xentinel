@@ -1,9 +1,11 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from 'lucide-react'
 import { Pip } from '../../components/Pip'
 import { useT } from '../../i18n'
 import type { Lit } from './hooks'
-import { DIRS, isOpen, route, step, type Dir, type Maze, type Walk } from './logic'
+import { DIRS, isOpen, mazePoints, route, step, type Dir, type Maze, type Walk } from './logic'
+import type { Result } from './room'
+import { useBumpText } from './text'
 import './GhostMaze.css'
 
 /*
@@ -145,6 +147,55 @@ export function MovePad({ onMove }: { onMove: (dir: Dir) => void }) {
           </button>
         )
       })}
+    </div>
+  )
+}
+
+/** The panel while walking: bumps and what the exit is still worth, the arrows, the clock */
+export function WalkBar({ maze, walked, lit, onMove, clock }: { maze: Maze; walked: Walk; lit: Lit[]; onMove: (dir: Dir) => void; clock: ReactNode }) {
+  const t = useT()
+  const bumpText = useBumpText()
+  const hit = lit.at(-1)
+  return (
+    <div className="gm-bar">
+      <div className="gm-tally">
+        <p className="gm-bumps">{bumpText(walked.bumps)}</p>
+        <p className="gm-worth">{t('maze.worth', { p: mazePoints(true, walked.bumps) })}</p>
+        <p className="visually-hidden" aria-live="polite">
+          {hit ? t(`maze.wall.${hit.dir}`) : walked.steps ? t('maze.square', { r: Math.floor(walked.at / maze.size) + 1, c: (walked.at % maze.size) + 1 }) : ''}
+        </p>
+      </div>
+      <MovePad onMove={onMove} />
+      {clock}
+    </div>
+  )
+}
+
+/** The room's ranking for a round, already in order; each row says how it went */
+export function Ranking({ rows, me }: { rows: ({ id: string } & Result)[]; me: string }) {
+  const t = useT()
+  const bumpText = useBumpText()
+  return (
+    <div className="gm-ranking">
+      <p className="gm-ranking-title">{t('maze.ranking')}</p>
+      <ol>
+        {rows.map((r, i) => (
+          <li key={r.id} className="gm-rank" data-me={r.id === me || undefined} data-scored={r.points > 0 || undefined}>
+            <span className="gm-rank-n" aria-hidden="true">
+              {r.ms === null ? '' : i + 1}
+            </span>
+            <span className="gm-rank-name">{r.id === me ? t('maze.youName', { name: r.name }) : r.name}</span>
+            <span className="gm-rank-how">
+              {r.ms === null
+                ? t('maze.rankNone')
+                : r.reached
+                  ? t('maze.rankOut', { bumps: bumpText(r.bumps), s: (r.ms / 1000).toFixed(1) })
+                  : t(r.away === 1 ? 'maze.rankInOne' : 'maze.rankIn', { n: r.away })}
+            </span>
+            <span className="gm-rank-points">{r.points > 0 ? `+${r.points}` : '0'}</span>
+          </li>
+        ))}
+      </ol>
     </div>
   )
 }

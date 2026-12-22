@@ -5,9 +5,10 @@ import { useT } from '../../i18n'
 import { buzzDevice, play } from '../../lib/sound'
 import { AnswerClock } from '../iceberg-sum/Board'
 import type { LocalRoundProps } from '../types'
-import { MazeSea, MovePad } from './Board'
+import { MazeSea, WalkBar } from './Board'
 import { useWalking } from './hooks'
 import { distances, makeMaze, mazePoints, newSeed, readMazeOptions } from './logic'
+import { useBumpText } from './text'
 
 /**
  * One round of Ghost Maze, solo: walk the dark maze a square at a time until the exit or
@@ -60,7 +61,7 @@ export function MazeRound({ depth, options, streak, last, paused, onPoint, onWro
   }
 
   const seconds = ((roundMs - left) / 1000).toLocaleString(undefined, { maximumFractionDigits: 1, minimumFractionDigits: 1 })
-  const bumpText = bumps === 0 ? t('maze.bumpsNone') : bumps === 1 ? t('maze.bumpsOne') : t('maze.bumps', { n: bumps })
+  const bumpText = useBumpText()
   const away = distances(maze, maze.exit)[walked.at]
 
   /* What Pip says, and how he stands */
@@ -84,7 +85,6 @@ export function MazeRound({ depth, options, streak, last, paused, onPoint, onWro
   }
 
   const hidden = paused && phase !== 'reveal'
-  const hit = lit.at(-1)
 
   return (
     <div className="ice-board gm-board" data-phase={phase}>
@@ -99,24 +99,12 @@ export function MazeRound({ depth, options, streak, last, paused, onPoint, onWro
       </div>
 
       <div className="ice-panel gm-panel">
-        {phase === 'walk' && !hidden && (
-          <div className="gm-bar">
-            <div className="gm-tally">
-              <p className="gm-bumps">{bumpText}</p>
-              <p className="gm-worth">{t('maze.worth', { p: mazePoints(true, bumps) })}</p>
-              <p className="visually-hidden" aria-live="polite">
-                {hit ? t(`maze.wall.${hit.dir}`) : walked.steps ? t('maze.square', { r: Math.floor(walked.at / maze.size) + 1, c: (walked.at % maze.size) + 1 }) : ''}
-              </p>
-            </div>
-            <MovePad onMove={go} />
-            <AnswerClock left={left} total={roundMs} />
-          </div>
-        )}
+        {phase === 'walk' && !hidden && <WalkBar maze={maze} walked={walked} lit={lit} onMove={go} clock={<AnswerClock left={left} total={roundMs} />} />}
 
         {phase === 'reveal' && (
           <div className="ice-reveal">
             <p className="ice-result" data-kind={reached ? 'right' : 'miss'} role="status">
-              {reached ? t('maze.out', { s: seconds, bumps: bumpText.toLocaleLowerCase(), p: points }) : t(away === 1 ? 'maze.timeUpOne' : 'maze.timeUp', { n: away })}
+              {reached ? t('maze.out', { s: seconds, bumps: bumpText(bumps).toLocaleLowerCase(), p: points }) : t(away === 1 ? 'maze.timeUpOne' : 'maze.timeUp', { n: away })}
               {reached && streak >= 2 && <span className="ice-streak">{t('iceberg.streak', { n: streak })}</span>}
             </p>
             <button ref={nextRef} type="button" className="btn btn-primary" onClick={next}>
