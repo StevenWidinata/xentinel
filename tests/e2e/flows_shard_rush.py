@@ -1,11 +1,12 @@
-"""Shard Rush, played for real: solo.
+"""Shard Rush, played for real: solo, and a room of two phones.
 
 The test reads the six shards off the board, works out a way to fill the frame with its own
 solver, and fills it by dragging, by tapping, by keys, or not in time. The parts can run
-side by side: name one of them last.
+side by side: name one of them last. The room part needs a build with VITE_ROOMS_LOCAL=1 and no
+Supabase keys, or with the keys and Supabase up.
 
     npx vite build && npx vite preview --port 4179
-    python tests/e2e/flows_shard_rush.py http://localhost:4179 [folder for screenshots] [mouse|keys|phone|axe]
+    python tests/e2e/flows_shard_rush.py http://localhost:4179 [folder for screenshots] [mouse|keys|phone|axe|room]
 """
 import re
 import sys
@@ -13,7 +14,7 @@ from playwright.sync_api import sync_playwright
 
 base = sys.argv[1]
 shots = sys.argv[2] if len(sys.argv) > 2 else None
-parts = sys.argv[3:] or ['mouse', 'keys', 'phone', 'axe']
+parts = sys.argv[3:] or ['mouse', 'keys', 'phone', 'axe', 'room']
 errors, results = [], []
 
 INIT = """
@@ -346,6 +347,75 @@ with sync_playwright() as p:
             pg.wait_for_timeout(500)
             bad += pg.evaluate(run)
             check(f'no accessibility violations, {scheme} {bad or ""}', not bad and phase(pg) == 'reveal')
+
+    if 'room' in parts:
+        ctx = context()
+        host = open_page(ctx)
+        host.goto(base + '/rooms?game=shard-rush')
+        host.get_by_role('group', name='Depth', exact=True).locator('label', has_text='Mid').click()
+        host.fill('#create-name', 'Ana')
+        host.click('button:has-text("Open room")')
+        host.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+        code = re.search(r'room=([A-Z0-9]{6})', host.url).group(1)
+        host.get_by_role('group', name='Seconds to fill the frame', exact=True).locator('label', has_text='60').click()
+        guest = open_page(ctx)
+        guest.goto(f'{base}/rooms?join={code}')
+        guest.fill('#join-name', 'Budi')
+        guest.click('button:has-text("Join room")')
+        guest.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+        check('guest sees the setup', eventually(guest, lambda: '60 s to fill the frame' in guest.locator('.lobby-game').inner_text()))
+        guest.set_viewport_size({'width': 390, 'height': 844})
+        guest.evaluate('scrollTo(0, document.body.scrollHeight)')
+        host.wait_for_selector('button:has-text("Start game"):enabled')
+        host.click('button:has-text("Start game")')
+        for pg in (host, guest):
+            pg.wait_for_selector('.sr-board[data-phase=fill] .sr-shard', timeout=20000)
+        guest.wait_for_timeout(500)
+        board, bar = guest.locator('.sr-svg').bounding_box(), guest.locator('.sr-bar').bounding_box()
+        check(f'on a phone the board and panel are in view ({board["y"]:.0f} to {bar["y"] + bar["height"]:.0f} of 844)', board['y'] >= 64 and bar['y'] + bar['height'] <= 844)
+        shot(guest, 'room-phone')
+        check('both phones have the same shards', [shape(host, i) for i in range(6)] == [shape(guest, i) for i in range(6)])
+        check('no buzzer in a race', host.locator('.buzzer').count() + guest.locator('.buzzer').count() == 0)
+
+        def fill(pg, n=6):
+            way = solve(pg)
+            for i, (t, r, c) in list(way.items())[:n]:
+                for _ in range(t):
+                    tap(pg, i)
+                drag(pg, i, r, c)
+
+        def points(pg, who):
+            return int(pg.locator('.room-scores .seat', has_text=who).locator('.seat-score').inner_text().split()[0])
+
+        pip = lambda pg: pg.locator('.room-pip .speech-line').first.text_content() or ''
+        fill(host, 2)
+        check('one phone filling never moves the other', not any(lies(guest, i) for i in range(6)))
+        fill(guest)
+        check('the first full frame ends the round everywhere', eventually(host, lambda: phase(host) == 'reveal' and phase(guest) == 'reveal', 3000))
+        res = result(guest)
+        check(f'the winner is told ({res})', re.match(r'You were first, in [\d.]+ s, \+[5-8]$', res) is not None)
+        check('the others are told who won', re.match(r'Budi was first, in [\d.]+ s$', result(host)) is not None)
+        won = points(guest, 'Budi')
+        check('only the winner scores, 5 and up to 3 more', 5 <= won <= 8 and f'+{won}' in res and points(guest, 'Ana') == 0)
+        check("the winner's frame shows on the other phone, frozen over", host.locator('.sr-caption').inner_text() == 'How Budi filled it' and host.locator('.sr-sea[data-full]').count() == 1)
+        check('no more moves', host.locator('.sr-shard[role=button]').count() + guest.locator('.sr-shard[role=button]').count() == 0)
+        check('Pip names the winner', eventually(host, lambda: 'Budi froze it shut first.' in pip(host)))
+        host.wait_for_timeout(500)
+        shot(host, 'room')
+
+        host.click('button:has-text("Next round now")')
+        check('next round starts on every phone', eventually(guest, lambda: phase(guest) == 'fill' and '2 of 5' in guest.locator('.match-head').inner_text()))
+        eventually(host, lambda: phase(host) == 'fill')
+        fill(host)
+        check('the host can win too', eventually(guest, lambda: result(guest).startswith('Ana was first')) and points(guest, 'Ana') >= 5 and points(guest, 'Budi') == won)
+
+        # Round 3: the clock beats everyone
+        host.click('button:has-text("Next round now")')
+        eventually(guest, lambda: phase(guest) == 'fill')
+        check('nobody full in time: nobody scores', eventually(guest, lambda: result(guest) == 'Time. Nobody filled the frame, +0', 66000) and points(guest, 'Budi') == won)
+        check('one way to fill it shows', guest.locator('.sr-caption').inner_text() == 'One way to fill it')
+        host.click('button:has-text("End game")')
+        check('ending the game shows results everywhere', eventually(guest, lambda: guest.locator('[data-room-phase="results"]').count() == 1))
 
     b.close()
 

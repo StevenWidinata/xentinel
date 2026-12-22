@@ -87,7 +87,7 @@ export function ShardRound({ depth, options, streak, last, paused, onPoint, onWr
   return (
     <div className="ice-board sr-board" data-phase={phase}>
       <div className="ice-stage">
-        <ShardSea deal={deal} shards={shards} live={phase === 'fill' && !paused} full={full} solved={phase === 'reveal' && !full} hidden={hidden} />
+        <ShardSea deal={deal} shards={shards} live={phase === 'fill' && !paused} full={full} shown={phase === 'reveal' && !full ? deal.solution : undefined} caption={t('shards.oneWay')} hidden={hidden} />
         <div className="ice-host" aria-hidden="true">
           <SpeechBubble line={line} lineKey={lineKey} tail="down" />
           <div className="ice-host-pip">

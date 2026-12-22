@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { useT } from '../../i18n'
 import { nearest, useNarrow, type Shards } from './hooks'
-import { TURNS, fits, heightOf, turned, widthOf, type Deal, type Place, type Shape, type Turn } from './logic'
+import { TURNS, fits, heightOf, turned, widthOf, type Deal, type Place, type Places, type Shape, type Turn } from './logic'
 import './ShardRush.css'
 
 /*
@@ -109,7 +109,12 @@ interface Drag {
   moved: boolean
 }
 
-export function ShardSea({ deal, shards, live, full, solved, hidden }: { deal: Deal; shards: Shards; live: boolean; full?: boolean; solved?: boolean; hidden?: boolean }) {
+/**
+ * The water with the frame and the shards. full freezes the sheet over. shown is a filled
+ * frame to show in place of the player's own, under its caption: one way to fill it, or
+ * the winner's in a room
+ */
+export function ShardSea({ deal, shards, live, full, shown, caption, hidden }: { deal: Deal; shards: Shards; live: boolean; full?: boolean; shown?: Places; caption?: string; hidden?: boolean }) {
   const t = useT()
   const narrow = useNarrow()
   const L = layoutOf(deal, narrow)
@@ -278,13 +283,12 @@ export function ShardSea({ deal, shards, live, full, solved, hidden }: { deal: D
 
   const airborne = flying?.moved ? flying : null
   const target = airborne ? landing(airborne) : null
-  const shown = solved ? deal.solution : null
   // With no loose shards left to lie beside it, the frame moves to the middle
-  const origin = full || solved ? { x: (L.width - deal.cols) / 2, y: (L.height - deal.rows) / 2 } : L
+  const origin = full || shown ? { x: (L.width - deal.cols) / 2, y: (L.height - deal.rows) / 2 } : L
 
   return (
     <div className="sr-sea" data-full={full || undefined}>
-      <svg ref={board} className="sr-svg" viewBox={`0 0 ${L.width} ${L.height}`} role="group" aria-label={t(solved ? 'shards.boardSolved' : 'shards.board', { rows: deal.rows, cols: deal.cols })} data-rows={deal.rows} data-cols={deal.cols}>
+      <svg ref={board} className="sr-svg" viewBox={`0 0 ${L.width} ${L.height}`} role="group" aria-label={t(shown ? 'shards.boardSolved' : 'shards.board', { rows: deal.rows, cols: deal.cols })} data-rows={deal.rows} data-cols={deal.cols}>
         <g className="sr-world" style={{ transform: `translate(${origin.x}px, ${origin.y}px)` }}>
           <rect className="sr-frame" x="-0.08" y="-0.08" width={deal.cols + 0.16} height={deal.rows + 0.16} rx="0.12" />
           {Array.from({ length: deal.rows * deal.cols }, (_, cell) => (
@@ -302,8 +306,8 @@ export function ShardSea({ deal, shards, live, full, solved, hidden }: { deal: D
           ))}
 
           {deal.shards.map((shard, i) => {
-            if (shown) {
-              const p = shown[i]
+            const p = shown?.[i]
+            if (p) {
               return (
                 <g key={i} style={{ transform: `translate(${p.c}px, ${p.r}px)` }}>
                   <Slab shape={turned(shard, p.turn)} tone={i} />
@@ -364,7 +368,7 @@ export function ShardSea({ deal, shards, live, full, solved, hidden }: { deal: D
           )}
         </g>
       </svg>
-      {solved && <p className="sr-caption">{t('shards.oneWay')}</p>}
+      {shown && <p className="sr-caption">{caption}</p>}
       <p className="visually-hidden" aria-live="polite">
         {said}
       </p>
