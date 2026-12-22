@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Check, Copy, Crown, Info, Link2, LogIn, LogOut, Plus, Share2, Trophy, WifiOff, X } from 'lucide-react'
 import { GAMES, getGame } from '../data/games'
@@ -695,6 +695,14 @@ function Match({ room, onLeave }: { room: Room; onLeave: () => void }) {
   const onPip = useCallback((l: PipLine) => setPip((p) => (p?.key === l.key && p.text === l.text ? p : { ...l, at: Date.now() })), [])
   const lastQuestion = state.round >= state.rounds
 
+  // The lobby or a long reveal may leave a phone scrolled past the board, with the clock
+  // already running: a match and each of its rounds start with the board in view
+  const stageRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = stageRef.current
+    if (el && el.getBoundingClientRect().top < parseFloat(getComputedStyle(el).scrollMarginTop)) el.scrollIntoView({ block: 'start', behavior: 'instant' })
+  }, [playing, state.round])
+
   // Space buzzes, unless focus is in a field or on another control
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -723,7 +731,7 @@ function Match({ room, onLeave }: { room: Room; onLeave: () => void }) {
       </header>
 
       <div className="match-grid">
-        <div className="match-stage">
+        <div ref={stageRef} className="match-stage">
           {state.phase === 'countdown' && room.countdownFrom && <Countdown from={room.countdownFrom} />}
           {board ? (
             <>

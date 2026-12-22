@@ -528,6 +528,7 @@
 }
 .match-stage {
   position: relative;
+  scroll-margin-top: calc(var(--nav-h) + var(--s-3));
   display: grid;
   justify-items: center;
   gap: var(--s-4);
