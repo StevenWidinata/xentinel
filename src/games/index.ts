@@ -4,6 +4,7 @@ import { cardCurrent } from './card-current'
 import { cipherSums } from './cipher-sums'
 import { flickerField } from './flicker-field'
 import { foldLines } from './fold-lines'
+import { ghostMaze } from './ghost-maze'
 import { glintGrid } from './glint-grid'
 import { hiddenFloes } from './hidden-floes'
 import { icebergSum } from './iceberg-sum'
@@ -29,6 +30,7 @@ const BOARDS: Record<string, BoardInfo> = {
   'hidden-floes': hiddenFloes,
   'glint-grid': glintGrid,
   'three-views': threeViews,
+  'ghost-maze': ghostMaze,
   snapshot,
 }
 

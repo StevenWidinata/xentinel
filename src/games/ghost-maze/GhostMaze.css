@@ -1,0 +1,289 @@
+/* ---------- Ghost Maze ----------
+   Night water ruled into faint squares, with Pip as the one bright thing on it. Squares he
+   has walked are ice. The only other colour is a wall he bumps, which flares and fades.
+   The water keeps its own colours in both themes: it is world, not chrome. */
+
+.gm-sea {
+  /* The grid fits the width, and on short screens the height too, so the arrows stay in view */
+  --grid-w: min(100%, 520px, max(280px, calc(100svh - 440px)));
+  --gm-hit: #ff7d82;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--s-4);
+  padding: var(--s-5) var(--s-4);
+  border-radius: var(--r-panel);
+  background: linear-gradient(180deg, #0c4653, #052630 85%);
+  box-shadow: inset 0 1px 0 rgb(244 250 250 / 0.3);
+  color: var(--snow);
+}
+.match-stage .gm-sea {
+  border-radius: var(--r-card);
+}
+
+.gm-grid {
+  position: relative;
+  width: var(--grid-w);
+  aspect-ratio: 1;
+}
+.gm-grid svg[data-maze] {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.gm-hidden {
+  display: grid;
+  place-items: center;
+  width: var(--grid-w);
+  aspect-ratio: 1;
+  margin: 0;
+  text-align: center;
+}
+
+.gm-square {
+  fill: rgb(244 250 250 / 0.06);
+}
+.gm-trail {
+  fill: #8cc3d3;
+}
+.gm-trail-way {
+  fill: none;
+  stroke: #8cc3d3;
+  stroke-width: 44;
+  stroke-linejoin: round;
+}
+.gm-start {
+  fill: none;
+  stroke: #0a3c48;
+  stroke-width: 5;
+}
+.gm-exit {
+  fill: none;
+  stroke: var(--snow);
+  stroke-width: 4;
+  stroke-dasharray: 12 9;
+}
+.gm-flag-pole {
+  fill: none;
+  stroke: var(--snow);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.gm-flag {
+  fill: var(--sun);
+}
+.gm-edge {
+  fill: none;
+  stroke: rgb(244 250 250 / 0.35);
+  stroke-width: 4;
+}
+
+/* ---------- Walls ---------- */
+
+.gm-lit,
+.gm-hit,
+.gm-wall {
+  fill: none;
+  stroke-linecap: round;
+}
+.gm-lit,
+.gm-hit {
+  stroke: var(--gm-hit);
+  stroke-width: 12;
+}
+.gm-lit {
+  animation: gm-fade 1000ms linear forwards;
+}
+@keyframes gm-fade {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+/* Without motion the wall shows steadily, then goes */
+[data-motion='reduced'] .gm-lit {
+  animation: none !important;
+}
+.gm-wall {
+  stroke: var(--snow);
+  stroke-width: 7;
+}
+
+/* ---------- The way out, at the reveal ---------- */
+
+.gm-route,
+.gm-route-under {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.gm-route-under {
+  stroke: #052630;
+  stroke-width: 15;
+}
+.gm-route {
+  stroke: var(--sun);
+  stroke-width: 7;
+}
+
+.gm-key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s-2) var(--s-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--step--1);
+}
+.gm-key li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.gm-key-line {
+  width: 20px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--snow);
+}
+.gm-key-line[data-line='route'] {
+  background: var(--sun);
+}
+.gm-key-line[data-line='hit'] {
+  background: var(--gm-hit);
+}
+
+/* ---------- Pip ---------- */
+
+.gm-pip {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: grid;
+  place-items: center;
+  width: calc(100% / var(--size));
+  aspect-ratio: 1;
+  pointer-events: none;
+  transition: transform 120ms var(--ease);
+}
+.gm-pip-body {
+  width: 62%;
+}
+.gm-pip-body svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.gm-pip-body[data-bump] {
+  animation: gm-bump 180ms var(--ease);
+}
+.gm-pip-body[data-bump='N'] {
+  --to: 0, -22%;
+}
+.gm-pip-body[data-bump='S'] {
+  --to: 0, 22%;
+}
+.gm-pip-body[data-bump='E'] {
+  --to: 22%, 0;
+}
+.gm-pip-body[data-bump='W'] {
+  --to: -22%, 0;
+}
+@keyframes gm-bump {
+  40% {
+    transform: translate(var(--to));
+  }
+}
+
+.gm-tap {
+  fill: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+@media (hover: hover) {
+  .gm-tap:hover {
+    fill: rgb(244 250 250 / 0.12);
+  }
+}
+
+/* ---------- The panel ---------- */
+
+.gm-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-4);
+}
+.gm-bar .ice-clock {
+  justify-self: end;
+}
+.gm-tally p {
+  margin: 0;
+}
+.gm-bumps {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.gm-worth {
+  color: var(--text-2);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+}
+
+.gm-pad {
+  display: grid;
+  grid-template-areas: '. n .' 'w s e';
+  gap: var(--s-1);
+}
+.gm-pad-btn {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-raised);
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+.gm-pad-btn[data-dir='N'] {
+  grid-area: n;
+}
+.gm-pad-btn[data-dir='W'] {
+  grid-area: w;
+}
+.gm-pad-btn[data-dir='S'] {
+  grid-area: s;
+}
+.gm-pad-btn[data-dir='E'] {
+  grid-area: e;
+}
+@media (hover: hover) {
+  .gm-pad-btn:hover {
+    background: var(--panel-sunk);
+  }
+}
+.gm-pad-btn:active {
+  transform: scale(0.95);
+}
+[data-motion='reduced'] .gm-pad-btn:active {
+  transform: none;
+}
+
+@media (max-width: 560px) {
+  .gm-sea {
+    padding: var(--s-4) var(--s-3);
+  }
+  .gm-bar {
+    gap: var(--s-2);
+  }
+}

@@ -18,6 +18,7 @@ const BUILT = new Set([
   'glint-grid',
   'three-views',
   'snapshot',
+  'ghost-maze',
 ])
 
 export const isBuilt = (slug: string) => BUILT.has(slug)
