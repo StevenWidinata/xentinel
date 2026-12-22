@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { useSettings } from '../store/settings'
 
-function useMediaQuery(query: string) {
+export function useMediaQuery(query: string) {
   return useSyncExternalStore(
     (onChange) => {
       const mql = window.matchMedia(query)

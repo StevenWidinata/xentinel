@@ -1,0 +1,206 @@
+/* ---------- Shard Rush ----------
+   A dark hole in the ice and the slabs that broke out of it. The slabs are the bright
+   thing on the screen; their tones only tell them apart. When the hole is full the seams
+   freeze over. The water keeps its own colours in both themes: it is world, not chrome. */
+
+.sr-board {
+  scroll-margin-top: calc(var(--nav-h) + var(--s-3));
+}
+.sr-sea {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--s-3);
+  min-width: 0;
+  padding: var(--s-5);
+  border-radius: var(--r-panel);
+  background: linear-gradient(180deg, #146072, #0a3a48 85%);
+  box-shadow: inset 0 1px 0 rgb(244 250 250 / 0.3);
+  color: var(--snow);
+}
+.match-stage .sr-sea {
+  border-radius: var(--r-card);
+}
+.sr-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* On short screens the height leads, so the panel stays in view */
+  max-height: max(280px, calc(100svh - 400px));
+  overflow: visible;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sr-hidden {
+  display: grid;
+  place-items: center;
+  min-height: 320px;
+  margin: 0;
+  text-align: center;
+}
+.sr-caption {
+  margin: 0;
+  color: rgb(244 250 250 / 0.85);
+  font-size: var(--step--1);
+}
+
+/* The frame glides to the middle once the round is over */
+.sr-world {
+  transition: transform 400ms var(--ease);
+}
+
+/* ---------- The hole ---------- */
+
+.sr-frame {
+  fill: #04202a;
+  stroke: rgb(244 250 250 / 0.55);
+  stroke-width: 0.06;
+}
+.sr-hole {
+  fill: rgb(244 250 250 / 0.07);
+}
+
+/* ---------- The slabs ---------- */
+
+.sr-ice {
+  fill: #cbe7ef;
+}
+.sr-slab[data-tone='1'] .sr-ice {
+  fill: #9fcfde;
+}
+.sr-slab[data-tone='2'] .sr-ice {
+  fill: #e9f6f9;
+}
+.sr-slab[data-tone='3'] .sr-ice {
+  fill: #83bccd;
+}
+.sr-slab[data-tone='4'] .sr-ice {
+  fill: #b5dce7;
+}
+.sr-slab[data-tone='5'] .sr-ice {
+  fill: #dbeef3;
+}
+.sr-ice {
+  transition: fill 500ms var(--ease);
+}
+.sr-lit {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 0.06;
+  stroke-linecap: round;
+  opacity: 0.8;
+  transition: opacity 500ms var(--ease);
+}
+.sr-seam {
+  fill: none;
+  stroke: #0b3a48;
+  stroke-width: 0.09;
+  stroke-linecap: round;
+  transition: opacity 500ms var(--ease);
+}
+/* Full: the slabs freeze back into one sheet, the old seams just showing */
+.sr-sea[data-full] .sr-ice {
+  fill: #d8eef4;
+}
+.sr-sea[data-full] .sr-seam {
+  opacity: 0.16;
+}
+.sr-sea[data-full] .sr-lit {
+  opacity: 0;
+}
+
+.sr-shard {
+  outline: none;
+}
+.sr-shard[role='button'] {
+  cursor: grab;
+  transition: transform 140ms var(--ease);
+}
+.sr-shard[data-away] .sr-turn {
+  opacity: 0.25;
+}
+.sr-grip {
+  fill: transparent;
+}
+.sr-turn[data-turned] {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sr-turn 140ms var(--ease);
+}
+@keyframes sr-turn {
+  from {
+    transform: rotate(-90deg);
+  }
+}
+
+/* In hand, and in keyboard focus: a ring drawn along the slab's own edge */
+.sr-ring,
+.sr-carried-ring,
+.sr-target {
+  fill: none;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.sr-ring {
+  stroke: none;
+}
+.sr-shard[data-hand] .sr-ring {
+  stroke: var(--sun);
+  stroke-width: 2px;
+}
+.sr-shard:focus-visible .sr-ring {
+  stroke: var(--sun);
+  stroke-width: 5px;
+}
+
+.sr-target {
+  stroke: var(--sun);
+  stroke-width: 3px;
+}
+.sr-flying,
+.sr-carried {
+  pointer-events: none;
+}
+.sr-flying {
+  filter: drop-shadow(0 0.08px 0.1px rgb(2 16 22 / 0.5));
+}
+.sr-carried-ring {
+  stroke: #ff7d82;
+  stroke-width: 4px;
+  stroke-dasharray: 6 6;
+}
+.sr-carried[data-fits] .sr-carried-ring {
+  stroke: var(--sun);
+  stroke-dasharray: none;
+}
+
+/* ---------- The panel ---------- */
+
+.sr-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3) var(--s-6);
+}
+.sr-hint {
+  flex: 1 1 200px;
+  margin: 0;
+  color: var(--text-2);
+}
+.sr-bar-end {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+@media (max-width: 760px) {
+  .sr-sea {
+    padding: var(--s-4) var(--s-3);
+  }
+  .sr-bar-end {
+    flex: 1;
+    justify-content: space-between;
+  }
+}

@@ -8,6 +8,7 @@ import { ghostMaze } from './ghost-maze'
 import { glintGrid } from './glint-grid'
 import { hiddenFloes } from './hidden-floes'
 import { icebergSum } from './iceberg-sum'
+import { shardRush } from './shard-rush'
 import { snapshot } from './snapshot'
 import { spinFloe } from './spin-floe'
 import { threeViews } from './three-views'
@@ -31,6 +32,7 @@ const BOARDS: Record<string, BoardInfo> = {
   'glint-grid': glintGrid,
   'three-views': threeViews,
   'ghost-maze': ghostMaze,
+  'shard-rush': shardRush,
   snapshot,
 }
 
