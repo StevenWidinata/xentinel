@@ -1,11 +1,12 @@
-"""Dossier, played for real, solo.
+"""Dossier, played for real: solo, and a room of two phones.
 
 The test reads the file off the page while it is open, then answers every question from
 what it read: all right, all wrong, by keys, or not in time. The parts can run side by
-side: name one of them last.
+side: name one of them last. The room parts need a build with VITE_ROOMS_LOCAL=1 and no
+Supabase keys, or with the keys and Supabase up.
 
     npx vite build && npx vite preview --port 4179
-    python tests/e2e/flows_dossier.py http://localhost:4179 [folder for screenshots] [play|clock|phone|axe]
+    python tests/e2e/flows_dossier.py http://localhost:4179 [folder for screenshots] [play|clock|phone|axe|room|roomclock]
 """
 import re
 import sys
@@ -13,7 +14,7 @@ from playwright.sync_api import sync_playwright
 
 base = sys.argv[1]
 shots = sys.argv[2] if len(sys.argv) > 2 else None
-parts = sys.argv[3:] or ['play', 'clock', 'phone', 'axe']
+parts = sys.argv[3:] or ['play', 'clock', 'phone', 'axe', 'room', 'roomclock']
 errors, results = [], []
 
 INIT = """
@@ -285,6 +286,100 @@ with sync_playwright() as p:
             bad += pg.evaluate(run)
             check(f'no accessibility violations, {scheme} {bad or ""}', not bad and phase(pg) == 'reveal')
             shot(pg, f'reveal-{scheme}')
+
+    def open_room(files):
+        ctx = context(bypass_csp=True)
+        host = open_page(ctx)
+        host.goto(base + '/rooms?game=dossier')
+        host.get_by_role('group', name='Depth', exact=True).locator('label', has_text='Mid').click()
+        host.fill('#create-name', 'Ana')
+        host.click('button:has-text("Open room")')
+        host.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+        code = re.search(r'room=([A-Z0-9]{6})', host.url).group(1)
+        host.get_by_role('group', name='Seconds to study', exact=True).locator('label', has_text='30').click()
+        host.get_by_role('group', name='Rounds', exact=True).locator('label', has_text=files).click()
+        guest = open_page(ctx)
+        guest.goto(f'{base}/rooms?join={code}')
+        guest.fill('#join-name', 'Budi')
+        guest.click('button:has-text("Join room")')
+        guest.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+        check('guest sees the setup', eventually(guest, lambda: '30 s to study' in guest.locator('.lobby-game').inner_text()))
+        guest.set_viewport_size({'width': 390, 'height': 844})
+        guest.evaluate('scrollTo(0, document.body.scrollHeight)')
+        host.wait_for_selector('button:has-text("Start game"):enabled')
+        host.click('button:has-text("Start game")')
+        for pg in (host, guest):
+            pg.wait_for_selector('.ds-board[data-phase=study] .ds-table', timeout=20000)
+        return host, guest
+
+    def points(pg, who):
+        return int(pg.locator('.room-scores .seat', has_text=who).locator('.seat-score').inner_text().split()[0])
+
+    pip = lambda pg: pg.locator('.room-pip .speech-line').first.text_content() or ''
+    status = lambda pg: pg.locator('.ds-slip-status').inner_text()
+
+    if 'room' in parts:
+        host, guest = open_room('2')
+        rows = read(host)
+        check('both phones open the same file', read(guest) == rows and len(rows) == 5)
+        check('no buzzer where everyone answers', host.locator('.buzzer').count() + guest.locator('.buzzer').count() == 0)
+        guest.wait_for_timeout(500)
+        shot(guest, 'room-phone')
+        guest.get_by_role('button', name='Ready', exact=True).click()
+        check('one ready phone waits, its file still open', eventually(host, lambda: '1 of 2 ready' in host.locator('.ds-bar').inner_text()) and phase(guest) == 'study' and guest.locator('.ds-table').count() == 1 and 'You are ready' in guest.locator('.ds-bar').inner_text())
+        host.get_by_role('button', name='Ready', exact=True).click()
+        check('everyone ready shuts it on both phones', eventually(guest, lambda: phase(guest) == 'ask') and eventually(host, lambda: phase(host) == 'ask'))
+        check('both phones get the same question and choices', guest.locator('.ds-q').inner_text() == host.locator('.ds-q').inner_text() and guest.locator('.ds-choice-text').all_inner_texts() == host.locator('.ds-choice-text').all_inner_texts())
+        guest.wait_for_timeout(400)
+        last = guest.locator('.ds-slip-status').bounding_box()
+        check('on a phone the question and choices are in view', guest.locator('.ds-folder').bounding_box()['y'] >= 0 and last['y'] + last['height'] <= 844)
+        for k in range(6):
+            answer(guest, rows, k, right=False)
+            if k == 0:
+                check('an answer locks in and waits', eventually(guest, lambda: 'Answer in. Waiting for the others' in status(guest) and '1 of 2 answered' in status(guest)) and guest.locator('.ds-choice[data-picked]').count() == 1)
+                check('nothing says yet whether it was right', guest.locator('.ds-answer, [data-mark]').count() == 0)
+                shot(guest, 'room-phone-locked')
+                guest.locator('.ds-choice').nth(3).click(force=True)
+                guest.wait_for_timeout(150)
+                check('and cannot be changed', guest.locator('.ds-choice[data-picked]').count() == 1 and guest.locator('.ds-slip-n').inner_text() == 'Question 1 of 6')
+            answer(host, rows, k)
+        check('the last answer brings the file back everywhere', eventually(guest, lambda: phase(guest) == 'reveal') and eventually(host, lambda: phase(host) == 'reveal'))
+        # The checks above hold up question 1, so its bonus may be a point or two short
+        won = points(guest, 'Ana')
+        check(f'quick right answers score up to 8 each, wrong ones nothing ({won})', 45 <= won <= 48 and result(host) == f'6 of 6 right, +{won}' and result(guest) == '0 of 6 right, +0' and points(host, 'Budi') == 0)
+        names = guest.locator('.ds-rank-name').all_inner_texts()
+        check(f'ranked by points, your own row marked {names}', names == ['Ana', 'Budi (you)'] and guest.locator('.ds-rank[data-me] .ds-rank-name').inner_text() == 'Budi (you)')
+        check('each phone marks its own answers', host.locator('[data-mark=missed]').count() == 0 and guest.locator('[data-mark=right]').count() == 0 and guest.locator('.ds-answer').count() == 6)
+        check('Pip names who had it by heart', eventually(guest, lambda: 'Ana had the whole file by heart.' in pip(guest)))
+        guest.wait_for_timeout(300)
+        shot(host, 'room')
+        shot(guest, 'room-phone-reveal')
+        host.add_script_tag(path='node_modules/axe-core/axe.min.js')
+        bad = host.evaluate("axe.run().then(r => r.violations.map(v => v.id + ': ' + v.nodes[0].target))")
+        check(f'no accessibility violations in a room {bad or ""}', not bad)
+        kind = host.locator('.ds-tab').inner_text()
+        host.click('button:has-text("Next file")')
+        check('the next file opens on every phone, of another kind', eventually(guest, lambda: phase(guest) == 'study' and '2 of 2' in guest.locator('.match-head').inner_text() and guest.locator('.ds-tab').inner_text() != kind) and eventually(host, lambda: read(host) == read(guest)))
+        host.click('button:has-text("End game")')
+        check('ending the game shows results everywhere', eventually(guest, lambda: guest.locator('[data-room-phase="results"]').count() == 1) and 'Ana' in guest.locator('#results-title').inner_text())
+
+    if 'roomclock' in parts:
+        host, guest = open_room('1')
+        rows = read(guest)
+        guest.get_by_role('button', name='Ready', exact=True).click()
+        check('without everyone ready, the clock shuts the file', eventually(guest, lambda: phase(guest) == 'ask', 33000) and eventually(host, lambda: phase(host) == 'ask'))
+        answer(guest, rows, 0)
+        check('a question waits for its clock when someone has not answered', guest.locator('.ds-slip-n').inner_text() == 'Question 1 of 6')
+        check('then moves on without them', eventually(guest, lambda: guest.locator('.ds-slip-n').inner_text() == 'Question 2 of 6', 18000))
+        host.close()
+        check('the guest takes over when the host leaves', eventually(guest, lambda: guest.locator('button:has-text("End game")').count() == 1, 20000))
+        for k in range(1, 6):
+            now = int(guest.locator('.ds-slip-n').inner_text().split()[1]) - 1 if phase(guest) == 'ask' else 6
+            if now > k:
+                continue
+            answer(guest, rows, k)
+        check('and the match still finishes and scores', eventually(guest, lambda: phase(guest) == 'reveal', 20000) and points(guest, 'Budi') >= 32)
+        check('someone who never answered ranks last', guest.locator('.ds-rank').last.locator('.ds-rank-how').inner_text() == 'No answers')
 
     b.close()
 

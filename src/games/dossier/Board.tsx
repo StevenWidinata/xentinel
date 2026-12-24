@@ -108,11 +108,15 @@ interface SlipProps {
   k: number
   n: number
   left: number
-  onAnswer: (choice: number) => void
+  /** Without it the choices are only shown: already answered, or someone watching */
+  onAnswer?: (choice: number) => void
+  /** The choice this phone sent */
+  picked?: number | null
+  after?: ReactNode
 }
 
 /** One question on the closed folder. Mount it with key={k}, so each one arrives fresh */
-export function Slip({ file, q, k, n, left, onAnswer }: SlipProps) {
+export function Slip({ file, q, k, n, left, onAnswer, picked, after }: SlipProps) {
   const t = useT()
   const ask = useQuestionText()
   const say = useCellText()
@@ -120,7 +124,7 @@ export function Slip({ file, q, k, n, left, onAnswer }: SlipProps) {
   const cameAt = useRef(Infinity)
 
   const pick = (i: number) => {
-    if (performance.now() - cameAt.current > SETTLE_MS) onAnswer(i)
+    if (performance.now() - cameAt.current > SETTLE_MS) onAnswer?.(i)
   }
   const pickRef = useRef(pick)
   useEffect(() => {
@@ -151,7 +155,7 @@ export function Slip({ file, q, k, n, left, onAnswer }: SlipProps) {
       </p>
       <div className="ds-choices" role="group" aria-labelledby={`ds-q-${k}`}>
         {q.choices.map((c, i) => (
-          <button key={i} type="button" className="ds-choice" onClick={() => pick(i)}>
+          <button key={i} type="button" className="ds-choice" data-picked={picked === i || undefined} aria-disabled={!onAnswer || undefined} aria-pressed={picked === undefined ? undefined : picked === i} onClick={() => pick(i)}>
             <span className="ds-key" aria-hidden="true">
               {i + 1}
             </span>
@@ -161,6 +165,7 @@ export function Slip({ file, q, k, n, left, onAnswer }: SlipProps) {
           </button>
         ))}
       </div>
+      {after}
     </div>
   )
 }
@@ -187,5 +192,35 @@ export function AnswerList({ file, questions, answers }: { file: File; questions
         )
       })}
     </ol>
+  )
+}
+
+export interface RankRow {
+  id: string
+  name: string
+  right: number
+  points: number
+  ms: number | null
+}
+
+/** The room's ranking for a file: points, then the quicker */
+export function Ranking({ rows, questions, me }: { rows: RankRow[]; questions: number; me: string }) {
+  const t = useT()
+  return (
+    <div>
+      <p className="ds-ranking-title">{t('dossier.ranking')}</p>
+      <ol className="ds-ranking">
+        {rows.map((r, i) => (
+          <li key={r.id} className="ds-rank" data-me={r.id === me || undefined}>
+            <span className="ds-rank-n" aria-hidden="true">
+              {r.ms === null ? '' : i + 1}
+            </span>
+            <span className="ds-rank-name">{r.id === me ? t('dossier.youName', { name: r.name }) : r.name}</span>
+            <span className="ds-rank-how">{r.ms === null ? t('dossier.rankNone') : t('dossier.rankHow', { k: r.right, n: questions, s: (r.ms / 1000).toFixed(1) })}</span>
+            <span className="ds-rank-points">{r.points > 0 ? `+${r.points}` : '0'}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
   )
 }

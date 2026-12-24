@@ -7,6 +7,7 @@ import { AnswerClock } from '../iceberg-sum/Board'
 import type { LocalRoundProps } from '../types'
 import { QUESTION_MS, isRight, makeFile, makeQuestions, newSeed, nextKind, questionPoints, readDossierOptions, type FileKind } from './logic'
 import { AnswerList, Closed, Folder, Sheet, Slip } from './Board'
+import { useFolderInView } from './hooks'
 
 /** The last two kinds of file dealt on this phone, so a match of three never repeats one */
 let recent: FileKind[] = []
@@ -75,12 +76,7 @@ export function DossierRound({ depth, options, streak, last, paused, onPoint, on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [left, phase])
 
-  // Closing the file, or its return, may leave its top above the screen
-  useEffect(() => {
-    if (phase === 'study') return
-    const folder = board.current?.querySelector<HTMLElement>('.ds-folder')
-    if (folder && folder.getBoundingClientRect().top < parseFloat(getComputedStyle(folder).scrollMarginTop)) folder.scrollIntoView({ block: 'start' })
-  }, [phase])
+  useFolderInView(board, phase)
 
   // The answer that finishes must not also press the button that takes its place
   const revealedAt = useRef(0)
