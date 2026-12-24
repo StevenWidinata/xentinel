@@ -2,6 +2,7 @@ import type { BoardInfo } from './types'
 import { buzzRush } from './buzz-rush'
 import { cardCurrent } from './card-current'
 import { cipherSums } from './cipher-sums'
+import { dossier } from './dossier'
 import { flickerField } from './flicker-field'
 import { foldLines } from './fold-lines'
 import { ghostMaze } from './ghost-maze'
@@ -34,6 +35,7 @@ const BOARDS: Record<string, BoardInfo> = {
   'ghost-maze': ghostMaze,
   'shard-rush': shardRush,
   snapshot,
+  dossier,
 }
 
 export const boardFor = (slug: string): BoardInfo | null => BOARDS[slug] ?? null

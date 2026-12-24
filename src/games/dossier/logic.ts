@@ -31,9 +31,14 @@ export const COLUMNS = {
   manifest: ['cargo', 'crates', 'hold', 'to'],
 } as const satisfies Record<FileKind, readonly string[]>
 export type Column = (typeof COLUMNS)[FileKind][number]
+/** The columns that name an entry, and those that say something about it */
+export type NameColumn = (typeof COLUMNS)[FileKind][0]
+export type FactColumn = Exclude<Column, NameColumn>
 
 /** Columns with a smallest and a biggest worth asking about: first and last in, fewest and most crates */
-export const RANKED: readonly Column[] = ['arrived', 'crates']
+export const RANKED = ['arrived', 'crates'] as const satisfies readonly Column[]
+export type RankedColumn = (typeof RANKED)[number]
+const isRanked = (c: Column): c is RankedColumn => (RANKED as readonly Column[]).includes(c)
 
 export interface File {
   kind: FileKind
@@ -47,7 +52,7 @@ export interface File {
 const SHIPS = ['Albatros', 'Borealis', 'Corvus', 'Delfina', 'Ember', 'Fulmar', 'Halcyon', 'Isolde', 'Kestrel', 'Marlin', 'Orca', 'Petrel']
 const PEOPLE = ['Ayu', 'Bram', 'Citra', 'Dewi', 'Elias', 'Freya', 'Hugo', 'Ines', 'Kai', 'Lars', 'Nadia', 'Rina', 'Tomas', 'Yuki']
 const PORTS = ['Arvik', 'Brenholm', 'Dunmar', 'Eskerby', 'Fjorda', 'Grimsund', 'Lunde', 'Norvika', 'Selwick', 'Tarnes']
-export const JOBS = ['pilot', 'cook', 'diver', 'welder', 'doctor', 'keeper', 'fisher', 'baker'] as const
+export const JOBS = ['pilot', 'cook', 'diver', 'welder', 'doctor', 'sailor', 'fisher', 'baker'] as const
 export type Job = (typeof JOBS)[number]
 export const CARGOES = ['tea', 'rope', 'lamps', 'salt', 'boots', 'paint', 'honey', 'coal', 'books', 'nails'] as const
 export type Cargo = (typeof CARGOES)[number]
@@ -162,7 +167,7 @@ export type Ask =
   /** The entry with this value in `by`: what does it have in `want`? */
   | { kind: 'match'; by: Column; value: Cell; want: Column }
   /** Which entry has the smallest or biggest value in `by`? */
-  | { kind: 'edge'; by: Column; end: 'low' | 'high'; want: Column }
+  | { kind: 'edge'; by: RankedColumn; end: 'low' | 'high'; want: Column }
 
 export interface Question {
   ask: Ask
@@ -185,7 +190,7 @@ function drafts(file: File): Draft[][] {
   const at = (c: Column) => file.columns.indexOf(c)
   const match = (by: Column, want: Column): Draft[] =>
     file.rows.map((cells, row) => ({ ask: { kind: 'match', by, value: cells[at(by)], want }, row, fact: `${row}:${[by, want].sort().join('-')}` }))
-  const edge = (by: Column): Draft[] => {
+  const edge = (by: RankedColumn): Draft[] => {
     const order = file.rows.map((_, r) => r).sort((a, b) => Number(file.rows[a][at(by)]) - Number(file.rows[b][at(by)]))
     return (['low', 'high'] as const).map((end) => {
       const row = end === 'low' ? order[0] : order[order.length - 1]
@@ -196,7 +201,7 @@ function drafts(file: File): Draft[][] {
   return [
     facts.flatMap((c) => match(name, c)),
     facts.flatMap((c) => match(c, name)),
-    facts.filter((c) => RANKED.includes(c)).flatMap(edge),
+    facts.filter(isRanked).flatMap(edge),
     pairs.flatMap(([a, b]) => match(a, b)),
   ].filter((group) => group.length > 0)
 }

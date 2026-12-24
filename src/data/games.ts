@@ -425,7 +425,7 @@ export const GAMES: Game[] = [
     difficulty: 'shallow',
     modes: ALL,
     players: { room: [2, 12] },
-    minutes: 8,
+    minutes: 5,
     preview: 'dossier',
     copy: {
       en: {

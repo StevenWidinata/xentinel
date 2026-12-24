@@ -1,0 +1,336 @@
+/* ---------- Dossier ----------
+   The rich thing on the screen is the folder: glacier-teal card with a tab, and ice-white
+   paper on it. It keeps its colours in both themes: it is world, not chrome. The bar and
+   the checked answers under it are the arena's quiet panel. */
+
+.ds-folder {
+  --card: #17626f;
+  --card-edge: #0f4a56;
+  --rule: #c3d9dd;
+  --head: #dcebed;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  /* Clears the sticky nav and the game bar when the folder is brought back into view */
+  scroll-margin-top: calc(var(--nav-h) + 64px + var(--s-3));
+}
+.ds-tab {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--s-2);
+  min-height: 40px;
+  margin: 0;
+  padding: var(--s-2) var(--s-5) var(--s-1) var(--s-4);
+  border-radius: var(--r-control) var(--r-control) 0 0;
+  background: var(--card);
+  color: var(--snow);
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  font-weight: 600;
+}
+.ds-cover {
+  display: grid;
+  flex: 1;
+  align-items: center;
+  /* Open or closed, the folder keeps about the same height */
+  min-height: 336px;
+  padding: var(--s-4);
+  border-radius: 0 var(--r-card) var(--r-card) var(--r-card);
+  background: var(--card);
+  box-shadow: inset 0 -4px 0 var(--card-edge);
+}
+.ds-closed {
+  margin: 0;
+  color: var(--snow);
+  text-align: center;
+}
+
+.ds-paper {
+  min-width: 0;
+  padding: var(--s-2) var(--s-5) var(--s-4);
+  border-radius: 4px;
+  background: var(--ice-hi);
+  color: var(--ink);
+  animation: ds-lay var(--t-menu) var(--ease);
+}
+@keyframes ds-lay {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* ---------- The file ---------- */
+
+.ds-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+}
+.ds-table th,
+.ds-table td {
+  padding: 0 var(--s-2);
+  border-bottom: 1px solid var(--rule);
+  text-align: start;
+}
+.ds-table tr > :first-child {
+  padding-inline-start: 0;
+}
+.ds-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.ds-table thead th {
+  height: 40px;
+  color: var(--ink-2);
+  font-size: var(--step--1);
+  font-weight: 500;
+}
+.ds-table tbody th,
+.ds-table tbody td {
+  height: 48px;
+  font-size: var(--step-1);
+}
+.ds-table tbody th {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+.ds-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+}
+/* The cells the questions were after */
+.ds-cell[data-mark] {
+  margin-inline-start: -6px;
+  padding: 2px 6px;
+  border-radius: var(--r-tag);
+}
+.ds-cell svg {
+  flex: none;
+}
+.ds-cell[data-mark='right'] {
+  background: #c9ecd9;
+}
+.ds-cell[data-mark='missed'] {
+  box-shadow: inset 0 0 0 1.5px var(--red-ink);
+}
+.ds-cell[data-mark='missed'] svg {
+  color: var(--red-ink);
+}
+
+/* ---------- A question on the closed folder ---------- */
+
+.ds-slip {
+  display: grid;
+  gap: var(--s-4);
+  padding: var(--s-4) var(--s-5) var(--s-5);
+}
+.ds-slip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  min-height: 48px;
+}
+.ds-slip-n {
+  margin: 0;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+/* The clock sits on paper here, in both themes */
+.ds-slip .ice-clock {
+  --text: var(--ink);
+  --line-strong: rgb(10 29 36 / 0.18);
+  --accent-text: var(--red-ink);
+  color: var(--ink);
+}
+.ds-q {
+  /* Two lines' room, so the choices stay put from one question to the next */
+  min-height: 2.6em;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  font-weight: 600;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.ds-q:focus {
+  outline: none; /* focus only lands here for screen readers; it is not a control */
+}
+.ds-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+.ds-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 52px;
+  padding: var(--s-2) var(--s-4);
+  border: 1px solid #7fa3aa;
+  border-radius: var(--r-control);
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--step-1);
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+@media (hover: hover) {
+  .ds-choice:hover {
+    border-color: var(--ink-2);
+    background: var(--head);
+  }
+}
+.ds-choice:active {
+  transform: scale(0.98);
+}
+.ds-choice:focus-visible {
+  outline: 2px solid var(--red-ink);
+  outline-offset: 2px;
+}
+.ds-key {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 22px;
+  height: 22px;
+  border: 1px solid #7fa3aa;
+  border-radius: 5px;
+  color: var(--ink-2);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.ds-choice-text {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
+}
+
+/* ---------- The panel ---------- */
+
+.ds-bar,
+.ds-bar-end {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+.ds-bar {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s-3) var(--s-6);
+}
+.ds-reveal {
+  display: grid;
+  gap: var(--s-4);
+}
+.ds-answers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--s-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ds-answer {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-content: start;
+  gap: 2px var(--s-3);
+  padding: var(--s-3) 0;
+  border-top: 1px solid var(--line);
+}
+.ds-answer svg {
+  grid-row: span 2;
+  margin-top: 2px;
+  color: var(--accent-text);
+}
+.ds-answer[data-right] svg {
+  color: var(--text);
+}
+.ds-answer-q {
+  font-weight: 600;
+}
+.ds-answer-a {
+  color: var(--text-2);
+}
+
+@media (max-width: 760px) {
+  .ds-cover {
+    min-height: 0;
+    padding: var(--s-2);
+  }
+  .ds-paper {
+    padding: var(--s-1) var(--s-3) var(--s-2);
+  }
+  .ds-slip {
+    gap: var(--s-3);
+    padding: var(--s-2) var(--s-3) var(--s-3);
+  }
+  .ds-table tbody th,
+  .ds-table tbody td {
+    height: 44px;
+    font-size: 1rem;
+  }
+  .ds-answers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .ds-choices {
+    gap: var(--s-2);
+  }
+  .ds-choice {
+    padding: var(--s-2) var(--s-3);
+  }
+}
+/* Keys 1 to 4 only help with a keyboard */
+@media (hover: none) {
+  .ds-key {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-paper {
+    animation: none;
+  }
+  .ds-choice:active {
+    transform: none;
+  }
+}
+/* On a phone the marks take no width of their own: a filled cell and an outlined one read apart without their icons */
+@media (max-width: 480px) {
+  .ds-cell[data-mark] {
+    margin-inline: -5px;
+    padding-inline: 5px;
+  }
+  .ds-cell svg {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .ds-paper {
+    padding-inline: var(--s-2);
+  }
+  .ds-table th,
+  .ds-table td {
+    padding-inline: var(--s-1);
+  }
+  .ds-table thead th {
+    font-size: 0.75rem;
+  }
+  .ds-table tbody th,
+  .ds-table tbody td {
+    font-size: var(--step-0);
+  }
+}
