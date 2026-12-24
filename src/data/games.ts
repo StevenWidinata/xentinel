@@ -461,17 +461,17 @@ export const GAMES: Game[] = [
       en: {
         tagline: 'Solve logic puzzles to take stars from every rival.',
         steps: [
-          'Everyone starts with ten stars.',
-          'A right answer takes one star from each rival. A wrong one costs you one.',
-          'Run out of stars and you are out.',
+          'Everyone starts with ten stars and gets the same logic puzzle at once.',
+          'The first right answer takes one star from each rival. A wrong one costs you a star and locks you out of that puzzle.',
+          'Run out of stars and you are out, though you can still solve along. After the last puzzle, the most stars wins.',
         ],
       },
       id: {
         tagline: 'Pecahkan teka-teki logika untuk merebut bintang dari semua lawan.',
         steps: [
-          'Semua pemain mulai dengan sepuluh bintang.',
-          'Jawaban benar merebut satu bintang dari tiap lawan. Salah, kamu kehilangan satu.',
-          'Bintang habis, kamu keluar.',
+          'Semua mulai dengan sepuluh bintang dan mendapat teka-teki logika yang sama bersamaan.',
+          'Jawaban benar pertama merebut satu bintang dari tiap lawan. Kalau salah, kamu kehilangan satu bintang dan terkunci dari teka-teki itu.',
+          'Bintang habis, kamu keluar, tapi masih boleh ikut memecahkan. Setelah teka-teki terakhir, bintang terbanyak menang.',
         ],
       },
     },
