@@ -429,19 +429,19 @@ export const GAMES: Game[] = [
     preview: 'dossier',
     copy: {
       en: {
-        tagline: 'Memorise a file of names and numbers, then buzz in on questions.',
+        tagline: 'Memorise a file of names and numbers, then answer without it.',
         steps: [
-          'Study a dossier: a harbour log, a phone book or a ship manifest.',
-          'Questions arrive one by one.',
-          'First right buzz scores. First to the target wins.',
+          'Study a whole file before the clock runs out: a harbour log, a phone book or a ship manifest.',
+          'The file closes and six questions come one by one, each with four choices from that same file.',
+          'Every right answer scores, and a quicker one scores more. In a room everyone answers at once.',
         ],
       },
       id: {
-        tagline: 'Hafalkan berkas berisi nama dan angka, lalu rebut kesempatan menjawab.',
+        tagline: 'Hafalkan berkas berisi nama dan angka, lalu jawab soalnya tanpa melihat lagi.',
         steps: [
-          'Pelajari berkasnya: catatan pelabuhan, buku telepon, atau daftar muatan kapal.',
-          'Pertanyaan datang satu per satu.',
-          'Buzzer benar pertama dapat poin. Yang pertama capai target menang.',
+          'Pelajari seluruh berkas sebelum waktu habis: catatan pelabuhan, buku telepon, atau daftar muatan kapal.',
+          'Berkas ditutup, lalu enam pertanyaan datang satu per satu, masing-masing dengan empat pilihan dari berkas yang sama.',
+          'Setiap jawaban benar dapat poin, makin cepat makin besar. Di room, semua menjawab bersamaan.',
         ],
       },
     },
