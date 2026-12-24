@@ -21,6 +21,7 @@ const BUILT = new Set([
   'ghost-maze',
   'shard-rush',
   'dossier',
+  'star-siege',
 ])
 
 export const isBuilt = (slug: string) => BUILT.has(slug)

@@ -1,0 +1,551 @@
+/* ---------- Star Siege ----------
+   The rich thing on the screen is the night sky over the ice, with the puzzle drawn on it
+   in snow and low-sun gold: gold is always a star. The sky keeps its colours in both
+   themes: it is world, not chrome. The choices and the standings are the quiet panel. */
+
+.ss-board {
+  --gold: #f5d79c;
+  --night-line: rgb(244 250 250 / 0.22);
+  --night-fill: rgb(244 250 250 / 0.08);
+}
+.ss-sky {
+  display: grid;
+  gap: var(--s-5);
+  padding: var(--s-5) var(--s-6) var(--s-6);
+  border-radius: var(--r-card);
+  background: linear-gradient(180deg, #071a24, #0f3442 70%, #1c4f5f);
+  color: var(--snow);
+}
+.ss-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+.ss-ask {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.ss-hint {
+  margin: var(--s-1) 0 0;
+  color: #bfd6d9;
+}
+.ss-meters {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s-3);
+}
+.ss-mine {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ss-star {
+  flex: none;
+  fill: var(--gold);
+}
+/* The clock sits on the sky, dark in both themes */
+.ss-sky .ice-clock {
+  --text: var(--snow);
+  --line-strong: rgb(244 250 250 / 0.22);
+  --accent-text: var(--red-soft);
+  color: var(--snow);
+}
+.ss-sky .ice-clock[data-low] .ice-clock-fill {
+  stroke: var(--red-soft);
+}
+
+.ss-art {
+  display: grid;
+  gap: var(--s-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ss-art ul,
+.ss-art ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- Seats, and any list of clues ---------- */
+
+.ss-bench {
+  display: flex;
+  gap: var(--s-1);
+  max-width: 480px;
+}
+.ss-seat {
+  display: grid;
+  flex: 1;
+  gap: var(--s-1);
+  min-width: 0;
+  text-align: center;
+}
+.ss-sitter {
+  display: grid;
+  place-items: center;
+  height: 52px;
+  border-radius: var(--r-tag);
+  background: var(--night-fill);
+  font-weight: 600;
+}
+.ss-seat[data-asked] .ss-sitter {
+  background: var(--ice-hi);
+  color: var(--ink);
+}
+.ss-seat-n {
+  color: #bfd6d9;
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+}
+.ss-names {
+  margin: 0;
+  color: #bfd6d9;
+}
+.ss-clues {
+  display: grid;
+  gap: var(--s-2);
+  font-size: var(--step-1);
+  line-height: 1.35;
+}
+.ss-clues li {
+  padding-inline-start: var(--s-4);
+  text-indent: calc(-1 * var(--s-4));
+}
+.ss-clues li::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 10px;
+  border-radius: 50%;
+  background: #8fcbd4;
+  vertical-align: 0.15em;
+}
+.ss-fact {
+  font-weight: 600;
+}
+.ss-why {
+  margin: 0;
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-control);
+  background: var(--night-fill);
+}
+
+/* ---------- Suspects ---------- */
+
+.ss-suspects {
+  gap: var(--s-2);
+}
+.ss-suspects li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+.ss-who {
+  flex: none;
+  width: 3.25rem;
+  font-weight: 600;
+}
+.ss-quote {
+  padding: var(--s-2) var(--s-4);
+  border-radius: 4px var(--r-card) var(--r-card) var(--r-card);
+  background: var(--ice-hi);
+  color: var(--ink);
+  font-size: var(--step-1);
+}
+.ss-verdict {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s-1);
+  color: var(--red-soft);
+}
+.ss-verdict[data-true] {
+  color: #9be3bf;
+}
+
+/* ---------- Scales ---------- */
+
+.ss-scales {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 264px), 1fr));
+  gap: var(--s-5) var(--s-8);
+}
+.ss-scale {
+  display: grid;
+  justify-items: center;
+}
+.ss-pans {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-8);
+  width: 100%;
+  border-bottom: 3px solid var(--ice-low);
+  border-radius: 0 0 2px 2px;
+}
+.ss-pan {
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  min-height: 48px;
+}
+.ss-load {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  justify-content: center;
+  max-width: 168px;
+}
+.ss-item {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+.ss-beam {
+  width: 24px;
+  height: 14px;
+  fill: var(--ice-low);
+}
+.ss-key-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-5);
+}
+.ss-key-items li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  color: #dbe9ea;
+}
+.ss-key-items .ss-item {
+  width: 24px;
+  height: 24px;
+}
+.ss-key-items strong {
+  color: var(--snow);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Lock ---------- */
+
+.ss-tries {
+  gap: var(--s-3);
+}
+.ss-tries li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+}
+.ss-code {
+  display: flex;
+  flex: none;
+  gap: var(--s-1);
+}
+.ss-code span {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 44px;
+  border-radius: var(--r-tag);
+  background: var(--ice-hi);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ss-rate {
+  display: grid;
+  line-height: 1.35;
+}
+
+/* ---------- Tiles ---------- */
+
+.ss-grid {
+  grid-template-columns: repeat(3, 84px);
+  gap: var(--s-2);
+}
+.ss-tile {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: var(--r-tag);
+  background: var(--ice-hi);
+  color: #0b4c5a;
+}
+.ss-tile[data-gap] {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.ss-tile[data-gap]:not(:has(svg)) {
+  background: var(--night-fill);
+  color: var(--snow);
+  font-family: var(--font-display);
+  font-size: var(--step-3);
+  font-weight: 600;
+}
+.ss-tile-face {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- The choices ---------- */
+
+.ss-answer {
+  display: grid;
+  gap: var(--s-4);
+}
+.ss-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+.ss-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 52px;
+  padding: var(--s-2) var(--s-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-control);
+  background: var(--panel-raised);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+@media (hover: hover) {
+  .ss-choice:not([aria-disabled]):hover {
+    border-color: var(--text-2);
+    background: var(--panel-sunk);
+  }
+}
+.ss-choice:not([aria-disabled]):active {
+  transform: scale(0.98);
+}
+.ss-choice:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.ss-choice[aria-disabled] {
+  color: var(--text-2);
+  cursor: default;
+}
+.ss-choice[data-mark='right'] {
+  border-color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--text);
+  color: var(--text);
+}
+.ss-choice[data-mark='wrong'] {
+  border-style: dashed;
+}
+.ss-choice[data-mark='wrong'] .ss-choice-text {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.ss-mark {
+  flex: none;
+  margin-inline-start: auto;
+}
+.ss-choice[data-mark='wrong'] .ss-mark {
+  color: var(--accent-text);
+}
+.ss-key {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 22px;
+  height: 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  color: var(--text-2);
+  font-size: 0.75rem;
+}
+.ss-choice-text {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
+}
+/* Tiles are chosen by their picture, on the same ice as in the grid */
+.ss-choices[data-kind='tiles'] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.ss-choices[data-kind='tiles'] .ss-choice {
+  position: relative;
+  justify-content: center;
+  padding: var(--s-1);
+  background: var(--ice-hi);
+  color: #0b4c5a;
+}
+.ss-choices[data-kind='tiles'] .ss-tile-face {
+  width: 76px;
+  height: 76px;
+}
+.ss-choices[data-kind='tiles'] .ss-key,
+.ss-choices[data-kind='tiles'] .ss-mark {
+  position: absolute;
+  top: 5px;
+  inset-inline-start: 5px;
+  margin: 0;
+  border-color: #7fa3aa;
+  color: var(--ink-2);
+}
+.ss-choices[data-kind='tiles'] .ss-mark {
+  inset-inline: auto 5px;
+  color: var(--ink);
+}
+.ss-choices[data-kind='tiles'] [data-mark='right'] {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+.ss-choices[data-kind='tiles'] [data-mark='wrong'] .ss-mark {
+  color: var(--red-ink);
+}
+
+.ss-status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--s-6);
+  margin: 0;
+  color: var(--text-2);
+}
+
+/* ---------- The stars after a puzzle ---------- */
+
+.ss-standings-title {
+  margin: 0 0 var(--s-1);
+  color: var(--text-2);
+  font-size: var(--step--1);
+}
+.ss-standings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ss-standings li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.5rem 3.5rem;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 40px;
+  padding: 0 var(--s-2);
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.ss-standings [data-me] {
+  background: var(--panel-raised);
+}
+.ss-standings [data-out] {
+  color: var(--text-2);
+}
+.ss-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ss-change {
+  color: var(--text-2);
+  text-align: end;
+}
+.ss-change[data-up] {
+  color: var(--text);
+  font-weight: 600;
+}
+.ss-stars {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s-1);
+  font-weight: 600;
+}
+/* Gold is too pale on the light theme's panel: the star takes the ink there */
+[data-theme='ice'] .ss-standings .ss-star {
+  fill: #8a6212;
+}
+
+@media (max-width: 760px) {
+  .ss-sky {
+    gap: var(--s-4);
+    padding: var(--s-4);
+  }
+  .ss-head {
+    gap: var(--s-2);
+  }
+  .ss-ask {
+    font-size: var(--step-1);
+  }
+  .ss-meters {
+    gap: var(--s-2);
+  }
+  .ss-clues,
+  .ss-quote {
+    font-size: 1rem;
+  }
+  .ss-clues {
+    gap: 6px;
+  }
+  .ss-grid {
+    grid-template-columns: repeat(3, 72px);
+    justify-content: center;
+  }
+  .ss-pan {
+    min-height: 40px;
+  }
+  .ss-item {
+    width: 32px;
+    height: 32px;
+  }
+  .ss-load {
+    max-width: 100px;
+  }
+  .ss-choices {
+    gap: var(--s-2);
+  }
+  .ss-choice {
+    gap: var(--s-2);
+    padding: var(--s-2) var(--s-3);
+  }
+  .ss-choices[data-kind='tiles'] .ss-tile-face {
+    width: 100%;
+    height: auto;
+    max-width: 72px;
+  }
+}
+/* The smallest phones: a try's rating goes under its code */
+@media (max-width: 360px) {
+  .ss-tries li {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s-1);
+  }
+}
+/* Keys 1 to 4 only help with a keyboard */
+@media (hover: none), (max-width: 420px) {
+  .ss-key {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ss-choice:not([aria-disabled]):active {
+    transform: none;
+  }
+}

@@ -285,14 +285,14 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
         delete scores[who]
         return { ...s, kicked: [...s.kicked, who].slice(-60), scores, buzzed: s.buzzed === who ? null : s.buzzed }
       }),
-    /** Starts the match; a game with its own board passes the board's first state */
-    start: (board?: unknown) => {
+    /** Starts the match; a game with its own board passes the board's first state, and what scores start at */
+    start: (board?: unknown, startScore = 0) => {
       publish((s) => ({
         ...s,
         board,
         phase: 'countdown',
         round: 1,
-        scores: Object.fromEntries(membersRef.current.filter((m) => !s.kicked.includes(m.id)).slice(0, s.size).map((m) => [m.id, 0])),
+        scores: Object.fromEntries(membersRef.current.filter((m) => !s.kicked.includes(m.id)).slice(0, s.size).map((m) => [m.id, startScore])),
         buzzed: null,
         lockedOut: [],
       }))

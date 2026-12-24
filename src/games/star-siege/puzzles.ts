@@ -69,6 +69,9 @@ function narrow<C, S>(clues: readonly C[], all: readonly S[], holds: (c: C, s: S
   return kept
 }
 
+/** The one row that fits every clue, for the reveal */
+export const seated = (people: readonly Person[], clues: readonly SeatClue[]) => orders(people).find((row) => clues.every((c) => seatHolds(c, row))) ?? []
+
 /* ---------- Suspects: who took the fish ---------- */
 
 export type Said = { s: 'was'; x: Person } | { s: 'wasNot'; x: Person } | { s: 'either'; x: Person; y: Person }
@@ -168,11 +171,12 @@ export type Body =
   | { kind: 'seats'; people: Person[]; clues: SeatClue[]; seat: number }
   /** Exactly this many of the four told the truth */
   | { kind: 'suspects'; said: { who: Person; said: Said }[]; truths: number }
-  /** How many pebbles weigh the same as one of these */
-  | { kind: 'scales'; balances: Balance[]; item: Weight }
+  /** How many pebbles weigh the same as one of these; the weights, in pebbles, are for the reveal */
+  | { kind: 'scales'; balances: Balance[]; item: Weight; weights: Partial<Record<Weight, number>> }
   /** The code uses digits 1 to top, each at most once: the board has to say so, or more than one code fits */
   | { kind: 'lock'; top: number; guesses: Guess[] }
-  | { kind: 'must'; fact: Fact; rules: Rule[] }
+  /** What follows from the fact, step by step, is for the reveal */
+  | { kind: 'must'; fact: Fact; rules: Rule[]; chain: Fact[] }
   /** Row by row; the ninth is missing */
   | { kind: 'tiles'; tiles: Tile[] }
 
@@ -255,7 +259,7 @@ const scales: Maker = (d, depth) => {
   const v = w[target]
   const low = d.int(Math.max(1, v - 3), v)
   const numbers = [0, 1, 2, 3].map((k) => low + k)
-  return offer(d, { kind: 'scales', balances: shown, item: WEIGHTS[target] }, { t: 'n', v }, numbers.filter((x) => x !== v).map((x) => ({ t: 'n', v: x })))
+  return offer(d, { kind: 'scales', balances: shown, item: WEIGHTS[target], weights: Object.fromEntries(w.map((v, i) => [WEIGHTS[i], v])) }, { t: 'n', v }, numbers.filter((x) => x !== v).map((x) => ({ t: 'n', v: x })))
 }
 
 const lock: Maker = (d, depth) => {
@@ -292,7 +296,7 @@ const must: Maker = (d, depth) => {
   const into = d.shuffle(chain.slice(1))
   const rules = d.shuffle([...chain.slice(1).map((b, i) => tell(chain[i], b)), ...loose.map((m, i) => tell(m, into[i]))])
   const wrong = [not(d.pick(chain.slice(1, -1))), ...(traps === 1 ? [loose[0], not(loose[0])] : loose.map((m) => (d.chance(0.7) ? m : not(m))))]
-  return offer(d, { kind: 'must', fact: chain[0], rules }, { t: 'fact', v: chain[steps] }, wrong.map((v) => ({ t: 'fact', v })))
+  return offer(d, { kind: 'must', fact: chain[0], rules, chain }, { t: 'fact', v: chain[steps] }, wrong.map((v) => ({ t: 'fact', v })))
 }
 
 const tiles: Maker = (d, depth) => {

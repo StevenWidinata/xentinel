@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_ROUNDS, START_STARS, isOver, isRoundChoice, kindAt, leave, puzzleAt, standing, startSiege, takeAnswer, unlock, type Siege } from './logic'
+import { DEFAULT_ROUNDS, START_STARS, allLocked, isOver, isRoundChoice, kindAt, puzzleAt, standing, startSiege, takeAnswer, type Siege } from './logic'
 import { PUZZLE_KINDS } from './puzzles'
 
 const SEEDS = Array.from({ length: 200 }, (_, i) => (i * 2654435761 + 9) >>> 0)
@@ -47,7 +47,7 @@ describe('stars', () => {
     const t = takeAnswer(startSiege(['a', 'b', 'c']), 'a', false)!
     expect(t).toEqual({ siege: s({ a: 9, b: 10, c: 10 }, ['a']), change: -1, out: [], done: false })
     expect(takeAnswer(t.siege, 'a', true)).toBeNull()
-    expect(takeAnswer(unlock(t.siege), 'a', true)).not.toBeNull()
+    expect(takeAnswer({ ...t.siege, locked: [] }, 'a', true)).not.toBeNull()
   })
   it('still go from someone locked out to whoever solves it', () => {
     expect(takeAnswer(s({ a: 9, b: 10, c: 10 }, ['a']), 'b', true)!.siege.stars).toEqual({ a: 8, b: 12, c: 9 })
@@ -64,9 +64,9 @@ describe('stars', () => {
   it('never move for someone out or unknown', () => {
     for (const id of ['c', 'x']) for (const right of [true, false]) expect(takeAnswer(s({ a: 5, b: 5, c: 0 }), id, right)).toBeNull()
   })
-  it('leave with a player who goes', () => {
-    expect(leave(s({ a: 5, b: 5 }), 'b').stars).toEqual({ a: 5, b: 0 })
-    const same = s({ a: 5 })
-    expect(leave(same, 'x')).toBe(same)
+  it('never keep a puzzle open for someone who is not here, who can still be raided', () => {
+    expect(allLocked(s({ a: 5, b: 5, c: 5 }, ['a']), ['a', 'b'])).toBe(false)
+    expect(takeAnswer(s({ a: 5, b: 5, c: 5 }, ['a']), 'b', false, ['a', 'b'])!.done).toBe(true)
+    expect(takeAnswer(s({ a: 5, b: 5, c: 5 }), 'a', true, ['a', 'b'])!.siege.stars.c).toBe(4)
   })
 })

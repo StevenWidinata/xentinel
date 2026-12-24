@@ -13,6 +13,7 @@ import { shardRush } from './shard-rush'
 import { snapshot } from './snapshot'
 import { spinFloe } from './spin-floe'
 import { threeViews } from './three-views'
+import { starSiege } from './star-siege'
 import { starTrace } from './star-trace'
 import { sumLattice } from './sum-lattice'
 import { targetTide } from './target-tide'
@@ -36,6 +37,7 @@ const BOARDS: Record<string, BoardInfo> = {
   'shard-rush': shardRush,
   snapshot,
   dossier,
+  'star-siege': starSiege,
 }
 
 export const boardFor = (slug: string): BoardInfo | null => BOARDS[slug] ?? null

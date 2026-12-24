@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 
 base = sys.argv[1]
 ALL = ['iceberg-sum', 'buzz-rush', 'card-current', 'cipher-sums', 'flicker-field', 'fold-lines', 'spin-floe',
-       'target-tide', 'sum-lattice', 'star-trace', 'hidden-floes', 'glint-grid', 'three-views', 'snapshot', 'ghost-maze', 'shard-rush', 'dossier']
+       'target-tide', 'sum-lattice', 'star-trace', 'hidden-floes', 'glint-grid', 'three-views', 'snapshot', 'ghost-maze', 'shard-rush', 'dossier', 'star-siege']
 slugs = sys.argv[2:] or ALL
 INIT = "localStorage.setItem('xentinel-settings', JSON.stringify({ state: { muted: true }, version: 1 }))"
 fails = 0
@@ -28,11 +28,13 @@ with sync_playwright() as p:
         host.click('button:has-text("Open room")')
         host.wait_for_selector('[data-room-phase=lobby]')
         code = re.search(r'room=(\w{6})', host.url).group(1)
-        guest = ctx.new_page()
-        guest.goto(f'{base}/rooms?join={code}')
-        guest.fill('#join-name', 'Budi')
-        guest.click('button:has-text("Join room")')
-        guest.wait_for_selector('[data-room-phase=lobby]')
+        # Star Siege needs three; everything else starts with two
+        for name in ['Budi', 'Cita'] if slug == 'star-siege' else ['Budi']:
+            guest = ctx.new_page()
+            guest.goto(f'{base}/rooms?join={code}')
+            guest.fill('#join-name', name)
+            guest.click('button:has-text("Join room")')
+            guest.wait_for_selector('[data-room-phase=lobby]')
         host.wait_for_selector('button:has-text("Start game"):enabled')
         guest.evaluate('scrollTo(0, document.body.scrollHeight)')
         host.click('button:has-text("Start game")')

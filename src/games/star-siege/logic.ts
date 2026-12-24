@@ -73,8 +73,8 @@ export interface Turn {
   done: boolean
 }
 
-/** Takes one answer in the order it arrived, or null when it does not count: from someone out, locked out, or unknown */
-export function takeAnswer(s: Siege, id: string, right: boolean): Turn | null {
+/** Takes one answer in the order it arrived, or null when it does not count: from someone out, locked out, or unknown. Nobody waits for players not here */
+export function takeAnswer(s: Siege, id: string, right: boolean, here: readonly string[] = Object.keys(s.stars)): Turn | null {
   const mine = s.stars[id] ?? 0
   if (mine <= 0 || s.locked.includes(id)) return null
   if (right) {
@@ -84,14 +84,8 @@ export function takeAnswer(s: Siege, id: string, right: boolean): Turn | null {
     return { siege: { ...s, stars }, change: rivals.length, out: rivals.filter((x) => stars[x] === 0), done: true }
   }
   const siege = { stars: { ...s.stars, [id]: mine - 1 }, locked: [...s.locked, id] }
-  return { siege, change: -1, out: mine === 1 ? [id] : [], done: isOver(siege) || allLocked(siege) }
+  return { siege, change: -1, out: mine === 1 ? [id] : [], done: isOver(siege) || allLocked(siege, here) }
 }
 
-/** Whether nobody still in can answer this puzzle any more */
-export const allLocked = (s: Siege) => standing(s).every((id) => s.locked.includes(id))
-
-/** On to the next puzzle: everyone may answer again */
-export const unlock = (s: Siege): Siege => ({ ...s, locked: [] })
-
-/** Someone left the room for good: their stars go with them */
-export const leave = (s: Siege, id: string): Siege => (s.stars[id] ? { ...s, stars: { ...s.stars, [id]: 0 } } : s)
+/** Whether nobody still in, of those here, can answer this puzzle any more */
+export const allLocked = (s: Siege, here: readonly string[] = Object.keys(s.stars)) => standing(s).every((id) => s.locked.includes(id) || !here.includes(id))

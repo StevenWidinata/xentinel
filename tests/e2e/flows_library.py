@@ -57,7 +57,7 @@ with sync_playwright() as p:
     check(f'detail starts at the top as it arrives ({took * 1000:.0f} ms)', took < 0.3)
     pg.wait_for_timeout(400)
     check('down the line goes to next game', pg.url.endswith('/games/cipher-sums'))
-    pg.get_by_role('link', name='Play', exact=True).click(); pg.wait_for_timeout(400)
+    pg.get_by_role('link', name='Play', exact=True).click(); pg.wait_for_url('**/play/**', timeout=5000)
     check('play goes to play placeholder', '/play/cipher-sums' in pg.url)
 
     pg.goto(base + '/games/snapshot'); pg.wait_for_timeout(500)

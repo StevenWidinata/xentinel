@@ -63,4 +63,8 @@ export interface BoardInfo {
   Room?: ComponentType<RoomRoundProps>
   /** A room's shared board as a match starts */
   firstBoard?: () => unknown
+  /** What everyone's score starts at in a room; 0 when left out */
+  startScore?: number
+  /** What a room's scores count, when it isn't points */
+  scoreIn?: 'stars'
 }

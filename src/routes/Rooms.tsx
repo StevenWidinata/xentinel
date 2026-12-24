@@ -436,7 +436,7 @@ function PlayerRow({ m, room, score }: { m: Member; room: Room; score?: number }
           <span className="visually-hidden">{t('rooms.host')}</span>
         </span>
       )}
-      {score !== undefined && <span className="seat-score">{t('rooms.points', { n: signed(score) })}</span>}
+      {score !== undefined && <span className="seat-score">{t(boardFor(room.state?.game ?? '')?.scoreIn === 'stars' ? 'rooms.stars' : 'rooms.points', { n: signed(score) })}</span>}
       {room.isHost && !isMe && score === undefined && (
         <button type="button" className="seat-remove" aria-label={t('rooms.remove', { name: m.name })} onClick={() => room.actions.kick(m.id)}>
           <X aria-hidden="true" />
@@ -490,7 +490,8 @@ function Lobby({ code, room, onLeave }: { code: string; room: Room; onLeave: () 
   const [copied, setCopied] = useState<null | 'code' | 'link'>(null)
   const invite = `${window.location.origin}/rooms?join=${code}`
   const seated = room.members.slice(0, state.size)
-  const canStart = seated.length >= 2
+  const needs = Math.max(2, game.players.room?.[0] ?? 2)
+  const canStart = seated.length >= needs
   // A row of open seats is enough to show there is room; the count says how many
   const open = Math.max(0, Math.min(state.size - seated.length, 3))
 
@@ -624,12 +625,12 @@ function Lobby({ code, room, onLeave }: { code: string; room: Room; onLeave: () 
         <div className="lobby-actions">
           {room.isHost ? (
             <>
-              <button type="button" className="btn btn-primary" disabled={!canStart} aria-describedby={canStart ? undefined : 'start-needs'} onClick={() => room.actions.start(board ? board.firstBoard() : undefined)}>
+              <button type="button" className="btn btn-primary" disabled={!canStart} aria-describedby={canStart ? undefined : 'start-needs'} onClick={() => room.actions.start(board ? board.firstBoard() : undefined, board?.startScore)}>
                 {t('rooms.startGame')}
               </button>
               {!canStart && (
                 <p id="start-needs" className="ctl-hint">
-                  {t('rooms.startNeeds')}
+                  {t('rooms.startNeeds', { n: needs })}
                 </p>
               )}
             </>
