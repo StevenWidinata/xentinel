@@ -53,7 +53,11 @@ with sync_playwright() as p:
     # Warm-up sum: wrong, then right, then another
     pg.goto(base + '/'); pg.wait_for_timeout(1200)
     total = pg.evaluate("document.getElementById('warmup-sum').textContent.split('+').reduce((a, b) => a + Number(b), 0)")
-    pg.fill('.warmup-input', str(total + 1)); pg.press('.warmup-input', 'Enter'); pg.wait_for_timeout(1200)
+    pg.fill('.warmup-input', str(total + 1)); pg.press('.warmup-input', 'Enter')
+    # Pip's line types itself in: look until it is all there
+    for _ in range(40):
+        if str(total) in pg.locator('.pip-host-bubble .speech-line').inner_text(): break
+        pg.wait_for_timeout(100)
     check('wrong answer is called out', pg.locator('.warmup[data-result=wrong]').count() == 1 and str(total) in pg.locator('.pip-host-bubble .speech-line').inner_text())
     pg.click('.warmup-go'); pg.wait_for_timeout(300)
     check('another sum gives a fresh box with focus', pg.evaluate("document.activeElement.className") == 'warmup-input')
