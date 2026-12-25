@@ -69,14 +69,14 @@ export interface Level {
   cubeMax: number
   /** How many picked kinds a question mixes, when that many are picked */
   mix: number
-  /** Time to read each step at normal speed, the pause after it included, in ms */
+  /** Time to read each step at normal speed, in ms. The longest lines take a desktop voice about 2200, the silence it adds included */
   slotMs: number
 }
 
 export const LEVELS: Record<Depth, Level> = {
-  shallow: { steps: 3, cap: 60, range: [2, 10], factor: [2, 4], parts: PARTS.slice(0, 3), squareMax: 7, cubeMax: 1, mix: 1, slotMs: 2600 },
-  mid: { steps: 4, cap: 150, range: [2, 15], factor: [2, 6], parts: PARTS.slice(0, 6), squareMax: 12, cubeMax: 3, mix: 2, slotMs: 2300 },
-  deep: { steps: 6, cap: 400, range: [2, 25], factor: [2, 9], parts: PARTS, squareMax: 20, cubeMax: 7, mix: 3, slotMs: 2000 },
+  shallow: { steps: 3, cap: 60, range: [2, 10], factor: [2, 4], parts: PARTS.slice(0, 3), squareMax: 7, cubeMax: 1, mix: 1, slotMs: 2800 },
+  mid: { steps: 4, cap: 150, range: [2, 15], factor: [2, 6], parts: PARTS.slice(0, 6), squareMax: 12, cubeMax: 3, mix: 2, slotMs: 2600 },
+  deep: { steps: 6, cap: 400, range: [2, 25], factor: [2, 9], parts: PARTS, squareMax: 20, cubeMax: 7, mix: 3, slotMs: 2400 },
 }
 
 /* ---------- Options ---------- */

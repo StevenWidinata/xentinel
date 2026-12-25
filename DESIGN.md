@@ -48,6 +48,12 @@ There are two themes: **Deep** (default, dark water) and **Ice** (daylight shall
 - One device: buzz (key or tap your name), then type; a wrong answer locks you out for the round. Rooms: everyone types on their own phone; the host's phone scores.
 - Pip hosts from beside the sea in his bubble; on a phone the panel under the sea says what he would.
 
+## Echo Count
+
+- Pip reads from a floe and each step sinks through the water as one more ring, so players see how far along he is without seeing a number. The ring being read is lit by the low sun; the rest are snow.
+- Words show in his bubble on Shallow, and whenever he can't be heard: sound off, or no voice for the language. At the reveal every step is written over the rings with its total.
+- The voice is the browser's own (`src/lib/voice.ts`), at the voice volume from Settings.
+
 ## Rules
 
 - Sentence case everywhere, no uppercase tracked labels, no exclamation marks.

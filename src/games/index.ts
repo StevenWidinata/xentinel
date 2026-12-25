@@ -3,6 +3,7 @@ import { buzzRush } from './buzz-rush'
 import { cardCurrent } from './card-current'
 import { cipherSums } from './cipher-sums'
 import { dossier } from './dossier'
+import { echoCount } from './echo-count'
 import { flickerField } from './flicker-field'
 import { foldLines } from './fold-lines'
 import { ghostMaze } from './ghost-maze'
@@ -37,6 +38,7 @@ const BOARDS: Record<string, BoardInfo> = {
   'shard-rush': shardRush,
   snapshot,
   dossier,
+  'echo-count': echoCount,
   'star-siege': starSiege,
 }
 

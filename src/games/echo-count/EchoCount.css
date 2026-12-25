@@ -1,0 +1,178 @@
+/* ---------- Echo Count ----------
+   Pip reads from his floe at the ice edge and each step sinks through the water as an
+   echo. The rings are the one bright thing; the panel below stays quiet. */
+
+.ec-board {
+  display: grid;
+  gap: var(--s-4);
+}
+.match-stage .ec-board {
+  justify-self: stretch;
+  text-align: start;
+}
+
+.ec-sea {
+  --waterline: 152px;
+  /* Where Pip stands, and where every echo starts */
+  --x: 50%;
+  position: relative;
+  height: 420px;
+  overflow: hidden;
+  border-radius: var(--r-panel);
+  background: linear-gradient(180deg, var(--sky-top) 0, var(--sky-mid) 64px, var(--sky-haze) var(--waterline));
+  isolation: isolate;
+}
+.ec-water {
+  position: absolute;
+  inset: var(--waterline) 0 0;
+  overflow: hidden;
+  background: linear-gradient(180deg, #0f5e6d 0, #0a4251 45%, #062a36 100%);
+  box-shadow: inset 0 1px 0 rgb(244 250 250 / 0.4);
+}
+
+.ec-rings {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  max-width: none;
+  translate: -50% 0;
+  transition: opacity var(--t-enter) var(--ease);
+}
+.ec-rings circle {
+  fill: none;
+  stroke: var(--snow);
+  stroke-width: 1.5;
+  opacity: 0.14;
+  transform-origin: 400px 0;
+  transition: opacity var(--t-enter) var(--ease);
+}
+.ec-rings circle[data-on] {
+  opacity: 0.6;
+}
+.ec-rings circle[data-now] {
+  stroke: var(--sun);
+  stroke-width: 4;
+  opacity: 1;
+  animation: ec-echo 620ms var(--ease);
+}
+@keyframes ec-echo {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+/* Under the written steps the rings step back */
+.ec-sea[data-shown] .ec-rings {
+  opacity: 0.25;
+}
+
+.ec-host {
+  position: absolute;
+  left: var(--x);
+  top: calc(var(--waterline) + 14px);
+  width: 148px;
+  translate: -50% -100%;
+}
+.ec-pip {
+  position: relative;
+  z-index: 1;
+  width: 92px;
+  margin: 0 auto -12px;
+}
+.ec-floe {
+  height: 28px;
+  clip-path: polygon(4% 30%, 24% 0, 78% 6%, 100% 40%, 88% 100%, 14% 100%);
+  background: linear-gradient(170deg, var(--ice-sun), var(--ice-hi) 40%, var(--ice-low));
+}
+
+.ec-bubble.speech {
+  position: absolute;
+  left: calc(var(--x) + 72px);
+  bottom: calc(100% - var(--waterline) + 24px);
+  max-width: min(300px, calc(100% - var(--x) - 72px - var(--s-3)));
+  padding: var(--s-3) var(--s-4);
+}
+/* A step of the question reads from across a table */
+.ec-bubble-step .speech-line {
+  font-family: var(--font-display);
+  font-size: var(--step-3);
+  line-height: 1.15;
+}
+
+.ec-steps {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--waterline) + 24px);
+  width: min(340px, 100% - var(--s-8));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  translate: -50% 0;
+  color: var(--snow);
+  font-variant-numeric: tabular-nums;
+}
+.ec-steps li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-4);
+  height: 32px;
+  font-size: var(--step-1);
+  animation: ec-step 360ms var(--ease) backwards;
+  animation-delay: calc(var(--i) * 60ms);
+}
+.ec-total {
+  flex: none;
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+@keyframes ec-step {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.ec-side {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+}
+.ec-status {
+  max-width: 44ch;
+  min-height: 48px;
+  display: grid;
+  align-items: center;
+}
+
+@media (max-width: 760px) {
+  .ec-sea {
+    --waterline: 136px;
+    --x: 23%;
+    height: 356px;
+  }
+  .ec-host {
+    width: 116px;
+  }
+  .ec-pip {
+    width: 80px;
+  }
+  .ec-bubble.speech {
+    left: calc(var(--x) + 56px);
+    max-width: calc(100% - var(--x) - 56px - var(--s-3));
+  }
+  .ec-bubble-step .speech-line {
+    font-size: var(--step-2);
+  }
+  .ec-steps {
+    top: calc(var(--waterline) + 18px);
+  }
+  .ec-steps li {
+    height: 28px;
+    font-size: var(--step-0);
+  }
+  .ec-side {
+    flex: 1;
+    justify-content: space-between;
+  }
+}

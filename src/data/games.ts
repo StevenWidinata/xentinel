@@ -91,19 +91,19 @@ export const GAMES: Game[] = [
     preview: 'echo',
     copy: {
       en: {
-        tagline: 'Pip reads a calculation out loud. The first right answer takes the point.',
+        tagline: 'Pip reads a calculation out loud, step by step. Keep the total in your head.',
         steps: [
-          'Listen to a calculation: whole numbers, fractions, powers and roots.',
-          'Buzz in as soon as you know the answer.',
-          'A wrong answer locks you out until the next question.',
+          'Listen to each step: times, fractions, powers and roots. It works on the total so far.',
+          'Type the total as soon as you know it. In a room, buzz in first.',
+          'Solo, a repeat costs a point. In a room, a wrong answer locks you out until the next question.',
         ],
       },
       id: {
-        tagline: 'Pip membacakan soal hitungan. Jawaban benar pertama dapat poin.',
+        tagline: 'Pip membacakan hitungan selangkah demi selangkah. Simpan totalnya di kepala.',
         steps: [
-          'Dengarkan soalnya: bilangan bulat, pecahan, pangkat, dan akar.',
-          'Tekan buzzer begitu tahu jawabannya.',
-          'Salah jawab berarti terkunci sampai soal berikutnya.',
+          'Dengarkan tiap langkah: kali, pecahan, pangkat, dan akar. Semuanya mengubah total sejauh ini.',
+          'Ketik totalnya begitu tahu. Di room, tekan buzzer lebih dulu.',
+          'Sendirian, mengulang soal mengurangi satu poin. Di room, salah jawab berarti terkunci sampai soal berikutnya.',
         ],
       },
     },

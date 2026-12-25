@@ -1,5 +1,5 @@
 import type { TKey, useT } from '../../i18n'
-import type { Part, Question, Step } from './logic'
+import type { Kind, Part, Question, Step } from './logic'
 
 /* The words Pip says for each step, and shows when there is no voice */
 
@@ -23,3 +23,6 @@ export function phrase(step: Step, t: ReturnType<typeof useT>): string {
 }
 
 export const phrases = (q: Question, t: ReturnType<typeof useT>) => q.steps.map((s) => phrase(s, t))
+
+/** Each kind of maths as a sign, for the setup and the results */
+export const MARK: Record<Kind, string> = { whole: '×÷', fractions: '½', powers: 'x²', roots: '√' }
