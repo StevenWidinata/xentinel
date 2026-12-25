@@ -2,6 +2,8 @@ import type { BoardInfo } from '../types'
 import { DEFAULT_ROUNDS, ROUND_CHOICES, kindsKey, readEchoOptions, writeEchoOptions } from './logic'
 import { EchoRound } from './LocalRound'
 import { EchoOptions } from './Options'
+import { EchoRoomRound } from './RoomRound'
+import { firstBoard } from './room'
 import { MARK } from './text'
 
 export const echoCount: BoardInfo = {
@@ -20,4 +22,6 @@ export const echoCount: BoardInfo = {
   },
   Options: EchoOptions,
   Local: EchoRound,
+  Room: EchoRoomRound,
+  firstBoard,
 }

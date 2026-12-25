@@ -273,11 +273,11 @@ export const LEAD_MS = 700
 
 export const slotMs = (depth: Depth, speed: Speed) => Math.round(LEVELS[depth].slotMs / RATE[speed])
 
-/** When each step starts being read, in ms from the start of the round */
-export const readingTimes = (depth: Depth, speed: Speed) => span(0, LEVELS[depth].steps).map((i) => LEAD_MS + i * slotMs(depth, speed))
+/** When each step starts being read, in ms from the start of the reading; it can take up from a later step */
+export const readingTimes = (depth: Depth, speed: Speed, from = 0) => span(from, LEVELS[depth].steps).map((_, i) => LEAD_MS + i * slotMs(depth, speed))
 
 /** How long the whole reading takes, breath included; the answer clock starts here */
-export const readingLength = (depth: Depth, speed: Speed) => LEAD_MS + (LEVELS[depth].steps + 1) * slotMs(depth, speed)
+export const readingLength = (depth: Depth, speed: Speed, from = 0) => LEAD_MS + Math.max(0, LEVELS[depth].steps + 1 - from) * slotMs(depth, speed)
 
 /* ---------- Scoring ---------- */
 

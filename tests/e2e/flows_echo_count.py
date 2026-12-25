@@ -1,11 +1,12 @@
-"""Echo Count, played for real, solo.
+"""Echo Count, played for real: solo, and in a room of two or three phones.
 
 The browser's speech is replaced by a stand-in that notes every line Pip says, so the test
 hears the question the way a player does and works the total out from the words alone. The
-parts can run side by side: name one of them last.
+parts can run side by side, three or so at a time: name one of them last. The room parts need
+a build with VITE_ROOMS_LOCAL=1 and no Supabase keys, or with the keys and Supabase up.
 
     npx vite build && npx vite preview --port 4179
-    python tests/e2e/flows_echo_count.py http://localhost:4179 [folder for screenshots] [voice|words|broken|clock|phone|axe]
+    python tests/e2e/flows_echo_count.py http://localhost:4179 [folder for screenshots] [voice|words|broken|clock|phone|axe|room|roomclock]
 """
 import re
 import sys
@@ -13,7 +14,7 @@ from playwright.sync_api import sync_playwright
 
 base = sys.argv[1]
 shots = sys.argv[2] if len(sys.argv) > 2 else None
-parts = sys.argv[3:] or ['voice', 'words', 'broken', 'clock', 'phone', 'axe']
+parts = sys.argv[3:] or ['voice', 'words', 'broken', 'clock', 'phone', 'axe', 'room', 'roomclock']
 errors, results = [], []
 
 # A voice that takes 40 ms a letter. __mode: 'ok', 'none' (no voices), 'deaf' (never starts), 'refuse' (errors)
@@ -294,6 +295,126 @@ with sync_playwright() as p:
             bad += pg.evaluate(run)
             check(f'no accessibility violations, {theme} {bad or ""}', not bad and phase(pg) == 'reveal')
             shot(pg, f'reveal-{theme}')
+
+    def open_room(names, depth='Mid', time='10'):
+        """A host and guests in one browser; the first guest is on a phone"""
+        host = play('depth=mid')
+        ctx = host.context
+        host.goto(base + '/rooms?game=echo-count')
+        host.get_by_role('group', name='Depth', exact=True).locator('label', has_text=depth).click()
+        host.fill('#create-name', 'Ana')
+        host.click('button:has-text("Open room")')
+        host.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+        code = re.search(r'room=([A-Z0-9]{6})', host.url).group(1)
+        host.get_by_role('group', name='Reading speed').locator('label', has_text='Fast').click()
+        host.get_by_role('group', name='Seconds to answer').locator('label', has_text=time).click()
+        host.get_by_role('group', name='Rounds', exact=True).locator('label', has_text='5').first.click()
+        out = [host]
+        for i, name in enumerate(names):
+            g = ctx.new_page()
+            g.on('console', lambda m: m.type == 'error' and errors.append(m.text))
+            g.on('pageerror', lambda e: errors.append(str(e)))
+            if i == 0:
+                g.set_viewport_size({'width': 390, 'height': 844})
+            g.goto(f'{base}/rooms?join={code}')
+            g.fill('#join-name', name)
+            g.click('button:has-text("Join room")')
+            g.wait_for_selector('[data-room-phase="lobby"]', timeout=10000)
+            out.append(g)
+        check('guests see the setup', eventually(out[1], lambda: 'read fast' in out[1].locator('.lobby-game').inner_text()))
+        host.wait_for_selector('button:has-text("Start game"):enabled')
+        host.click('button:has-text("Start game")')
+        for pg in out:
+            pg.wait_for_selector('.ec-board[data-phase=read]', timeout=20000)
+        return out
+
+    seat = lambda pg, who: int(pg.locator('.room-scores .seat', has_text=who).locator('.seat-score').inner_text().split()[0])
+    buzz = lambda pg: pg.locator('.buzzer').dispatch_event('pointerdown')
+
+    if 'room' in parts:
+        ana, budi = open_room(['Budi'])
+        check('both phones read the same question', eventually(ana, lambda: len(said(ana)) >= 2 and said(budi)[:2] == said(ana)[:2], 9000))
+        shot(budi, 'room-read')
+        # Budi cuts Pip off
+        n = len(said(ana))
+        buzz(budi)
+        check('a buzz stops the voice and gives that phone the answer field', eventually(budi, lambda: budi.locator('.ice-answer-input').count() == 1) and eventually(ana, lambda: 'Budi is answering' in ana.locator('.ec-ask').inner_text()) and ana.locator('.ice-answer-input').count() == 0)
+        n = len(said(ana))
+        ana.wait_for_timeout(2600)
+        check('Pip waits while Budi answers', len(said(ana)) == n)
+        shot(budi, 'room-buzzed')
+        give(budi, 9999)
+        check('a wrong answer costs nothing and locks Budi out', eventually(budi, lambda: 'Locked out' in budi.locator('.ec-ask').inner_text()) and seat(ana, 'Budi') == 0 and budi.locator('.buzzer').count() == 0)
+        check('Pip asks the others', eventually(ana, lambda: 'Not Budi. Anyone else?' in (ana.locator('.room-pip .speech-line').first.text_content() or '')))
+        check('and reads on to the end', eventually(ana, lambda: phase(ana) == 'ask', 16000))
+        heard = said(ana)
+        whole = [x for i, x in enumerate(heard) if not (i == n and x == heard[n - 1])]
+        check(f'from the step that was cut off {heard}', len(heard) == 6 and heard[n] == heard[n - 1] and len(whole) == 5)
+        shot(ana, 'room-ask')
+        buzz(ana)
+        ana.wait_for_selector('.ice-answer-input')
+        give(ana, work_out(whole))
+        check('the right answer ends it on every phone', eventually(budi, lambda: phase(budi) == 'reveal' and f'Ana: right, +8' in result(budi)) and seat(budi, 'Ana') == 8)
+        rows = budi.locator('.ec-steps li').all_inner_texts()
+        check('the reveal shows every step and who tried', len(rows) == 5 and budi.locator('.br-try').count() == 2 and 'not right' in budi.locator('.br-try').first.inner_text())
+        budi.wait_for_timeout(700)
+        shot(ana, 'room-reveal')
+        shot(budi, 'room-reveal-phone')
+        check('the phone fits its width', budi.evaluate('document.documentElement.scrollWidth <= innerWidth'))
+
+        # A repeat is heard on one phone only, and costs that player a point
+        before = [len(said(pg)) for pg in (ana, budi)]
+        ana.click('button:has-text("Next round now")')
+        for pg in (ana, budi):
+            eventually(pg, lambda: phase(pg) == 'ask', 20000)
+        first = said(budi)[before[1]:]
+        mark = len(said(ana))
+        budi.get_by_role('button', name='Repeat for 1 point off').click()
+        check('a repeat reads the question again', eventually(budi, lambda: said(budi)[before[1] + 5:] == first[:3], 9000))
+        check('on that phone only', len(said(ana)) == mark and phase(ana) == 'ask')
+        buzz(budi)
+        budi.wait_for_selector('.ice-answer-input')
+        give(budi, work_out(first))
+        got = eventually(ana, lambda: phase(ana) == 'reveal')
+        m = re.search(r'Budi: right, \+(\d)', result(ana))
+        check(f'and takes a point off, after some of the clock ({result(ana)})', got and m and 4 <= int(m[1]) <= 6)
+
+        # Everyone wrong
+        ana.click('button:has-text("Next round now")')
+        for pg in (ana, budi):
+            eventually(pg, lambda: phase(pg) == 'read' and pg.locator('.buzzer').count() == 1)
+            buzz(pg)
+            pg.wait_for_selector('.ice-answer-input')
+            give(pg, 9999)
+            pg.wait_for_timeout(300)
+        check('everyone wrong ends the question', eventually(ana, lambda: 'Nobody had it' in result(ana)) and len(ana.locator('.ec-steps li').all()) == 5)
+        # Space buzzes
+        ana.click('button:has-text("Next round now")')
+        eventually(ana, lambda: phase(ana) == 'read')
+        ana.evaluate('document.activeElement.blur()')
+        ana.keyboard.press('Space')
+        check('Space buzzes', eventually(ana, lambda: ana.locator('.ice-answer-input').count() == 1))
+        # The room outlives its host, even mid-answer
+        ana.close()
+        check('the host leaving hands the question over', eventually(budi, lambda: budi.locator('.judge').count() == 1, 25000))
+
+    if 'roomclock' in parts:
+        ana, budi, cita = open_room(['Budi', 'Cita'])
+        buzz(cita)
+        cita.wait_for_selector('.ice-answer-input')
+        check('no answer after a buzz passes it on', eventually(ana, lambda: ana.locator('.buzzer').count() == 1, 15000) and eventually(cita, lambda: 'Locked out' in cita.locator('.ec-ask').inner_text()))
+        check('the clock ends a question nobody takes', eventually(ana, lambda: phase(ana) == 'reveal', 32000) and result(ana).startswith('Time. It was'))
+        check('a late buzz is listed as no answer in time', 'no answer in time' in budi.locator('.br-try').inner_text())
+        cita.add_script_tag(path='node_modules/axe-core/axe.min.js')
+        cita.wait_for_timeout(500)
+        run = "axe.run().then(r => r.violations.map(v => v.id + ': ' + v.nodes[0].target))"
+        bad = cita.evaluate(run)
+        check('the next question comes by itself', eventually(ana, lambda: phase(ana) == 'read', 13000))
+        eventually(cita, lambda: phase(cita) == 'read')
+        bad += cita.evaluate(run)
+        check(f'no accessibility violations in a room {bad or ""}', not bad)
+        ana.click('button:has-text("End game")')
+        check('ending the game shows results everywhere', eventually(budi, lambda: budi.locator('[data-room-phase="results"]').count() == 1))
     b.close()
 
 check(f'no console errors {errors[:3] or ""}', not errors)

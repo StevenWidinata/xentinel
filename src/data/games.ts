@@ -95,7 +95,7 @@ export const GAMES: Game[] = [
         steps: [
           'Listen to each step: times, fractions, powers and roots. It works on the total so far.',
           'Type the total as soon as you know it. In a room, buzz in first.',
-          'Solo, a repeat costs a point. In a room, a wrong answer locks you out until the next question.',
+          'A repeat costs a point. In a room, a wrong answer locks you out until the next question.',
         ],
       },
       id: {
@@ -103,7 +103,7 @@ export const GAMES: Game[] = [
         steps: [
           'Dengarkan tiap langkah: kali, pecahan, pangkat, dan akar. Semuanya mengubah total sejauh ini.',
           'Ketik totalnya begitu tahu. Di room, tekan buzzer lebih dulu.',
-          'Sendirian, mengulang soal mengurangi satu poin. Di room, salah jawab berarti terkunci sampai soal berikutnya.',
+          'Mengulang soal mengurangi satu poin. Di room, salah jawab berarti terkunci sampai soal berikutnya.',
         ],
       },
     },

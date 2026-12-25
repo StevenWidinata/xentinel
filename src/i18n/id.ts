@@ -885,6 +885,8 @@ export const id: Dict = {
       none: 'Perangkat ini tidak punya suara bahasa Indonesia, jadi kata-kata Pip muncul di balonnya',
     },
     pipListen: 'Dengarkan.',
+    pipOthers: 'Bukan {name}. Ada yang lain?',
+    buzzRoom: 'Tekan buzzer begitu tahu totalnya',
     pipAsk: 'Jadi, berapa totalnya?',
     say: {
       start: '{n}',

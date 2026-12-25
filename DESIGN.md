@@ -53,6 +53,7 @@ There are two themes: **Deep** (default, dark water) and **Ice** (daylight shall
 - Pip reads from a floe and each step sinks through the water as one more ring, so players see how far along he is without seeing a number. The ring being read is lit by the low sun; the rest are snow.
 - Words show in his bubble on Shallow, and whenever he can't be heard: sound off, or no voice for the language. At the reveal every step is written over the rings with its total.
 - The voice is the browser's own (`src/lib/voice.ts`), at the voice volume from Settings.
+- Rooms: the first buzz stops him on every phone. A wrong answer costs nothing but locks that player out, and he reads on from the step he was cut off at. A repeat plays on one phone only. The scene's Pip is the only Pip.
 
 ## Rules
 

@@ -883,6 +883,8 @@ export const en = {
       none: 'This device has no English voice, so Pip’s words show in his bubble',
     },
     pipListen: 'Listen.',
+    pipOthers: 'Not {name}. Anyone else?',
+    buzzRoom: 'Buzz the moment you know the total',
     pipAsk: 'So, what is the total?',
     say: {
       start: '{n}',

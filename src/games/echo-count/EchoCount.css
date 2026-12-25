@@ -176,3 +176,32 @@
     justify-content: space-between;
   }
 }
+
+/* ---------- In a room ---------- */
+.match-stage .ec-sea {
+  border-radius: var(--r-card);
+}
+.match-stage .ec-board .ice-panel {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.ec-ask {
+  display: grid;
+  gap: var(--s-4);
+}
+.ec-ask > .ec-side {
+  justify-content: space-between;
+}
+.ec-ask > .ec-side .ice-clock {
+  margin-inline-start: auto;
+}
+.ec-room-reveal {
+  display: grid;
+  gap: var(--s-5);
+}
+/* Pip is already in the scene, saying the same line */
+.match:has(.ec-sea) .room-pip {
+  display: none;
+}

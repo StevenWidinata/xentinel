@@ -10,6 +10,8 @@ interface Reading {
   lines: readonly string[]
   depth: Depth
   speed: Speed
+  /** The step to take up from; the first when left out */
+  from?: number
   /** Changes for every reading, so the same question can be read again */
   run: string
   /** Off while the game is paused or nothing is being read; turning it off stops the voice */
@@ -18,7 +20,7 @@ interface Reading {
 }
 
 /** Reads the lines out, each in its own slot, and returns which one is up; -1 before the first */
-export function useReading({ lines, depth, speed, run, on, onDone }: Reading): number {
+export function useReading({ lines, depth, speed, from = 0, run, on, onDone }: Reading): number {
   const [at, setAt] = useState({ run, i: -1 })
   const done = useRef(onDone)
   useEffect(() => {
@@ -26,13 +28,13 @@ export function useReading({ lines, depth, speed, run, on, onDone }: Reading): n
   })
   useEffect(() => {
     if (!on) return
-    const timers = readingTimes(depth, speed).map((ms, i) =>
+    const timers = readingTimes(depth, speed, from).map((ms, k) =>
       window.setTimeout(() => {
-        setAt({ run, i })
-        speak(lines[i], RATE[speed])
+        setAt({ run, i: from + k })
+        speak(lines[from + k], RATE[speed])
       }, ms),
     )
-    const end = readingLength(depth, speed)
+    const end = readingLength(depth, speed, from)
     let poll = 0
     timers.push(
       window.setTimeout(() => {
@@ -49,6 +51,6 @@ export function useReading({ lines, depth, speed, run, on, onDone }: Reading): n
       window.clearTimeout(poll)
       hush()
     }
-  }, [lines, depth, speed, run, on])
+  }, [lines, depth, speed, from, run, on])
   return at.run === run ? at.i : -1
 }
