@@ -151,9 +151,11 @@ interface CluesProps {
   before?: readonly number[]
   /** Paused: thinking time is not free */
   hidden?: boolean
+  /** In a room: which pieces this player holds, by number. All of them when left out */
+  hand?: readonly number[]
 }
 
-export function Clues({ lock, at, locks, before, hidden }: CluesProps) {
+export function Clues({ lock, at, locks, before, hidden, hand }: CluesProps) {
   const t = useT()
   const rule =
     lock.kind === 'order'
@@ -175,12 +177,13 @@ export function Clues({ lock, at, locks, before, hidden }: CluesProps) {
             </p>
           )}
           <ul className="vr-pieces">
-            {lock.clues.map((c, i) => (
+            {lock.clues.map((c, i) => (hand && !hand.includes(i) ? null : (
               <li key={i} data-kind={c.t} translate={c.t === 'word' ? 'no' : undefined}>
                 {clueText(c, lock, t)}
               </li>
-            ))}
+            )))}
           </ul>
+          {hand && hand.length < lock.clues.length && <p className="vr-hand">{t('vault.room.hand', { n: hand.length, total: lock.clues.length })}</p>}
           {before && (
             <p className="vr-before">
               {t('vault.before')} <strong>{before.join(' ')}</strong>

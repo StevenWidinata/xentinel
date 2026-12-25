@@ -61,6 +61,8 @@ There are two themes: **Deep** (default, dark water) and **Ice** (daylight shall
 - The dials sit in the middle of the door and the clues beside it, as plain lines. The panel says what every lock takes for granted (all digits differ, which digits are in play), so no clue has to.
 - A wrong code rims the face in red and jams the lock for 10 seconds. The dials still turn meanwhile. Pausing hides the clues.
 - On phones the face grows over the tick marks, so four dials stay big enough to tap.
+- Rooms: two teams, North and South, race through the same vault; below four players everyone is one team. The names tell the teams apart, never a color. Each phone lists only the pieces its player holds and says how many the team has. Both teams' bolts show above the clues, so a team knows when it is behind.
+- Teams belong to the room (`src/rooms/teams.ts`), so another game can race them by setting `teams` on its board.
 
 ## Rules
 

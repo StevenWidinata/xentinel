@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { Check, Copy, Crown, Info, Link2, LogIn, LogOut, Plus, Share2, Trophy, WifiOff, X } from 'lucide-react'
+import { ArrowLeftRight, Check, Copy, Crown, Info, Link2, LogIn, LogOut, Plus, Share2, Shuffle, Trophy, WifiOff, X } from 'lucide-react'
 import { GAMES, getGame } from '../data/games'
 import { GamePreview } from '../components/GamePreview'
 import { LogoMark } from '../components/Logo'
@@ -12,7 +12,8 @@ import { useT, type TKey } from '../i18n'
 import { useSettings, type Depth } from '../store/settings'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { buzzDevice, play } from '../lib/sound'
-import { CODE_RE, NAME_MAX, cleanName, makeCode, type Member, type RoomState } from '../rooms/protocol'
+import { CODE_RE, NAME_MAX, cleanName, makeCode, type Member, type RoomState, type Team } from '../rooms/protocol'
+import { TWO_TEAMS_FROM, isRace, shuffleTeams, teamScore, teamsOf, type Teams } from '../rooms/teams'
 import { roomsBackend } from '../rooms/transport'
 import { rememberHosting, useRoom, type RoomEvent } from '../rooms/useRoom'
 import { roomBoardFor as boardFor } from '../games'
@@ -419,7 +420,11 @@ function RoomPip({ room, idle, pose = 'stand', game }: { room: Room; idle: strin
   )
 }
 
-function PlayerRow({ m, room, score }: { m: Member; room: Room; score?: number }) {
+const TEAM_NAME = ['rooms.teamA', 'rooms.teamB'] as const satisfies readonly TKey[]
+const TEAMS: readonly Team[] = [0, 1]
+
+/** `teams` is given in the lobby of a team game, so the host can move people across */
+function PlayerRow({ m, room, score, teams }: { m: Member; room: Room; score?: number; teams?: Teams }) {
   const t = useT()
   const isHost = m.id === room.state?.hostId
   const isMe = m.id === room.me.id
@@ -437,7 +442,13 @@ function PlayerRow({ m, room, score }: { m: Member; room: Room; score?: number }
         </span>
       )}
       {score !== undefined && <span className="seat-score">{t(boardFor(room.state?.game ?? '')?.scoreIn === 'stars' ? 'rooms.stars' : 'rooms.points', { n: signed(score) })}</span>}
-      {room.isHost && !isMe && score === undefined && (
+      {room.isHost && teams && (
+        <button type="button" className="seat-swap" aria-label={t('rooms.toTeam', { name: m.name, team: t(TEAM_NAME[teams[m.id] ? 0 : 1]) })} onClick={() => room.actions.setTeams({ ...teams, [m.id]: teams[m.id] ? 0 : 1 })}>
+          <ArrowLeftRight aria-hidden="true" />
+          {t('rooms.move')}
+        </button>
+      )}
+      {room.isHost && !isMe && room.state?.phase === 'lobby' && (
         <button type="button" className="seat-remove" aria-label={t('rooms.remove', { name: m.name })} onClick={() => room.actions.kick(m.id)}>
           <X aria-hidden="true" />
         </button>
@@ -491,7 +502,10 @@ function Lobby({ code, room, onLeave }: { code: string; room: Room; onLeave: () 
   const invite = `${window.location.origin}/rooms?join=${code}`
   const seated = room.members.slice(0, state.size)
   const needs = Math.max(2, game.players.room?.[0] ?? 2)
-  const canStart = seated.length >= needs
+  const teams = board?.teams ? teamsOf(seated.map((m) => m.id), state.teams) : undefined
+  const split = !!teams && seated.length >= TWO_TEAMS_FROM
+  const teamEmpty = split && !isRace(teams)
+  const canStart = seated.length >= needs && !teamEmpty
   // A row of open seats is enough to show there is room; the count says how many
   const open = Math.max(0, Math.min(state.size - seated.length, 3))
 
@@ -519,7 +533,7 @@ function Lobby({ code, room, onLeave }: { code: string; room: Room; onLeave: () 
           <p className="lobby-game">
             {game.name}
             <span>{t(`depth.${state.depth}`)}</span>
-            {board && <span>{t('rooms.roundsCount', { n: state.rounds })}</span>}
+            {board && <span>{state.rounds === 1 ? t('rooms.roundsOne') : t('rooms.roundsCount', { n: state.rounds })}</span>}
             {board && (
               <span translate="no">{board.summary(board.readOptions(state.options), t)}</span>
             )}
@@ -564,10 +578,28 @@ function Lobby({ code, room, onLeave }: { code: string; room: Room; onLeave: () 
             <h2>{t('rooms.players')}</h2>
             <span>{t('rooms.playersCount', { n: seated.length, max: state.size })}</span>
           </div>
-          <ul className="seats">
-            {seated.map((m) => (
-              <PlayerRow key={m.id} m={m} room={room} />
+          {teams && !split && <p className="ctl-hint team-note">{t('rooms.oneTeam', { n: TWO_TEAMS_FROM })}</p>}
+          {split &&
+            TEAMS.map((k) => (
+              <div key={k} className="team">
+                <h3 className="team-name">{t(TEAM_NAME[k])}</h3>
+                <ul className="seats">
+                  {seated
+                    .filter((m) => teams[m.id] === k)
+                    .map((m) => (
+                      <PlayerRow key={m.id} m={m} room={room} teams={teams} />
+                    ))}
+                </ul>
+              </div>
             ))}
+          {split && room.isHost && (
+            <button type="button" className="btn btn-secondary team-shuffle" onClick={() => room.actions.setTeams(shuffleTeams(seated.map((m) => m.id)))}>
+              <Shuffle aria-hidden="true" />
+              {t('rooms.shuffleTeams')}
+            </button>
+          )}
+          <ul className="seats">
+            {!split && seated.map((m) => <PlayerRow key={m.id} m={m} room={room} />)}
             {Array.from({ length: open }, (_, i) => (
               <li key={`open-${i}`} className="seat">
                 <span className="seat-empty">{t('rooms.emptySeat')}</span>
@@ -625,12 +657,12 @@ function Lobby({ code, room, onLeave }: { code: string; room: Room; onLeave: () 
         <div className="lobby-actions">
           {room.isHost ? (
             <>
-              <button type="button" className="btn btn-primary" disabled={!canStart} aria-describedby={canStart ? undefined : 'start-needs'} onClick={() => room.actions.start(board ? board.firstBoard() : undefined, board?.startScore)}>
+              <button type="button" className="btn btn-primary" disabled={!canStart} aria-describedby={canStart ? undefined : 'start-needs'} onClick={() => room.actions.start(board ? board.firstBoard() : undefined, board?.startScore, teams)}>
                 {t('rooms.startGame')}
               </button>
               {!canStart && (
                 <p id="start-needs" className="ctl-hint">
-                  {t('rooms.startNeeds', { n: needs })}
+                  {teamEmpty ? t('rooms.teamEmpty') : t('rooms.startNeeds', { n: needs })}
                 </p>
               )}
             </>
@@ -650,16 +682,35 @@ function Scoreboard({ room, state }: { room: Room; state: RoomState }) {
   const ranked = room.members
     .filter((m) => m.id in state.scores)
     .sort((a, b) => (state.scores[b.id] ?? 0) - (state.scores[a.id] ?? 0))
+  const race = !!boardFor(state.game)?.teams && isRace(state.teams)
   return (
     <div className="lobby-players room-scores">
       <div className="lobby-players-head">
         <h2>{t('rooms.scores')}</h2>
       </div>
-      <ol className="seats">
-        {ranked.map((m) => (
-          <PlayerRow key={m.id} m={m} room={room} score={state.scores[m.id] ?? 0} />
-        ))}
-      </ol>
+      {race ? (
+        TEAMS.map((k) => (
+          <div key={k} className="team">
+            <h3 className="team-name">
+              {t(TEAM_NAME[k])}
+              <span className="seat-score">{t('rooms.points', { n: signed(teamScore(k, state.teams!, state.scores)) })}</span>
+            </h3>
+            <ul className="seats">
+              {ranked
+                .filter((m) => state.teams![m.id] === k)
+                .map((m) => (
+                  <PlayerRow key={m.id} m={m} room={room} />
+                ))}
+            </ul>
+          </div>
+        ))
+      ) : (
+        <ol className="seats">
+          {ranked.map((m) => (
+            <PlayerRow key={m.id} m={m} room={room} score={state.scores[m.id] ?? 0} />
+          ))}
+        </ol>
+      )}
     </div>
   )
 }
@@ -812,7 +863,12 @@ function Results({ room, onLeave }: { room: Room; onLeave: () => void }) {
   const ranked = room.members.filter((m) => m.id in state.scores).sort((a, b) => (state.scores[b.id] ?? 0) - (state.scores[a.id] ?? 0))
   const top = ranked[0] ? (state.scores[ranked[0].id] ?? 0) : 0
   const winners = ranked.filter((m) => (state.scores[m.id] ?? 0) === top)
-  const headline = winners.length === 1 ? t('rooms.winner', { name: winners[0].name }) : t('rooms.tie')
+  let headline = winners.length === 1 ? t('rooms.winner', { name: winners[0].name }) : t('rooms.tie')
+  if (boardFor(state.game)?.teams) {
+    const [a, b] = TEAMS.map((k) => teamScore(k, state.teams ?? {}, state.scores))
+    if (!isRace(state.teams)) headline = t('rooms.teamTotal', { n: a })
+    else headline = a === b ? t('rooms.teamTie') : t('rooms.teamWins', { team: t(TEAM_NAME[a > b ? 0 : 1]) })
+  }
 
   return (
     <section className="match results-room" aria-labelledby="results-title">

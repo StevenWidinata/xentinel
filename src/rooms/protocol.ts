@@ -35,6 +35,10 @@ export const HOST_GRACE_MS = 12000
 export const clientId = z.string().regex(/^[a-z0-9]{12}$/)
 const depth = z.enum(['shallow', 'mid', 'deep'])
 
+/** One of a room's two teams, in the games that race teams */
+const teamSchema = z.union([z.literal(0), z.literal(1)])
+export type Team = z.infer<typeof teamSchema>
+
 export const memberSchema = z.object({
   id: clientId,
   name: z.string().trim().min(1).max(NAME_MAX),
@@ -60,6 +64,8 @@ export const roomStateSchema = z.object({
   scores: z.record(clientId, z.number().int().min(-99999).max(99999)),
   buzzed: clientId.nullable(),
   lockedOut: z.array(clientId).max(MAX_ROOM),
+  /** Who is on which team: the host's picks in the lobby, everyone's team during a match */
+  teams: z.record(clientId, teamSchema).optional(),
   /** A game's own setup choices, set in the lobby; each game reads them through its own checks */
   options: z.record(z.string().regex(/^[a-z]{1,16}$/), z.string().regex(/^[a-z0-9-]{0,40}$/)).optional(),
   /** A game's own shared state; each game checks it against its own schema before use */

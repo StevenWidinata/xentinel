@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { connect, roomsBackend, type LinkStatus, type Transport } from './transport'
+import { isRace, type Teams } from './teams'
 import {
   HOST_GRACE_MS,
   bySeat,
@@ -278,6 +279,8 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
     setOption: (id: string, value: string) => publish((s) => ({ ...s, options: { ...s.options, [id]: value } })),
     setRounds: (rounds: number) => publish((s) => ({ ...s, rounds: Math.max(1, Math.min(20, rounds)) })),
     setDepth: (depth: RoomState['depth']) => publish((s) => ({ ...s, depth })),
+    /** Who plays with whom, for the games that race teams */
+    setTeams: (teams: Teams) => publish((s) => ({ ...s, teams })),
     setSize: (size: number) => publish((s) => ({ ...s, size })),
     kick: (who: string) =>
       publish((s) => {
@@ -285,11 +288,12 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
         delete scores[who]
         return { ...s, kicked: [...s.kicked, who].slice(-60), scores, buzzed: s.buzzed === who ? null : s.buzzed }
       }),
-    /** Starts the match; a game with its own board passes the board's first state, and what scores start at */
-    start: (board?: unknown, startScore = 0) => {
+    /** Starts the match; a game with its own board passes the board's first state, what scores start at, and its teams */
+    start: (board?: unknown, startScore = 0, teams?: Teams) => {
       publish((s) => ({
         ...s,
         board,
+        teams: teams ?? s.teams,
         phase: 'countdown',
         round: 1,
         scores: Object.fromEntries(membersRef.current.filter((m) => !s.kicked.includes(m.id)).slice(0, s.size).map((m) => [m.id, startScore])),
@@ -320,7 +324,8 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
     nextRound: () =>
       publish((s) => (s.round >= s.rounds ? { ...s, phase: 'results', buzzed: null } : { ...s, round: s.round + 1, buzzed: null, lockedOut: [] })),
     end: () => publish((s) => ({ ...s, phase: 'results', buzzed: null })),
-    backToLobby: () => publish((s) => ({ ...s, phase: 'lobby', round: 0, scores: {}, buzzed: null, lockedOut: [], board: undefined })),
+    // A match played as one team says nothing about how to split a bigger room
+    backToLobby: () => publish((s) => ({ ...s, teams: isRace(s.teams) ? s.teams : undefined, phase: 'lobby', round: 0, scores: {}, buzzed: null, lockedOut: [], board: undefined })),
     /** Host only: a game changes the room (its board, scores, round) and every phone follows */
     update: (change: (s: RoomState) => RoomState) => publish(change),
     close: () => publish((s) => ({ ...s, phase: 'closed' })),
