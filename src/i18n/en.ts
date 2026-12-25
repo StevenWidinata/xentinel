@@ -1379,6 +1379,8 @@ export const en = {
       gap: 'blank',
     },
     q: {
+      oddWord: 'Three belong together. Which one does not?',
+      follows: 'Is this true: {name} {b}?',
       calc: 'Work it out',
       gap: 'What goes in the box?',
       change: 'It costs {price} and you pay with {paid}. How much change?',
@@ -1451,11 +1453,18 @@ export const en = {
       diceTops: 'Opposite faces of a dice add up to 7. These dice show their top faces. What do their bottom faces add up to?',
     },
     fact: {
+      every: 'Every penguin who {a} also {b}',
+      none: 'No penguin who {a} also {b}',
+      one: '{name} {a}',
       tall: { more: '{a} is taller than {b}', less: '{a} is shorter than {b}' },
       old: { more: '{a} is older than {b}', less: '{a} is younger than {b}' },
       fast: { more: '{a} is faster than {b}', less: '{a} is slower than {b}' },
     },
     word: {
+      thing: { apple: 'apple', banana: 'banana', grape: 'grape', mango: 'mango', orange: 'orange', pear: 'pear', carrot: 'carrot', spinach: 'spinach', onion: 'onion', cabbage: 'cabbage', potato: 'potato', radish: 'radish', eagle: 'eagle', owl: 'owl', parrot: 'parrot', swan: 'swan', sparrow: 'sparrow', pigeon: 'pigeon', ant: 'ant', bee: 'bee', butterfly: 'butterfly', mosquito: 'mosquito', cricket: 'cricket', beetle: 'beetle', guitar: 'guitar', violin: 'violin', harp: 'harp', cello: 'cello', ukulele: 'ukulele', banjo: 'banjo', flute: 'flute', trumpet: 'trumpet', saxophone: 'saxophone', clarinet: 'clarinet', trombone: 'trombone', oboe: 'oboe', hammer: 'hammer', saw: 'saw', screwdriver: 'screwdriver', drill: 'drill', pliers: 'pliers', chisel: 'chisel', spoon: 'spoon', fork: 'fork', plate: 'plate', bowl: 'bowl', pan: 'pan', kettle: 'kettle', bus: 'bus', car: 'car', train: 'train', truck: 'truck', bicycle: 'bicycle', motorbike: 'motorbike', canoe: 'canoe', ferry: 'ferry', yacht: 'yacht', submarine: 'submarine', raft: 'raft', tanker: 'tanker' },
+      does: { scarf: 'wears a scarf', dives: 'dives deep', sings: 'sings', map: 'carries a map', fish: 'catches squid', early: 'gets up early' },
+      doesNot: { scarf: 'does not wear a scarf', dives: 'does not dive deep', sings: 'does not sing', map: 'does not carry a map', fish: 'does not catch squid', early: 'does not get up early' },
+      verdict: { yes: 'True', no: 'False', unsure: 'Can’t tell' },
       half: 'half',
       of: 'of',
       double: 'double',

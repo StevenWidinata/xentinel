@@ -1381,6 +1381,8 @@ export const id: Dict = {
       gap: 'kosong',
     },
     q: {
+      oddWord: 'Tiga termasuk satu kelompok. Mana yang bukan?',
+      follows: 'Benarkah ini: {name} {b}?',
       calc: 'Hitung',
       gap: 'Apa isi kotak kosongnya?',
       change: 'Harganya {price} dan kamu membayar {paid}. Berapa kembaliannya?',
@@ -1453,11 +1455,18 @@ export const id: Dict = {
       diceTops: 'Sisi dadu yang berhadapan selalu berjumlah 7. Ini sisi atas dadu-dadunya. Berapa jumlah sisi bawahnya?',
     },
     fact: {
+      every: 'Setiap penguin yang {a} juga {b}',
+      none: 'Tidak ada penguin yang {a} dan juga {b}',
+      one: '{name} {a}',
       tall: { more: '{a} lebih tinggi dari {b}', less: '{a} lebih pendek dari {b}' },
       old: { more: '{a} lebih tua dari {b}', less: '{a} lebih muda dari {b}' },
       fast: { more: '{a} lebih cepat dari {b}', less: '{a} lebih lambat dari {b}' },
     },
     word: {
+      thing: { apple: 'apel', banana: 'pisang', grape: 'anggur', mango: 'mangga', orange: 'jeruk', pear: 'pir', carrot: 'wortel', spinach: 'bayam', onion: 'bawang', cabbage: 'kubis', potato: 'kentang', radish: 'lobak', eagle: 'elang', owl: 'burung hantu', parrot: 'nuri', swan: 'angsa', sparrow: 'pipit', pigeon: 'merpati', ant: 'semut', bee: 'lebah', butterfly: 'kupu-kupu', mosquito: 'nyamuk', cricket: 'jangkrik', beetle: 'kumbang', guitar: 'gitar', violin: 'biola', harp: 'harpa', cello: 'selo', ukulele: 'ukulele', banjo: 'banjo', flute: 'seruling', trumpet: 'terompet', saxophone: 'saksofon', clarinet: 'klarinet', trombone: 'trombon', oboe: 'obo', hammer: 'palu', saw: 'gergaji', screwdriver: 'obeng', drill: 'bor', pliers: 'tang', chisel: 'pahat', spoon: 'sendok', fork: 'garpu', plate: 'piring', bowl: 'mangkuk', pan: 'wajan', kettle: 'ceret', bus: 'bus', car: 'mobil', train: 'kereta', truck: 'truk', bicycle: 'sepeda', motorbike: 'sepeda motor', canoe: 'kano', ferry: 'feri', yacht: 'kapal pesiar', submarine: 'kapal selam', raft: 'rakit', tanker: 'kapal tanker' },
+      does: { scarf: 'memakai syal', dives: 'menyelam dalam', sings: 'bernyanyi', map: 'membawa peta', fish: 'menangkap cumi', early: 'bangun pagi' },
+      doesNot: { scarf: 'tidak memakai syal', dives: 'tidak menyelam dalam', sings: 'tidak bernyanyi', map: 'tidak membawa peta', fish: 'tidak menangkap cumi', early: 'tidak bangun pagi' },
+      verdict: { yes: 'Benar', no: 'Salah', unsure: 'Tidak pasti' },
       half: 'setengah',
       of: 'dari',
       double: 'dua kali',
