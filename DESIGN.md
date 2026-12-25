@@ -55,6 +55,13 @@ There are two themes: **Deep** (default, dark water) and **Ice** (daylight shall
 - The voice is the browser's own (`src/lib/voice.ts`), at the voice volume from Settings.
 - Rooms: the first buzz stops him on every phone. A wrong answer costs nothing but locks that player out, and he reads on from the step he was cut off at. A repeat plays on one phone only. The scene's Pip is the only Pip.
 
+## Vault Run
+
+- A steel door frozen into a glacier, with one bolt on its rim for each lock. The bolt being worked on is lit by the low sun; an opened one is drawn in. The last one swings the door open onto the sea at sunset, and that is the only time the scene behind it shows.
+- The dials sit in the middle of the door and the clues beside it, as plain lines. The panel says what every lock takes for granted (all digits differ, which digits are in play), so no clue has to.
+- A wrong code rims the face in red and jams the lock for 10 seconds. The dials still turn meanwhile. Pausing hides the clues.
+- On phones the face grows over the tick marks, so four dials stay big enough to tap.
+
 ## Rules
 
 - Sentence case everywhere, no uppercase tracked labels, no exclamation marks.

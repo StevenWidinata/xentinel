@@ -90,9 +90,9 @@ with sync_playwright() as p:
     check('guest has no host controls', budi.locator('#lobby-game').count() == 0)
 
     # The host changes the game; everyone follows
-    host.select_option('#lobby-game', 'vault-run')
+    host.select_option('#lobby-game', 'long-swim')
     budi.wait_for_timeout(400)
-    check('game change reaches the guest', 'Vault Run' in budi.locator('.lobby-game').inner_text())
+    check('game change reaches the guest', 'The Long Swim' in budi.locator('.lobby-game').inner_text())
 
     # A third player is removed by the host
     cai = join(ctx, code, 'Cai')

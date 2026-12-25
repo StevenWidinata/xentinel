@@ -487,19 +487,19 @@ export const GAMES: Game[] = [
     preview: 'vault',
     copy: {
       en: {
-        tagline: 'Work through a chain of clues as a team to open the vault.',
+        tagline: 'Crack a chain of locks before the clock runs out, alone or as a team.',
         steps: [
-          'Each clue unlocks the next: reasoning, number logic, ciphers.',
-          'The clues are split across the team’s phones, so you have to talk.',
-          'The fastest team through the door wins.',
+          'Each lock opens the next: codes, ciphers, rows to put in order, number patterns.',
+          'Set the dials and try the code. A wrong one jams the lock for 10 seconds.',
+          'In a room, two teams race, and everyone holds a piece of each clue, so you have to talk.',
         ],
       },
       id: {
-        tagline: 'Pecahkan rangkaian petunjuk bersama tim untuk membuka brankas.',
+        tagline: 'Pecahkan serangkaian kunci sebelum waktu habis, sendiri atau bersama tim.',
         steps: [
-          'Tiap petunjuk membuka petunjuk berikutnya: penalaran, logika angka, sandi.',
-          'Petunjuk dibagi ke ponsel anggota tim, jadi kalian harus saling bicara.',
-          'Tim tercepat yang keluar menang.',
+          'Tiap kunci membuka kunci berikutnya: kode, sandi, urutan, pola angka.',
+          'Setel putarannya dan coba kodenya. Kode salah membuat kunci macet 10 detik.',
+          'Di room, dua tim berlomba, dan tiap orang memegang sepotong petunjuk, jadi kalian harus saling bicara.',
         ],
       },
     },

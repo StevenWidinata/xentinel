@@ -11,11 +11,11 @@ PAGES = [
     ('library-list', '/games?view=list', None),
     ('library-empty', '/games?q=zzzz', None),
     ('detail', '/games/spin-floe', None),
-    ('setup', '/play/vault-run?mode=solo', None),
-    ('arena', '/play/vault-run?mode=solo', 'ARENA'),
-    ('paused', '/play/vault-run?mode=solo', 'PAUSED'),
-    ('results', '/play/vault-run?mode=solo', 'RESULTS'),
-    ('howto', '/play/vault-run?mode=solo', 'HOWTO'),
+    ('setup', '/play/long-swim?mode=solo', None),
+    ('arena', '/play/long-swim?mode=solo', 'ARENA'),
+    ('paused', '/play/long-swim?mode=solo', 'PAUSED'),
+    ('results', '/play/long-swim?mode=solo', 'RESULTS'),
+    ('howto', '/play/long-swim?mode=solo', 'HOWTO'),
     ('iceberg-setup', '/play/iceberg-sum?mode=solo&ops=sd', None),
     ('spin-setup', '/play/spin-floe?mode=solo&per=9&answer=total', None),
     ('spin-play', '/play/spin-floe?mode=solo&per=9&answer=total', 'SPIN_PLAY'),
@@ -37,8 +37,8 @@ with sync_playwright() as p:
     for theme in ['deep', 'ice']:
         for name, path, action in PAGES:
             ctx = b.new_context(viewport={'width': 1280, 'height': 800}, locale='en-US', reduced_motion='reduce', bypass_csp=True)
-            seen = ['spin-floe', 'vault-run'] if action != 'HOWTO' else []
-            ctx.add_init_script(f"localStorage.setItem('xentinel-settings', JSON.stringify({{state: {{theme: '{theme}', muted: true, countdown: false}}, version: 1}})); localStorage.setItem('xentinel-seen-howto', JSON.stringify({json.dumps(seen + ['vault-run', 'iceberg-sum', 'buzz-rush'] if action != 'HOWTO' else [])}))")
+            seen = ['spin-floe', 'long-swim'] if action != 'HOWTO' else []
+            ctx.add_init_script(f"localStorage.setItem('xentinel-settings', JSON.stringify({{state: {{theme: '{theme}', muted: true, countdown: false}}, version: 1}})); localStorage.setItem('xentinel-seen-howto', JSON.stringify({json.dumps(seen + ['long-swim', 'iceberg-sum', 'buzz-rush'] if action != 'HOWTO' else [])}))")
             pg = ctx.new_page()
             pg.goto(base + path); pg.wait_for_timeout(700)
             if action and action.startswith('window'):

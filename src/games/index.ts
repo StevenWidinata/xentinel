@@ -18,6 +18,7 @@ import { starSiege } from './star-siege'
 import { starTrace } from './star-trace'
 import { sumLattice } from './sum-lattice'
 import { targetTide } from './target-tide'
+import { vaultRun } from './vault-run'
 
 /** Games that have their own board. Every other game still plays on the placeholder board */
 const BOARDS: Record<string, BoardInfo> = {
@@ -39,6 +40,7 @@ const BOARDS: Record<string, BoardInfo> = {
   snapshot,
   dossier,
   'echo-count': echoCount,
+  'vault-run': vaultRun,
   'star-siege': starSiege,
 }
 

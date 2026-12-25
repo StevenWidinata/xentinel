@@ -54,3 +54,9 @@ export function clueText(clue: Clue, lock: Lock, t: T): string {
       return `${clue.on.map((i) => SYMBOLS[i]).join(` ${clue.op} `)} = ${clue.n}`
   }
 }
+
+/** Time left as minutes and seconds */
+export const clock = (ms: number) => {
+  const s = Math.ceil(ms / 1000)
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}

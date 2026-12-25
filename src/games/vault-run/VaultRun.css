@@ -1,0 +1,350 @@
+/* ---------- Vault Run ----------
+   A steel door frozen into a glacier, and behind it the low sun. The door is the one
+   rich thing; the clues beside it are plain text on the arena's quiet panel. */
+
+.vr-board {
+  display: grid;
+  grid-template-columns: minmax(0, 11fr) minmax(0, 12fr);
+  align-items: stretch;
+  gap: var(--s-4);
+}
+
+.vr-wall {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: var(--s-5);
+  overflow: hidden;
+  border-radius: var(--r-panel);
+  background: linear-gradient(165deg, #2f8795 0%, #0f5e6d 48%, #0a4251 100%);
+  isolation: isolate;
+}
+.vr-ice {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  fill: var(--ice-hi);
+  opacity: 0.09;
+}
+
+.vr-door {
+  position: relative;
+  width: min(100%, 440px);
+  aspect-ratio: 1;
+  perspective: 1400px;
+}
+.vr-leaf {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transform-origin: 6% 50%;
+  transition: transform 900ms var(--ease);
+}
+.vr-leaf > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.vr-door[data-open] .vr-leaf {
+  transform: rotateY(-104deg);
+}
+.vr-steel {
+  fill: #173743;
+  stroke: #0a1d24;
+  stroke-width: 2;
+}
+.vr-groove {
+  fill: none;
+  stroke: #0a1d24;
+  stroke-width: 1.5;
+}
+.vr-tick {
+  stroke: #8fb4bb;
+  stroke-width: 1.5;
+}
+.vr-face {
+  fill: #0c262f;
+  stroke: #0a1d24;
+  stroke-width: 2;
+}
+/* A closed bolt reaches into the ice; an opened one is drawn in under the rim */
+.vr-bolt {
+  fill: var(--ice-mid);
+  stroke: #0a1d24;
+  stroke-width: 2;
+  transition: transform 420ms var(--ease);
+}
+.vr-bolt[data-now] {
+  fill: var(--sun);
+}
+.vr-bolt[data-in] {
+  transform: translateY(30px);
+}
+.vr-door[data-jammed] .vr-face {
+  stroke: var(--red);
+  stroke-width: 4;
+}
+
+/* What the door kept shut */
+.vr-out {
+  position: absolute;
+  inset: 8%;
+  overflow: hidden;
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--sky-mid) 0%, var(--sky-haze) 46%, var(--sun) 60%);
+}
+.vr-out-sea {
+  position: absolute;
+  inset: 60% 0 0;
+  background: linear-gradient(180deg, #1c8796, #0a4251);
+}
+.vr-out-pip {
+  position: absolute;
+  left: 50%;
+  bottom: 16%;
+  width: 38%;
+  translate: -50% 0;
+}
+
+.vr-middle {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--s-3);
+}
+.vr-dials {
+  display: flex;
+  gap: var(--s-1);
+}
+.vr-dial {
+  display: grid;
+  justify-items: center;
+  width: 52px;
+}
+.vr-dial-name {
+  margin-bottom: 2px;
+  color: #c4dde1;
+  font-size: var(--step--1);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.vr-turn {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 36px;
+  border: 0;
+  border-radius: var(--r-tag);
+  background: none;
+  color: #c4dde1;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color var(--t-fast) var(--ease);
+}
+.vr-turn:hover {
+  background: rgb(232 246 246 / 0.1);
+}
+.vr-turn:active {
+  background: rgb(232 246 246 / 0.2);
+}
+.vr-turn svg {
+  width: 20px;
+  height: 20px;
+}
+.vr-wheel {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 56px;
+  border-radius: var(--r-tag);
+  background: linear-gradient(180deg, var(--ice-low), var(--ice-hi) 28%, var(--ice-hi) 72%, var(--ice-low));
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: var(--step-3);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.vr-wheel:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 2px;
+}
+.vr-try {
+  min-width: 148px;
+  font-variant-numeric: tabular-nums;
+}
+.vr-try[aria-disabled] {
+  background: #2c4650;
+  color: var(--snow);
+  cursor: not-allowed;
+}
+.vr-try:focus-visible {
+  outline-color: var(--sun);
+}
+
+.vr-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+  min-width: 0;
+  padding: var(--s-6);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--panel);
+}
+.vr-title {
+  margin: 0;
+  font-size: var(--step-2);
+}
+.vr-rule {
+  max-width: 60ch;
+  margin: var(--s-2) 0 0;
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+.vr-abc {
+  margin: var(--s-3) 0 0;
+  color: var(--text-2);
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  overflow-wrap: anywhere;
+}
+.vr-pieces {
+  margin: var(--s-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.vr-pieces li {
+  padding: var(--s-3) 0;
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+  text-wrap: pretty;
+}
+/* Pieces that are looked at more than read */
+.vr-pieces li:is([data-kind='word'], [data-kind='series'], [data-kind='eq']) {
+  padding: var(--s-2) 0;
+  font-size: var(--step-1);
+  font-weight: 600;
+}
+.vr-pieces li[data-kind='word'] {
+  letter-spacing: 0.06em;
+}
+.vr-before {
+  margin: 0;
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line);
+  color: var(--text-2);
+}
+.vr-before strong {
+  margin-inline-start: var(--s-1);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+}
+.vr-status {
+  margin: auto 0 0;
+  color: var(--text-2);
+}
+
+.vr-clock {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+}
+.vr-clock-n {
+  min-width: 5ch;
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.vr-clock-bar {
+  flex: 1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--line-strong);
+}
+.vr-clock-bar span {
+  display: block;
+  height: 100%;
+  background: var(--text-2);
+  transform: scaleX(var(--left));
+  transform-origin: 0 50%;
+}
+.vr-clock[data-low] .vr-clock-n {
+  color: var(--accent-text);
+}
+.vr-clock[data-low] .vr-clock-bar span {
+  background: var(--red);
+}
+
+.vr-end {
+  display: grid;
+  justify-items: start;
+  gap: var(--s-3);
+}
+.vr-end .vr-rule {
+  margin: 0;
+}
+
+@media (max-width: 860px) {
+  .vr-board {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-3);
+  }
+  .vr-wall {
+    padding: var(--s-2);
+  }
+  .vr-door {
+    width: min(100%, 332px);
+  }
+  /* The dials keep their size for fingers, so the face takes the rim's room */
+  .vr-tick,
+  .vr-groove {
+    display: none;
+  }
+  .vr-face {
+    r: 163px;
+  }
+  .vr-abc {
+    font-size: var(--step--1);
+    letter-spacing: 0.08em;
+  }
+  .vr-middle {
+    gap: var(--s-1);
+  }
+  .vr-dials {
+    gap: 2px;
+  }
+  .vr-dial {
+    width: 46px;
+  }
+  .vr-wheel {
+    width: 42px;
+    height: 40px;
+    font-size: var(--step-2);
+  }
+  .vr-try {
+    min-height: 40px;
+  }
+  .vr-panel {
+    gap: var(--s-4);
+    padding: var(--s-4);
+  }
+}
+
+/* On the narrowest phones the side bolts run off the ice, so the face still holds four dials */
+@media (max-width: 360px) {
+  .vr-wall {
+    padding-inline: 0;
+  }
+  .vr-door {
+    width: 308px;
+    margin-inline: -20px;
+  }
+}
