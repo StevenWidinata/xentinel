@@ -30,9 +30,8 @@ src/
                 the home page), SpeechBubble, Iceberg, Logo, GamePreview, GameMeta
   components/ui Switch, slider, choice and dialog controls shared by every page
   data/         games.ts, all 22 games with rules in English and Indonesian
-  games/        the games that have their own board (index.ts lists them; the rest use the
-                placeholder board). iceberg-sum/: logic.ts (pure, seeded dealing and scoring),
-                Board.tsx (the sea, answer field, clock), LocalRound.tsx (solo and one device),
+  games/        every game's board (index.ts lists them). iceberg-sum/: logic.ts (pure, seeded dealing and scoring),
+                Board.tsx (the sea, answer field, clock), LocalRound.tsx (solo),
                 RoomRound.tsx + room.ts (rooms)
   rooms/        protocol.ts (zod-checked messages), transport.ts (Supabase Realtime, or
                 BroadcastChannel in dev), useRoom.ts (lobby, host rules, host hand-over)

@@ -1,25 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useT } from '../../i18n'
 import { buzzDevice, play } from '../../lib/sound'
-import { useSettings } from '../../store/settings'
 import { newSeed } from '../iceberg-sum/logic'
 import type { LocalRoundProps } from '../types'
-import { Ask } from './Ask'
 import { readSwimOptions } from './logic'
 import { ME, choose, field, newMatch, shownAt, standings, stop, tick, waiting } from './match'
 import { QUESTIONS, questionAt } from './questions'
+import { CheckpointRow, SwimAsk } from './Panel'
 import { Water, type Lane } from './Water'
 import './LongSwim.css'
-
-const clockText = (ms: number) => {
-  const s = Math.max(0, Math.ceil(ms / 1000))
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
-}
 
 /** A whole swim alone: you and six penguins, one question after another */
 export function SwimRound({ depth, options, paused, onPoint, onWrong, onNext }: LocalRoundProps) {
   const t = useT()
-  const showTimer = useSettings((s) => s.showTimer)
   const [m, setM] = useState(() => newMatch(depth, newSeed(), readSwimOptions(options)))
   const [asking, setAsking] = useState(false)
   const { me, end, plan, passed } = m
@@ -83,16 +76,7 @@ export function SwimRound({ depth, options, paused, onPoint, onWrong, onNext }: 
   return (
     <div className="ls-board">
       <div className="ls-side">
-        <div className="ls-check">
-          <p>
-            {over ? t('swim.checkpointsDone', { n: passed, total: plan.length }) : t('swim.checkpoint', { n: passed + 1, total: plan.length })}
-          </p>
-          {!over && showTimer && (
-            <p className="ls-clock" role="timer" aria-label={t('swim.untilCheckpoint')} data-low={left <= 10000 || undefined}>
-              {clockText(left)}
-            </p>
-          )}
-        </div>
+        <CheckpointRow passed={passed} total={plan.length} left={over ? null : left} />
         <Water lanes={lanes} />
         <p className="ls-gone" role="status">
           {gone.length && !over ? t('swim.gone', { name: gone.map(nameOf).join(', ') }) : ''}
@@ -127,18 +111,7 @@ export function SwimRound({ depth, options, paused, onPoint, onWrong, onNext }: 
         ) : paused ? (
           <p className="ls-note">{t('gambit.hidden')}</p>
         ) : (
-          <>
-            <p className="ls-meta">
-              <span>{t('swim.question', { n: Math.min(i + 1, QUESTIONS) })}</span>
-              <span className="ls-place" data-last={leavingNow.has(ME) || undefined}>
-                {leavingNow.has(ME) ? t('swim.last', { name: nameOf(inWater[place - 2].id) }) : t('swim.place', { n: place, total: inWater.length })}
-              </span>
-            </p>
-            {q ? <Ask q={q} i={i} enabled={enabled} missed={wait ? m.picked!.choice : null} onPick={pick} /> : <h2 className="ls-title">{t('swim.dry', { n: QUESTIONS })}</h2>}
-            <div className="ls-foot">
-              <p className="ls-note" role="status">
-                {wait ? t('swim.wait', { n: Math.ceil((me.wait - m.now) / 1000) }) : ''}
-              </p>
+            <SwimAsk q={q} swim={m} place={place} total={inWater.length} pass={leavingNow.has(ME) ? nameOf(inWater[place - 2].id) : null} enabled={enabled} onPick={pick}>
               {asking ? (
                 <span className="ls-stop">
                   <button type="button" className="btn btn-quiet" autoFocus onClick={() => setAsking(false)}>
@@ -153,8 +126,7 @@ export function SwimRound({ depth, options, paused, onPoint, onWrong, onNext }: 
                   {t('swim.stop')}
                 </button>
               )}
-            </div>
-          </>
+            </SwimAsk>
         )}
       </div>
     </div>

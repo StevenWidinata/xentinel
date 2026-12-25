@@ -79,10 +79,8 @@ export const messageSchemas = {
   hello: z.object({ from: clientId }),
   /** The host's full state, sent on every change; small enough to resend whole */
   state: z.object({ from: clientId, state: roomStateSchema }),
-  /** A player hits the buzzer */
-  buzz: z.object({ from: clientId }),
   /**
-   * The channel games plug into in later phases: each game validates its own data.
+   * Moves and answers in a game: each game validates its own data.
    * Kept small; Realtime caps a broadcast at 256 KB anyway.
    */
   game: z.object({ from: clientId, type: z.string().regex(/^[a-z0-9-]{1,32}$/), data: z.unknown() }),

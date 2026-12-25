@@ -19,8 +19,6 @@ import { usePageTitle } from '../hooks/usePageTitle'
 import { boardFor, type BoardInfo, type GameOptions } from '../games'
 import './Play.css'
 
-const ROUNDS = 5
-const ROUND_SECONDS: Record<Depth, number> = { shallow: 60, mid: 45, deep: 30 }
 const SEEN_KEY = 'xentinel-seen-howto'
 
 /** Games whose how-to has been shown; a missing, blocked or malformed entry counts as none seen */
@@ -43,7 +41,6 @@ interface Player {
 
 interface MatchState {
   round: number
-  timeLeft: number
   score: number
   correct: number
   wrong: number
@@ -58,33 +55,33 @@ interface MatchState {
 }
 
 type Action =
-  | { type: 'reset'; seconds: number }
-  | { type: 'tick'; seconds: number }
-  | { type: 'point'; amount?: number }
+  | { type: 'reset' }
+  | { type: 'tick' }
+  | { type: 'point'; amount: number }
   | { type: 'wrong' }
-  | { type: 'nextRound'; seconds: number }
+  | { type: 'nextRound' }
   | { type: 'clearFlash' }
 
 function reducer(s: MatchState, a: Action): MatchState {
   switch (a.type) {
     case 'reset':
-      return { round: 1, timeLeft: a.seconds, score: 0, correct: 0, wrong: 0, flash: null, elapsed: 0, streak: 0, bestStreak: 0, scored: false }
+      return { round: 1, score: 0, correct: 0, wrong: 0, flash: null, elapsed: 0, streak: 0, bestStreak: 0, scored: false }
     case 'tick':
-      return { ...s, timeLeft: Math.max(0, s.timeLeft - 1), elapsed: s.elapsed + 1 }
+      return { ...s, elapsed: s.elapsed + 1 }
     case 'point':
       return {
         ...s,
         streak: s.streak + 1,
         bestStreak: Math.max(s.bestStreak, s.streak + 1),
         scored: true,
-        score: s.score + (a.amount ?? 100),
+        score: s.score + a.amount,
         correct: s.correct + 1,
         flash: 'right',
       }
     case 'wrong':
       return { ...s, streak: 0, wrong: s.wrong + 1, flash: 'wrong' }
     case 'nextRound':
-      return { ...s, round: s.round + 1, timeLeft: a.seconds, elapsed: s.elapsed + 1, streak: s.scored ? s.streak : 0, scored: false }
+      return { ...s, round: s.round + 1, elapsed: s.elapsed + 1, streak: s.scored ? s.streak : 0, scored: false }
     case 'clearFlash':
       return { ...s, flash: null }
   }
@@ -95,7 +92,7 @@ function reducer(s: MatchState, a: Action): MatchState {
 export function Play() {
   const { slug } = useParams()
   const game = getGame(slug)
-  if (!game) return <Pending title="notFound.title" body="notFound.body" pose="stand" />
+  if (!game || !boardFor(game.slug)) return <Pending title="notFound.title" body="notFound.body" pose="stand" />
   return <PlayGame key={game.slug} game={game} />
 }
 
@@ -108,7 +105,7 @@ function PlayGame({ game }: { game: Game }) {
   const settings = useSettings()
   const reduced = useReducedMotion()
   const submitScore = useScores((s) => s.submit)
-  const board = boardFor(game.slug)
+  const board = boardFor(game.slug)!
 
   // Setup choices, kept in the URL so "Change setup" and reloads keep them
   const playable = game.modes.filter((m) => m !== 'room')
@@ -117,19 +114,18 @@ function PlayGame({ game }: { game: Game }) {
   const depthParam = params.get('depth') as Depth | null
   const depth: Depth = depthParam && ['shallow', 'mid', 'deep'].includes(depthParam) ? depthParam : settings.defaultDepth
 
-  // Games with their own board let players pick the match length
   const roundsParam = Number(params.get('rounds'))
-  const rounds = board ? (board.rounds.includes(roundsParam) ? roundsParam : board.defaultRounds) : ROUNDS
+  const rounds = board.rounds.includes(roundsParam) ? roundsParam : board.defaultRounds
   // A game's own choices, such as Iceberg Sum's operations
-  const optionsKey = board ? board.optionIds.map((id) => `${id}=${params.get(id) ?? ''}`).join('&') : ''
+  const optionsKey = board.optionIds.map((id) => `${id}=${params.get(id) ?? ''}`).join('&')
   const options: GameOptions = useMemo(
-    () => (board ? board.readOptions(Object.fromEntries(board.optionIds.map((id) => [id, params.get(id)])), depth) : {}),
+    () => board.readOptions(Object.fromEntries(board.optionIds.map((id) => [id, params.get(id)])), depth),
     // optionsKey stands in for the params it was built from
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [board, optionsKey, depth],
   )
-  // Best scores for those games are kept per match length and per choice, so a long match never beats a short one unfairly
-  const scoreKey = board ? [game.slug, rounds, board.scoreTag(options)].filter(Boolean).join('/') : game.slug
+  // Best scores are kept per match length and per choice, so a long match never beats a short one unfairly
+  const scoreKey = [game.slug, rounds, board.scoreTag(options)].filter(Boolean).join('/')
   const best = useScores((s) => s.best[scoreKey])
 
   const setParam = (k: string, v: string) => {
@@ -152,10 +148,7 @@ function PlayGame({ game }: { game: Game }) {
   // A fresh id per match, so a restarted match deals new rounds
   const [matchId, setMatchId] = useState(0)
   const [result, setResult] = useState<{ newBest: boolean; previousBest?: number } | null>(null)
-  const [match, dispatch] = useReducer(reducer, undefined, () =>
-    reducer({} as MatchState, { type: 'reset', seconds: ROUND_SECONDS[depth] }),
-  )
-  const seconds = ROUND_SECONDS[depth]
+  const [match, dispatch] = useReducer(reducer, undefined, () => reducer({} as MatchState, { type: 'reset' }))
   // Timers read the latest match through this ref instead of re-subscribing every second
   const matchRef = useRef(match)
   useEffect(() => {
@@ -177,7 +170,7 @@ function PlayGame({ game }: { game: Game }) {
   }
 
   const launch = () => {
-    dispatch({ type: 'reset', seconds })
+    dispatch({ type: 'reset' })
     setMatchId((n) => n + 1)
     // The arena opens at the top, even when Start sat further down the setup page
     window.scrollTo({ top: 0 })
@@ -233,21 +226,12 @@ function PlayGame({ game }: { game: Game }) {
     }
   }, [mode, best, depth, submitScore, scoreKey])
 
-  /* Round clock: when a round runs out, move on or finish */
+  /* Time played. Each game runs its own rounds and clocks */
   useEffect(() => {
     if (phase !== 'playing' || paused || howTo || confirmQuit) return
-    const id = window.setInterval(() => {
-      const m = matchRef.current
-      // A game with its own board runs its own rounds; the clock only counts time played
-      if (board) dispatch({ type: 'tick', seconds })
-      else if (m.timeLeft > 1) dispatch({ type: 'tick', seconds })
-      else if (m.round >= ROUNDS) {
-        dispatch({ type: 'tick', seconds })
-        finish()
-      } else dispatch({ type: 'nextRound', seconds })
-    }, 1000)
+    const id = window.setInterval(() => dispatch({ type: 'tick' }), 1000)
     return () => window.clearInterval(id)
-  }, [phase, paused, howTo, confirmQuit, seconds, finish, board])
+  }, [phase, paused, howTo, confirmQuit])
 
   useEffect(() => {
     if (!match.flash) return
@@ -273,17 +257,11 @@ function PlayGame({ game }: { game: Game }) {
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  const award = (amount?: number) => {
+  const award = (amount: number) => {
     dispatch({ type: 'point', amount })
     play('correct')
     buzzDevice(25)
   }
-  const miss = () => {
-    dispatch({ type: 'wrong' })
-    play('wrong')
-    buzzDevice(80)
-  }
-
   const quit = () => {
     setConfirmQuit(false)
     setPaused(false)
@@ -302,7 +280,7 @@ function PlayGame({ game }: { game: Game }) {
           depth={depth}
           onMode={(m) => setParam('mode', m)}
           onDepth={(d) => setParam('depth', d)}
-          roundChoices={board?.rounds}
+          roundChoices={board.rounds}
           rounds={rounds}
           onRounds={(n) => setParam('rounds', String(n))}
           board={board}
@@ -318,11 +296,10 @@ function PlayGame({ game }: { game: Game }) {
           game={game}
           players={players}
           match={match}
-          seconds={seconds}
           rounds={rounds}
-          single={board?.rounds.length === 1}
+          single={board.rounds.length === 1}
           board={
-            board?.Local && (
+            board.Local && (
               <board.Local
                 key={`${matchId}-${match.round}`}
                 depth={depth}
@@ -334,7 +311,7 @@ function PlayGame({ game }: { game: Game }) {
                 onWrong={() => dispatch({ type: 'wrong' })}
                 onNext={() => {
                   if (match.round >= rounds) return finish()
-                  dispatch({ type: 'nextRound', seconds })
+                  dispatch({ type: 'nextRound' })
                   // The next round starts at the top: Next often sits low on a phone, under a tall reveal
                   window.scrollTo({ top: 0 })
                 }}
@@ -343,10 +320,6 @@ function PlayGame({ game }: { game: Game }) {
           }
           onPause={() => setPaused(true)}
           onHowTo={() => setHowTo('pause')}
-          onPoint={award}
-          onWrong={miss}
-          onNextRound={() => (match.round >= rounds ? finish() : dispatch({ type: 'nextRound', seconds }))}
-          onEnd={finish}
           inert={phase === 'countdown'}
         />
       )}
@@ -366,10 +339,10 @@ function PlayGame({ game }: { game: Game }) {
           depth={depth}
           match={match}
           result={result}
-          rounds={board && board.rounds.length > 1 ? rounds : undefined}
-          single={board?.rounds.length === 1}
+          rounds={board.rounds.length > 1 ? rounds : undefined}
+          single={board.rounds.length === 1}
           totalRounds={rounds}
-          summary={board ? board.summary(options, t) : undefined}
+          summary={board.summary(options, t)}
           onAgain={launch}
           onSetup={() => setPhase('setup')}
         />
@@ -456,12 +429,12 @@ interface SetupProps {
   depth: Depth
   onMode: (m: Mode) => void
   onDepth: (d: Depth) => void
-  /** Match lengths to pick from, for games that have them */
-  roundChoices?: readonly number[]
+  /** Match lengths to pick from */
+  roundChoices: readonly number[]
   rounds: number
   onRounds: (n: number) => void
   /** The game's own board, whose own choices show under the depth */
-  board: BoardInfo | null
+  board: BoardInfo
   options: GameOptions
   onOption: (id: string, value: string) => void
   onStart: () => void
@@ -531,9 +504,9 @@ function Setup({ game, mode, depth, onMode, onDepth, roundChoices, rounds, onRou
             ]}
           />
 
-          {board && mode !== 'room' && <board.Options options={options} depth={depth} onChange={onOption} />}
+          {mode !== 'room' && <board.Options options={options} depth={depth} onChange={onOption} />}
 
-          {roundChoices && roundChoices.length > 1 && mode !== 'room' && (
+          {roundChoices.length > 1 && mode !== 'room' && (
             <Choice
               legend={t('play.rounds')}
               value={String(rounds)}
@@ -566,32 +539,24 @@ function Setup({ game, mode, depth, onMode, onDepth, roundChoices, rounds, onRou
   )
 }
 
-/* ---------- Arena: the HUD around where a game board will go ---------- */
+/* ---------- Arena: the top bar and score around the game's board ---------- */
 
 interface ArenaProps {
   game: Game
   players: Player[]
   match: MatchState
-  seconds: number
   rounds: number
   /** One round is always the whole match, so it isn't counted */
   single: boolean
-  /** The game's own board; without one the arena shows the placeholder board and preview controls */
-  board?: ReactNode
+  board: ReactNode
   inert: boolean
   onPause: () => void
   onHowTo: () => void
-  onPoint: () => void
-  onWrong: () => void
-  onNextRound: () => void
-  onEnd: () => void
 }
 
-function Arena({ game, players, match, seconds, rounds, single, board, inert, onPause, onHowTo, onPoint, onWrong, onNextRound, onEnd }: ArenaProps) {
+function Arena({ game, players, match, rounds, single, board, inert, onPause, onHowTo }: ArenaProps) {
   const t = useT()
-  const showTimer = useSettings((s) => s.showTimer)
   const colorAssist = useSettings((s) => s.colorAssist)
-  const low = match.timeLeft <= 10
   const headingRef = useRef<HTMLHeadingElement>(null)
   // When play starts, focus lands on the game so the next Tab reaches its controls
   useEffect(() => {
@@ -608,22 +573,6 @@ function Arena({ game, players, match, seconds, rounds, single, board, inert, on
             </h1>
             {!single && <span className="hud-round">{t('play.round', { n: Math.min(match.round, rounds), total: rounds })}</span>}
           </div>
-
-          {showTimer && !board && (
-            <div className="hud-timer" data-low={low || undefined} role="timer" aria-label={t('play.timeLeft')}>
-              <svg viewBox="0 0 36 36" aria-hidden="true">
-                <circle cx="18" cy="18" r="15" className="hud-timer-track" />
-                <circle
-                  cx="18"
-                  cy="18"
-                  r="15"
-                  className="hud-timer-fill"
-                  style={{ strokeDashoffset: `${94.25 * (1 - match.timeLeft / seconds)}` }}
-                />
-              </svg>
-              <span>{match.timeLeft}</span>
-            </div>
-          )}
 
           <div className="hud-actions">
             <button type="button" className="hud-btn" onClick={onHowTo} aria-label={t('play.howToPlay')}>
@@ -660,39 +609,7 @@ function Arena({ game, players, match, seconds, rounds, single, board, inert, on
           })}
         </ol>
 
-        {board ?? (
-        <>
-        <div className="board">
-          <div className="board-slab">
-            <GamePreview kind={game.preview} />
-          </div>
-          <div className="board-copy">
-            <h2>{t('play.arenaTitle', { game: game.name })}</h2>
-            <p>{t('play.arenaBody')}</p>
-          </div>
-        </div>
-
-        <div className="preview-bar" role="group" aria-label={t('play.preview')}>
-          <span className="preview-label">{t('play.preview')}</span>
-          <div className="preview-buttons">
-            <button type="button" className="btn btn-secondary" onClick={() => onPoint()}>
-              <Check aria-hidden="true" />
-              {t('play.addPoint', { name: players[0].name })}
-            </button>
-            <button type="button" className="btn btn-secondary" onClick={onWrong}>
-              <X aria-hidden="true" />
-              {t('play.wrong')}
-            </button>
-            <button type="button" className="btn btn-quiet" onClick={onNextRound}>
-              {t('play.nextRound')}
-            </button>
-            <button type="button" className="btn btn-quiet" onClick={onEnd}>
-              {t('play.endGame')}
-            </button>
-          </div>
-        </div>
-        </>
-        )}
+        {board}
 
         <p className="arena-keys">
           <Keycap>P</Keycap> {t('play.keyPause')}

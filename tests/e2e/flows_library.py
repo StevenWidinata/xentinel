@@ -43,10 +43,6 @@ with sync_playwright() as p:
     check('whole row opens detail', pg.url.endswith('/games/spin-floe'))
 
     check('detail title', pg.locator('h1').inner_text() == 'Spin Floe')
-    check('a built game says it is ready to play', pg.locator('.detail-built .built-tag[data-built]').inner_text() == 'Ready to play')
-    pg.goto(f'{base}/games/long-swim'); pg.wait_for_selector('.detail-built')
-    check('the last game is ready too', pg.locator('.detail-built').inner_text().strip() == 'Ready to play')
-    pg.go_back(); pg.wait_for_selector('h1:has-text("Spin Floe")')
     pg.locator('.line-next').scroll_into_view_if_needed()
     pg.click('.line-next')
     # The new page starts at the top as it arrives, not after the page animation (about 0.4 s) has played out scrolled down

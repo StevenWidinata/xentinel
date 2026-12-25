@@ -2,8 +2,7 @@ import { Link, useParams } from 'react-router'
 import { ArrowDown, ArrowLeft, ArrowUp, Clock } from 'lucide-react'
 import { GAMES, getGame, metresFor, type Mode } from '../data/games'
 import { GamePreview } from '../components/GamePreview'
-import { BuiltTag, DepthMark } from '../components/GameMeta'
-import { isBuilt } from '../games/built'
+import { DepthMark } from '../components/GameMeta'
 import { GROUP_ICON, MODES, MODE_ICON, playerRange, useGameCopy, usePlayersLabel } from '../lib/gameMeta'
 import { Pip } from '../components/Pip'
 import { useT } from '../i18n'
@@ -52,10 +51,6 @@ function Detail({ slug }: { slug: string }) {
           </p>
           <h1 id="game-title">{game.name}</h1>
           <p className="detail-lead">{copy.tagline}</p>
-          <p className="detail-built">
-            <BuiltTag slug={game.slug} />
-            {!isBuilt(game.slug) && <span>{t('game.notBuiltNote')}</span>}
-          </p>
           <div className="detail-actions">
             <Link className="btn btn-primary" to={`/play/${game.slug}`}>
               {t('game.play')}

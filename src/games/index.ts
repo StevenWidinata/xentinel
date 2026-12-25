@@ -50,10 +50,4 @@ const BOARDS: Record<string, BoardInfo> = {
 
 export const boardFor = (slug: string): BoardInfo | null => BOARDS[slug] ?? null
 
-/** A board that also plays in a room; the others use the room's buzzer board there */
-export const roomBoardFor = (slug: string): (BoardInfo & Required<Pick<BoardInfo, 'Room' | 'firstBoard'>>) | null => {
-  const b = BOARDS[slug]
-  return b?.Room && b.firstBoard ? (b as BoardInfo & Required<Pick<BoardInfo, 'Room' | 'firstBoard'>>) : null
-}
-
 export type { BoardInfo, GameOptions } from './types'

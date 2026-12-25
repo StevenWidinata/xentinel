@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 
 base = sys.argv[1]
 ALL = ['iceberg-sum', 'buzz-rush', 'card-current', 'cipher-sums', 'flicker-field', 'fold-lines', 'spin-floe',
-       'target-tide', 'sum-lattice', 'star-trace', 'hidden-floes', 'glint-grid', 'three-views', 'snapshot', 'ghost-maze', 'shard-rush', 'dossier', 'star-siege', 'echo-count', 'vault-run', 'floe-gambit']
+       'target-tide', 'sum-lattice', 'star-trace', 'hidden-floes', 'glint-grid', 'three-views', 'snapshot', 'ghost-maze', 'shard-rush', 'dossier', 'star-siege', 'echo-count', 'vault-run', 'floe-gambit', 'long-swim']
 slugs = sys.argv[2:] or ALL
 INIT = "localStorage.setItem('xentinel-settings', JSON.stringify({ state: { muted: true }, version: 1 }))"
 fails = 0

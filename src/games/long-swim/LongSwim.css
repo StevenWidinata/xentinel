@@ -74,6 +74,11 @@
   gap: var(--s-2);
 }
 
+/* Three choices: the last has the row to itself, so longer words fit */
+.ls-panel .br-choice:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
 /* ---------- The water ---------- */
 
 .ls-side {
@@ -228,6 +233,38 @@
   font-size: var(--step-1);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+/* ---------- In a room ----------
+   The room's own card holds it, in a narrower column: the clock, the question, the swimmers */
+.match-stage .ls-board {
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  text-align: start;
+}
+.match-stage .ls-side {
+  display: contents;
+}
+.match-stage .ls-check {
+  color: var(--text);
+}
+.match-stage .ls-panel {
+  order: 1;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.match-stage .ls-water {
+  order: 3;
+}
+.match-stage .ls-gone {
+  order: 4;
+  color: var(--text-2);
+}
+.match-stage .ls-gone:empty {
+  display: none;
 }
 
 @media (max-width: 900px) {

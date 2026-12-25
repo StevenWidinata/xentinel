@@ -14,7 +14,7 @@ import {
 export type RoomExit = 'kicked' | 'full' | 'closed' | 'empty' | null
 
 /** Something worth Pip saying out loud in the lobby or during play */
-export type RoomEvent = { kind: 'join' | 'leave' | 'buzz' | 'host' | 'right' | 'wrong'; name: string; id: number; at: number }
+export type RoomEvent = { kind: 'join' | 'leave' | 'buzz' | 'host'; name: string; id: number; at: number }
 
 export interface HostedRoom {
   game: string
@@ -127,15 +127,6 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
     transport.current?.send('state', { from: me.id, state: next })
   }, [adopt, me.id])
 
-  /* Host rules, applied to a buzz from any phone including the host's own */
-  const handleBuzz = useCallback((from: string) => {
-    publish((s) => {
-      const present = membersRef.current.some((m) => m.id === from)
-      if (s.phase !== 'playing' || s.buzzed || s.lockedOut.includes(from) || s.kicked.includes(from) || !present) return s
-      return { ...s, buzzed: from }
-    })
-  }, [publish])
-
   // Connect, listen, and leave cleanly
   useEffect(() => {
     if (!roomsBackend) return
@@ -156,16 +147,19 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
       const cur = stateRef.current
       const iAmHost = cur?.hostId === me.id
       if (msg.event === 'hello') {
-        if (iAmHost) transport.current?.send('state', { from: me.id, state: cur })
+        // A host who reloads has lost the room: whoever has been here longest hands it back
+        const others = membersRef.current.filter((m) => m.id !== msg.data.from)
+        const handBack = cur?.hostId === msg.data.from && others[0]?.id === me.id
+        if (iAmHost || (cur && handBack)) transport.current?.send('state', { from: me.id, state: cur })
       } else if (msg.event === 'state') {
         const next = (msg.data as Message<'state'>).state
-        // Only the phone a state names as host may send it, and only newer state counts
-        if (next.hostId !== msg.data.from) return
+        // Only the phone a state names as host may send it, unless this phone is that host, just
+        // back with nothing; and only newer state counts
+        const mineBack = !cur && next.hostId === me.id
+        if (next.hostId !== msg.data.from && !mineBack) return
         if (cur && next.rev <= cur.rev) return
         gotState = true
         adopt(next)
-      } else if (msg.event === 'buzz') {
-        if (iAmHost) handleBuzz(msg.data.from)
       } else if (msg.event === 'game') {
         for (const fn of gameListeners.current) fn(msg.data as Message<'game'>)
       }
@@ -220,7 +214,7 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
       void transport.current?.leave()
       transport.current = null
     }
-  }, [code, me, seat, adopt, handleBuzz, say])
+  }, [code, me, seat, adopt, say])
 
   // If the host is gone for a while, whoever has been here longest takes over
   useEffect(() => {
@@ -273,8 +267,8 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
   useEffect(() => () => window.clearTimeout(countdownTimer.current), [])
 
   const actions = useMemo(() => ({
-    /** A game with its own board brings its own round count; the others keep five */
-    setGame: (game: string, rounds = 5) => publish((s) => ({ ...s, game, rounds, options: undefined })),
+    /** Every game brings its own round count */
+    setGame: (game: string, rounds: number) => publish((s) => ({ ...s, game, rounds, options: undefined })),
     /** A game's own choices, such as Iceberg Sum's operations; each game reads them through its own checks */
     setOption: (id: string, value: string) => publish((s) => ({ ...s, options: { ...s.options, [id]: value } })),
     setRounds: (rounds: number) => publish((s) => ({ ...s, rounds: Math.max(1, Math.min(20, rounds)) })),
@@ -288,8 +282,8 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
         delete scores[who]
         return { ...s, kicked: [...s.kicked, who].slice(-60), scores, buzzed: s.buzzed === who ? null : s.buzzed }
       }),
-    /** Starts the match; a game with its own board passes the board's first state, what scores start at, and its teams */
-    start: (board?: unknown, startScore = 0, teams?: Teams) => {
+    /** Starts the match; a game passes its board's first state, what scores start at, and its teams */
+    start: (board: unknown, startScore = 0, teams?: Teams) => {
       publish((s) => ({
         ...s,
         board,
@@ -305,35 +299,17 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
         publish((s) => (s.phase === 'countdown' ? { ...s, phase: 'playing' } : s))
       }, 3200)
     },
-    buzz: () => {
-      const s = stateRef.current
-      if (!s) return
-      if (s.hostId === me.id) handleBuzz(me.id)
-      else transport.current?.send('buzz', { from: me.id })
-    },
-    judge: (right: boolean) => {
-      const s = stateRef.current
-      const who = membersRef.current.find((m) => m.id === s?.buzzed)
-      publish((st) => {
-        if (!st.buzzed) return st
-        if (right) return { ...st, scores: { ...st.scores, [st.buzzed]: (st.scores[st.buzzed] ?? 0) + 100 }, buzzed: null, lockedOut: [] }
-        return { ...st, lockedOut: [...st.lockedOut, st.buzzed], buzzed: null }
-      })
-      if (who) say({ kind: right ? 'right' : 'wrong', name: who.name })
-    },
-    nextRound: () =>
-      publish((s) => (s.round >= s.rounds ? { ...s, phase: 'results', buzzed: null } : { ...s, round: s.round + 1, buzzed: null, lockedOut: [] })),
     end: () => publish((s) => ({ ...s, phase: 'results', buzzed: null })),
     // A match played as one team says nothing about how to split a bigger room
     backToLobby: () => publish((s) => ({ ...s, teams: isRace(s.teams) ? s.teams : undefined, phase: 'lobby', round: 0, scores: {}, buzzed: null, lockedOut: [], board: undefined })),
     /** Host only: a game changes the room (its board, scores, round) and every phone follows */
     update: (change: (s: RoomState) => RoomState) => publish(change),
     close: () => publish((s) => ({ ...s, phase: 'closed' })),
-    /** For games in later phases: send a move or an update to every phone */
+    /** Sends a move or an update to every phone */
     sendGame: (type: string, data: unknown) => transport.current?.send('game', { from: me.id, type, data }),
-  }), [publish, handleBuzz, me.id, say])
+  }), [publish, me.id])
 
-  /** For games in later phases: hear every other phone's game messages */
+  /** Hears every other phone's game messages */
   const onGame = useCallback((fn: GameListener) => {
     gameListeners.current.add(fn)
     return () => void gameListeners.current.delete(fn)

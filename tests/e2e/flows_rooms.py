@@ -63,7 +63,7 @@ def join(ctx, code, name):
 with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={'width': 1280, 'height': 900}, locale='en-US')
-    ctx.add_init_script("localStorage.setItem('xentinel-settings', JSON.stringify({state: {muted: true}, version: 1}))")
+    ctx.add_init_script("if (!localStorage.getItem('xentinel-settings')) localStorage.setItem('xentinel-settings', JSON.stringify({state: {muted: true}, version: 1}))")
 
     # Opening needs a name
     host = open_page(ctx)
@@ -103,30 +103,22 @@ with sync_playwright() as p:
     host.wait_for_timeout(5000)
     check('removed player leaves the list', host.locator('.seat-name', has_text='Cai').count() == 0)
 
-    # Start: countdown, then the buzzer round on both phones
+    # Start: countdown, then the same game on both phones
     host.click('button:has-text("Start game")')
     check('countdown shows', wait_phase(budi, 'countdown', 3000))
     check('play begins', wait_phase(budi, 'playing', 6000) and wait_phase(host, 'playing', 2000))
-    check('round counter', 'Round 1 of 5' in budi.locator('.match-head p').inner_text())
+    check('both phones get the board', eventually(host, lambda: host.locator('.ls-lane').count() == 2 and budi.locator('.ls-lane').count() == 2))
+    check('only the host can end it', budi.locator('button:has-text("End game")').count() == 0)
 
-    budi.locator('.buzzer').dispatch_event('pointerdown')
-    host.wait_for_timeout(500)
-    check('host sees who buzzed first', 'Budi buzzed first' in host.locator('.match-status').inner_text())
-    check('guest sees their own buzz', 'You buzzed first' in budi.locator('.match-status').inner_text())
-    check('buzzer locks for everyone else', host.locator('.buzzer').is_disabled())
-    host.click('.judge-right')
-    budi.wait_for_timeout(500)
-    check('right answer scores on the guest phone', budi.locator('.seat', has_text='Budi').locator('.seat-score').inner_text() == '100 pts')
-
-    # Space buzzes too; a wrong answer locks that player out for the question
-    host.locator('body').click(position={'x': 5, 'y': 400})
-    host.keyboard.press('Space')
-    budi.wait_for_timeout(500)
-    check('host can buzz with Space', 'Ana buzzed first' in budi.locator('.match-status').inner_text())
-    host.click('.judge-wrong')
-    host.wait_for_timeout(400)
-    check('wrong answer locks out the player', 'Locked out' in host.locator('.match-status').inner_text() and host.locator('.buzzer').is_disabled())
-    check('others can still buzz', not budi.locator('.buzzer').is_disabled())
+    # The host reloads in the middle: the other phone hands the match back
+    host.reload()
+    check('a host who reloads is back in the match, still hosting', wait_phase(host, 'playing', 8000) and host.locator('button:has-text("End game")').count() == 1 and host.locator('.ls-lane').count() == 2)
+    # Budi answers until one counts: the number keys pick a choice
+    for k in '12341234':
+        budi.keyboard.press(k); budi.wait_for_timeout(400)
+        if budi.locator('.ls-lane[data-me] .ls-count').evaluate('e => e.firstChild.textContent') != '0': break
+        eventually(budi, lambda: budi.locator('.ls-foot .ls-note').inner_text() == '')
+    check('an answer scores on the host phone', eventually(host, lambda: ' right' in host.locator('.room-scores .seat', has_text='Budi').inner_text() and '0 right' not in host.locator('.room-scores .seat', has_text='Budi').inner_text()))
 
     host.click('button:has-text("End game")')
     check('results on the guest', wait_phase(budi, 'results'))

@@ -16,7 +16,7 @@ import { CODE_RE, NAME_MAX, cleanName, makeCode, type Member, type RoomState, ty
 import { TWO_TEAMS_FROM, isRace, shuffleTeams, teamScore, teamsOf, type Teams } from '../rooms/teams'
 import { roomsBackend } from '../rooms/transport'
 import { rememberHosting, useRoom, type RoomEvent } from '../rooms/useRoom'
-import { roomBoardFor as boardFor } from '../games'
+import { boardFor } from '../games'
 import { signed } from '../lib/score'
 import type { PipLine } from '../games/types'
 import './Rooms.css'
@@ -318,8 +318,6 @@ const EVENT_LINE: Record<RoomEvent['kind'], TKey> = {
   join: 'rooms.pipJoin',
   leave: 'rooms.pipLeave',
   buzz: 'rooms.pipBuzz',
-  right: 'rooms.pipRight',
-  wrong: 'rooms.pipWrong',
   host: 'rooms.pipHostChange',
 }
 
@@ -340,9 +338,7 @@ function RoomView({ code, onLeave }: { code: string; onLeave: () => void }) {
     if (event.kind === 'buzz') {
       play('buzz')
       buzzDevice()
-    } else if (event.kind === 'right') play('correct')
-    else if (event.kind === 'wrong') play('wrong')
-    else if (event.kind === 'join') play('tap')
+    } else if (event.kind === 'join') play('tap')
   }, [event, t])
 
   let body
@@ -409,7 +405,7 @@ function RoomPip({ room, idle, pose = 'stand', game }: { room: Room; idle: strin
     )
   }
   const line = e ? t(EVENT_LINE[e.kind], { name: e.name }) : idle
-  const shownPose: PipPose = e?.kind === 'right' ? 'cheer' : e?.kind === 'wrong' ? 'think' : e?.kind === 'join' ? 'wave' : pose
+  const shownPose: PipPose = e?.kind === 'join' ? 'wave' : pose
   return (
     <div className="room-pip" aria-hidden="true">
       <SpeechBubble line={line} lineKey={e?.id ?? 'idle'} tail="down" />
@@ -418,6 +414,16 @@ function RoomPip({ room, idle, pose = 'stand', game }: { room: Room; idle: strin
       </div>
     </div>
   )
+}
+
+const SCORE_IN = { points: 'rooms.points', stars: 'rooms.stars', answers: 'rooms.answers' } as const satisfies Record<string, TKey>
+
+/** The players still here, first place first: by the game's own order, or by score */
+function placed(room: Room, state: RoomState) {
+  const list = room.members.filter((m) => m.id in state.scores)
+  const order = boardFor(state.game)?.order?.(state)
+  if (order) return list.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+  return list.sort((a, b) => (state.scores[b.id] ?? 0) - (state.scores[a.id] ?? 0))
 }
 
 const TEAM_NAME = ['rooms.teamA', 'rooms.teamB'] as const satisfies readonly TKey[]
@@ -441,7 +447,7 @@ function PlayerRow({ m, room, score, teams }: { m: Member; room: Room; score?: n
           <span className="visually-hidden">{t('rooms.host')}</span>
         </span>
       )}
-      {score !== undefined && <span className="seat-score">{t(boardFor(room.state?.game ?? '')?.scoreIn === 'stars' ? 'rooms.stars' : 'rooms.points', { n: signed(score) })}</span>}
+      {score !== undefined && <span className="seat-score">{t(SCORE_IN[boardFor(room.state?.game ?? '')?.scoreIn ?? 'points'], { n: signed(score) })}</span>}
       {room.isHost && teams && (
         <button type="button" className="seat-swap" aria-label={t('rooms.toTeam', { name: m.name, team: t(TEAM_NAME[teams[m.id] ? 0 : 1]) })} onClick={() => room.actions.setTeams({ ...teams, [m.id]: teams[m.id] ? 0 : 1 })}>
           <ArrowLeftRight aria-hidden="true" />
@@ -497,6 +503,8 @@ function Lobby({ code, room, onLeave }: { code: string; room: Room; onLeave: () 
   const state = room.state!
   const game = getGame(state.game) ?? roomGames[0]
   const board = boardFor(game.slug)
+  // One round is always the whole match, so there is nothing to pick or count
+  const single = board?.rounds.length === 1
   const { sizes } = sizesFor(game.slug)
   const [copied, setCopied] = useState<null | 'code' | 'link'>(null)
   const invite = `${window.location.origin}/rooms?join=${code}`
@@ -533,7 +541,7 @@ function Lobby({ code, room, onLeave }: { code: string; room: Room; onLeave: () 
           <p className="lobby-game">
             {game.name}
             <span>{t(`depth.${state.depth}`)}</span>
-            {board && <span>{state.rounds === 1 ? t('rooms.roundsOne') : t('rooms.roundsCount', { n: state.rounds })}</span>}
+            {!single && <span>{state.rounds === 1 ? t('rooms.roundsOne') : t('rooms.roundsCount', { n: state.rounds })}</span>}
             {board && (
               <span translate="no">{board.summary(board.readOptions(state.options), t)}</span>
             )}
@@ -617,7 +625,7 @@ function Lobby({ code, room, onLeave }: { code: string; room: Room; onLeave: () 
                 <label htmlFor="lobby-game" className="ctl-label">
                   {t('rooms.game')}
                 </label>
-                <select id="lobby-game" className="select" value={state.game} onChange={(e) => room.actions.setGame(e.target.value, boardFor(e.target.value)?.defaultRounds)}>
+                <select id="lobby-game" className="select" value={state.game} onChange={(e) => room.actions.setGame(e.target.value, boardFor(e.target.value)!.defaultRounds)}>
                   {roomGames.map((g) => (
                     <option key={g.slug} value={g.slug}>
                       {g.name}
@@ -636,7 +644,7 @@ function Lobby({ code, room, onLeave }: { code: string; room: Room; onLeave: () 
                 ]}
               />
               {board && <board.Options options={board.readOptions(state.options, state.depth)} depth={state.depth} onChange={room.actions.setOption} />}
-              {board && (
+              {board && !single && (
                 <Choice
                   legend={t('play.rounds')}
                   value={String(state.rounds)}
@@ -679,9 +687,7 @@ function Lobby({ code, room, onLeave }: { code: string; room: Room; onLeave: () 
 
 function Scoreboard({ room, state }: { room: Room; state: RoomState }) {
   const t = useT()
-  const ranked = room.members
-    .filter((m) => m.id in state.scores)
-    .sort((a, b) => (state.scores[b.id] ?? 0) - (state.scores[a.id] ?? 0))
+  const ranked = placed(room, state)
   const race = !!boardFor(state.game)?.teams && isRace(state.teams)
   return (
     <div className="lobby-players room-scores">
@@ -739,13 +745,8 @@ function Match({ room, onLeave }: { room: Room; onLeave: () => void }) {
   const game = getGame(state.game) ?? roomGames[0]
   const board = boardFor(game.slug)
   const playing = state.phase === 'playing'
-  const iAmIn = room.me.id in state.scores
-  const locked = state.lockedOut.includes(room.me.id)
-  const buzzer = room.members.find((m) => m.id === state.buzzed)
-  const canBuzz = !board && playing && iAmIn && !state.buzzed && !locked
   const [pip, setPip] = useState<TimedLine | null>(null)
   const onPip = useCallback((l: PipLine) => setPip((p) => (p?.key === l.key && p.text === l.text ? p : { ...l, at: Date.now() })), [])
-  const lastQuestion = state.round >= state.rounds
 
   // The lobby or a long reveal may leave a phone scrolled past the board, with the clock
   // already running: a match and each of its rounds start with the board in view
@@ -755,29 +756,12 @@ function Match({ room, onLeave }: { room: Room; onLeave: () => void }) {
     if (el && el.getBoundingClientRect().top < parseFloat(getComputedStyle(el).scrollMarginTop)) el.scrollIntoView({ block: 'start', behavior: 'instant' })
   }, [playing, state.round])
 
-  // Space buzzes, unless focus is in a field or on another control
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.code !== 'Space' || e.repeat) return
-      const el = e.target as HTMLElement
-      if (el.closest('input, select, textarea, button, a')) return
-      e.preventDefault()
-      if (canBuzz) room.actions.buzz()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [canBuzz, room.actions])
-
-  let status = t('rooms.waitingBuzz')
-  if (buzzer) status = buzzer.id === room.me.id ? t('rooms.youBuzzed') : t('rooms.buzzedFirst', { name: buzzer.name })
-  else if (locked) status = t('rooms.lockedOut')
-
   return (
     <section className="match" aria-labelledby="match-title">
       <header className="match-head">
         <div>
           <h1 id="match-title">{game.name}</h1>
-          <p>{t('rooms.round', { n: state.round, total: state.rounds })}</p>
+          {board && board.rounds.length > 1 && <p>{t('rooms.round', { n: state.round, total: state.rounds })}</p>}
         </div>
         <LeaveButton room={room} onLeave={onLeave} />
       </header>
@@ -785,71 +769,18 @@ function Match({ room, onLeave }: { room: Room; onLeave: () => void }) {
       <div className="match-grid">
         <div ref={stageRef} className="match-stage">
           {state.phase === 'countdown' && room.countdownFrom && <Countdown from={room.countdownFrom} />}
-          {board ? (
-            <>
-              <board.Room room={room} onPip={onPip} />
-              {room.isHost && (
-                <div className="judge" role="group" aria-label={t('rooms.judge')}>
-                  <button type="button" className="btn btn-quiet" onClick={room.actions.end}>
-                    {t('rooms.endGame')}
-                  </button>
-                </div>
-              )}
-            </>
-          ) : (
-          <>
-          <p className="match-note">{t('rooms.buzzerNote', { game: game.name })}</p>
-
-          <p className="match-status" data-state={buzzer ? 'buzzed' : locked ? 'locked' : 'open'}>
-            {status}
-          </p>
-
-          {iAmIn && (
-            <button
-              type="button"
-              className="buzzer"
-              disabled={!canBuzz}
-              data-mine={buzzer?.id === room.me.id || undefined}
-              onPointerDown={(e) => {
-                // Pointer down, not click: on a phone every millisecond counts
-                if (!canBuzz) return
-                e.preventDefault()
-                room.actions.buzz()
-              }}
-              onClick={(e) => {
-                // Keyboard activation still works through click
-                if (e.detail === 0 && canBuzz) room.actions.buzz()
-              }}
-            >
-              {t('rooms.buzz')}
-            </button>
-          )}
-          {iAmIn && <p className="ctl-hint buzzer-hint">{t('rooms.buzzKey')}</p>}
-
+          {board && <board.Room room={room} onPip={onPip} />}
           {room.isHost && (
-            <div className="judge" role="group" aria-label={t('rooms.judge')}>
-              <button type="button" className="btn btn-secondary judge-right" disabled={!state.buzzed} onClick={() => room.actions.judge(true)}>
-                <Check aria-hidden="true" />
-                {t('rooms.right')}
-              </button>
-              <button type="button" className="btn btn-secondary judge-wrong" disabled={!state.buzzed} onClick={() => room.actions.judge(false)}>
-                <X aria-hidden="true" />
-                {t('rooms.wrong')}
-              </button>
-              <button type="button" className="btn btn-quiet" disabled={!playing} onClick={room.actions.nextRound}>
-                {lastQuestion ? t('rooms.showResults') : t('rooms.nextQuestion')}
-              </button>
+            <div className="judge">
               <button type="button" className="btn btn-quiet" onClick={room.actions.end}>
                 {t('rooms.endGame')}
               </button>
             </div>
           )}
-          </>
-          )}
         </div>
 
         <div className="match-side">
-          <RoomPip room={room} idle={t('rooms.waitingBuzz')} game={board ? pip : null} />
+          <RoomPip room={room} idle={game.name} game={pip} />
           <Scoreboard room={room} state={state} />
         </div>
       </div>
@@ -860,9 +791,10 @@ function Match({ room, onLeave }: { room: Room; onLeave: () => void }) {
 function Results({ room, onLeave }: { room: Room; onLeave: () => void }) {
   const t = useT()
   const state = room.state!
-  const ranked = room.members.filter((m) => m.id in state.scores).sort((a, b) => (state.scores[b.id] ?? 0) - (state.scores[a.id] ?? 0))
+  const ranked = placed(room, state)
   const top = ranked[0] ? (state.scores[ranked[0].id] ?? 0) : 0
-  const winners = ranked.filter((m) => (state.scores[m.id] ?? 0) === top)
+  // A game with its own order has one winner; otherwise a shared top score is a tie
+  const winners = boardFor(state.game)?.order ? ranked.slice(0, 1) : ranked.filter((m) => (state.scores[m.id] ?? 0) === top)
   let headline = winners.length === 1 ? t('rooms.winner', { name: winners[0].name }) : t('rooms.tie')
   if (boardFor(state.game)?.teams) {
     const [a, b] = TEAMS.map((k) => teamScore(k, state.teams ?? {}, state.scores))

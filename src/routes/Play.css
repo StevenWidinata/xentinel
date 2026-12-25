@@ -93,13 +93,9 @@
 }
 .hud-inner {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   height: 100%;
-}
-/* No round clock in the middle: the buttons still sit at the end, and the name gets the room */
-.hud-inner:not(:has(.hud-timer)) {
-  grid-template-columns: minmax(0, 1fr) auto;
 }
 .hud-title {
   display: grid;
@@ -119,43 +115,6 @@
   color: var(--text-3);
   font-size: var(--step--1);
   font-variant-numeric: tabular-nums;
-}
-.hud-timer {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-}
-.hud-timer svg {
-  position: absolute;
-  inset: 0;
-  transform: rotate(-90deg);
-}
-.hud-timer-track {
-  fill: none;
-  stroke: var(--line-strong);
-  stroke-width: 3;
-}
-.hud-timer-fill {
-  fill: none;
-  stroke: var(--text);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-dasharray: 94.25;
-  transition: stroke-dashoffset 1s linear;
-}
-.hud-timer span {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: var(--step-1);
-  font-variant-numeric: tabular-nums;
-}
-.hud-timer[data-low] .hud-timer-fill {
-  stroke: var(--red);
-}
-.hud-timer[data-low] span {
-  color: var(--accent-text);
 }
 .hud-actions {
   display: flex;
@@ -271,59 +230,7 @@
   stroke-width: 3;
 }
 
-/* Where the game board will live */
-.board {
-  display: grid;
-  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
-  align-items: center;
-  gap: var(--s-10);
-  min-height: 360px;
-  padding: var(--s-8);
-  border: 1.5px dashed var(--line-strong);
-  border-radius: var(--r-panel);
-  background: color-mix(in oklab, var(--panel) 55%, transparent);
-}
-.board-slab {
-  padding: var(--s-6);
-  border-radius: var(--r-panel);
-  background: linear-gradient(170deg, var(--tile-hi), var(--tile-lo) 85%);
-  box-shadow:
-    inset 0 2px 0 rgb(255 255 255 / 0.9),
-    inset 0 -6px 0 var(--tile-edge);
-}
-.board-copy h2 {
-  font-size: var(--step-2);
-  line-height: 1.2;
-}
-.board-copy p {
-  margin-top: var(--s-2);
-  max-width: 48ch;
-  color: var(--text-2);
-}
 
-.preview-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s-3) var(--s-4);
-  padding: var(--s-4);
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--panel);
-}
-.preview-label {
-  color: var(--text-3);
-  font-size: var(--step--1);
-}
-.preview-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-2);
-}
-.preview-buttons .btn {
-  min-height: 40px;
-  font-size: var(--step--1);
-}
 .arena-keys {
   display: flex;
   align-items: center;
@@ -594,15 +501,6 @@
   }
   .setup-card {
     padding: var(--s-6);
-  }
-  .board {
-    grid-template-columns: 1fr;
-    gap: var(--s-5);
-    padding: var(--s-5);
-    min-height: 0;
-  }
-  .board-slab {
-    max-width: 320px;
   }
   .results-card {
     grid-template-columns: 1fr;

@@ -1,5 +1,7 @@
 import type { BoardInfo } from '../types'
 import { SwimRound } from './LocalRound'
+import { SwimRoomRound } from './RoomRound'
+import { firstBoard, readBoard, standings } from './room'
 import { kindsKey, readSwimOptions, writeSwimOptions } from './logic'
 import { SwimOptionsControls } from './Options'
 import { KINDS } from './questions'
@@ -21,4 +23,9 @@ export const longSwim: BoardInfo = {
   },
   Options: SwimOptionsControls,
   Local: SwimRound,
+  Room: SwimRoomRound,
+  firstBoard,
+  scoreIn: 'answers',
+  // The last one in the water wins, even level on answers or behind someone who dropped out
+  order: (state) => standings(readBoard(state)?.swimmers ?? []).map((x) => x.id),
 }

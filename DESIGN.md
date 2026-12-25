@@ -80,6 +80,7 @@ There are two themes: **Deep** (default, dark water) and **Ice** (daylight shall
 - Whoever would leave if the checkpoint were now has their count on sand yellow. The question card says it in words when it is you, with the name to pass.
 - A miss shows the right answer for as long as you wait.
 - On phones the clock and the question come first and fit the first screen; the swimmers follow below.
+- Rooms use that same order in one column. Past eight swimmers the lanes show the top, whoever is around you, and the bottom; the scoreboard lists everyone. Someone who leaves can stay and watch.
 
 ## Rules
 

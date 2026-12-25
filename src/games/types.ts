@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import type { PipPose } from '../components/Pip'
 import type { useT } from '../i18n'
 import type { useRoom } from '../rooms/useRoom'
+import type { RoomState } from '../rooms/protocol'
 import type { Depth } from '../store/settings'
 
 /* What every game with its own board hands the play screen and the rooms */
@@ -59,14 +60,15 @@ export interface BoardInfo {
   Options: ComponentType<OptionsProps>
   /** Games played only in rooms, such as Buzz Rush, leave this out */
   Local?: ComponentType<LocalRoundProps>
-  /** Games not yet built for rooms leave these out, and play on the buzzer board in a room */
-  Room?: ComponentType<RoomRoundProps>
+  Room: ComponentType<RoomRoundProps>
   /** A room's shared board as a match starts */
-  firstBoard?: () => unknown
+  firstBoard: () => unknown
   /** Races two teams in a room, from four players up; everyone on a team scores the same */
   teams?: true
   /** What everyone's score starts at in a room; 0 when left out */
   startScore?: number
   /** What a room's scores count, when it isn't points */
-  scoreIn?: 'stars'
+  scoreIn?: 'stars' | 'answers'
+  /** Who placed where in a room, first place first, when that isn't simply the score */
+  order?: (state: RoomState) => string[]
 }

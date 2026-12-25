@@ -1,6 +1,6 @@
 import type { Depth } from '../../store/settings'
 import { RIVALS, answer, keeps, leaving, legMs, newSwim, ranked, rivalSwims, standingAt, type Leg, type Standing, type Swim } from './logic'
-import { QUESTIONS, choiceCount, questionAt, type Kind } from './questions'
+import { QUESTIONS, choiceCount, questionAt, type Kind, type Question } from './questions'
 
 /*
   A swim against the penguins, step by step: plain functions from one state to the next.
@@ -46,9 +46,9 @@ export const standings = (m: Match): Standing[] => [
 ]
 /** Those still in the water, first place first */
 export const field = (m: Match) => ranked(standings(m).filter((s) => !m.out[s.id]))
-export const waiting = (m: Match) => m.now < m.me.wait
+export const waiting = (m: Pick<Match, 'now' | 'me'>) => m.now < m.me.wait
 /** The question on screen: a missed one stays up while you wait */
-export const shownAt = (m: Match) => (waiting(m) ? m.me.i - 1 : m.me.i)
+export const shownAt = (m: Pick<Match, 'now' | 'me'>) => (waiting(m) ? m.me.i - 1 : m.me.i)
 
 const place = (m: Match) => field(m).findIndex((s) => s.id === ME) + 1
 
@@ -68,13 +68,20 @@ export function tick(m: Match, dt: number): Match {
   return n
 }
 
-export function choose(m: Match, choice: number): Match {
-  if (m.end || waiting(m) || m.now - m.since < GUARD_MS || m.me.i >= QUESTIONS) return m
-  const q = questionAt(m.depth, m.seed, m.me.i, m.kinds)
-  if (choice < 0 || choice >= choiceCount(q)) return m
+type Swimming = Pick<Match, 'me' | 'since' | 'picked'>
+
+/** One tap on the question open now, alone or in a room; the same thing back if it doesn't count */
+export function tap<T extends Swimming>(p: T, q: Question | null, choice: number, now: number): T {
+  if (!q || now < p.me.wait || now - p.since < GUARD_MS || p.me.i >= QUESTIONS || choice < 0 || choice >= choiceCount(q)) return p
   const right = choice === q.answer
-  const me = answer(m.me, right, m.now)
-  return { ...m, me, picked: { choice, right }, since: right ? m.now : me.wait, missed: m.missed + (right ? 0 : 1) }
+  const me = answer(p.me, right, now)
+  return { ...p, me, picked: { choice, right }, since: right ? now : me.wait }
+}
+
+export function choose(m: Match, choice: number): Match {
+  if (m.end || m.me.i >= QUESTIONS) return m
+  const next = tap(m, questionAt(m.depth, m.seed, m.me.i, m.kinds), choice, m.now)
+  return next === m || next.picked!.right ? next : { ...next, missed: m.missed + 1 }
 }
 
 /** Out of the water by choice; the count stands */
