@@ -60,7 +60,7 @@ with sync_playwright() as p:
                 if action == 'PAUSED':
                     pg.keyboard.press('p'); pg.wait_for_timeout(300)
                 if action == 'RESULTS':
-                    pg.click('text=End game'); pg.wait_for_timeout(400)
+                    pg.click('text=Stop here'); pg.click('text=Stop and keep my score'); pg.click('text=See results'); pg.wait_for_timeout(400)
             elif action == 'JOINERR':
                 pg.fill('#join-code', 'ab'); pg.click('text=Join room'); pg.wait_for_timeout(200)
             elif action == 'RESET':

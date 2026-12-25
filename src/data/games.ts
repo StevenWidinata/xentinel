@@ -661,17 +661,17 @@ export const GAMES: Game[] = [
       en: {
         tagline: 'Five hundred quick questions. The fewest answers at each checkpoint is out.',
         steps: [
-          'Answer as many questions as you can, at your own pace.',
-          'Every 15 minutes there is a checkpoint.',
-          'The swimmer with the fewest answers leaves. Last one in the water wins.',
+          'Answer as many quick questions as you can, at your own pace. A wrong answer makes you wait.',
+          'You pick how far apart the checkpoints are, from 1 minute to 15. There are at most six.',
+          'At each one, those with the fewest right answers leave. The last one in the water wins.',
         ],
       },
       id: {
         tagline: 'Lima ratus soal singkat. Jawaban paling sedikit di tiap checkpoint tersingkir.',
         steps: [
-          'Jawab sebanyak mungkin soal, sesuai kecepatanmu.',
-          'Setiap 15 menit ada checkpoint.',
-          'Perenang dengan jawaban paling sedikit keluar. Yang terakhir bertahan menang.',
+          'Jawab sebanyak mungkin soal singkat, sesuai kecepatanmu. Jawaban salah membuatmu menunggu.',
+          'Kamu memilih jarak antar checkpoint, dari 1 sampai 15 menit. Paling banyak ada enam.',
+          'Di tiap checkpoint, yang jawaban benarnya paling sedikit keluar. Yang terakhir di air menang.',
         ],
       },
     },

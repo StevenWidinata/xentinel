@@ -6,6 +6,7 @@ import { dossier } from './dossier'
 import { echoCount } from './echo-count'
 import { flickerField } from './flicker-field'
 import { floeGambit } from './floe-gambit'
+import { longSwim } from './long-swim'
 import { foldLines } from './fold-lines'
 import { ghostMaze } from './ghost-maze'
 import { glintGrid } from './glint-grid'
@@ -43,6 +44,7 @@ const BOARDS: Record<string, BoardInfo> = {
   'echo-count': echoCount,
   'vault-run': vaultRun,
   'floe-gambit': floeGambit,
+  'long-swim': longSwim,
   'star-siege': starSiege,
 }
 

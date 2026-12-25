@@ -2,6 +2,12 @@ import sys, json
 from playwright.sync_api import sync_playwright
 
 base = sys.argv[1]
+ANSWER = """() => {
+  const el = document.querySelector('.ls-panel [role=group]')
+  let f = el[Object.keys(el).find(k => k.startsWith('__reactFiber'))]
+  while (f && !(f.memoizedProps && f.memoizedProps.q && f.memoizedProps.q.form)) f = f.return
+  return f.memoizedProps.q.answer
+}"""
 errors, results = [], []
 
 def check(name, cond):
@@ -78,26 +84,34 @@ with sync_playwright() as p:
         pg.click('dialog[open] .dialog-actions .btn-primary'); pg.wait_for_timeout(120)
     pg.wait_for_timeout(300)
     check('how to play leads into the game', pg.locator('.hud').count() == 1)
-    t0 = int(pg.locator('.hud-timer span').inner_text()); pg.wait_for_timeout(2200)
-    t1 = int(pg.locator('.hud-timer span').inner_text())
+    clock = lambda: sum(int(n) * k for n, k in zip(pg.locator('.ls-clock').inner_text().split(':'), (60, 1)))
+    t0 = clock(); pg.wait_for_timeout(2200)
+    t1 = clock()
     check('timer counts down', t1 < t0)
     pg.keyboard.press('p'); pg.wait_for_timeout(300)
     check('P pauses', pg.locator('dialog[open] >> text=Paused').count() == 1)
-    a = pg.locator('.hud-timer span').inner_text(); pg.wait_for_timeout(1500)
-    check('timer stops while paused', pg.locator('.hud-timer span').inner_text() == a)
+    a = clock(); pg.wait_for_timeout(1500)
+    check('timer stops while paused', clock() == a)
     pg.click('text=Resume'); pg.wait_for_timeout(200)
-    pg.click('.preview-buttons button >> nth=0'); pg.click('.preview-buttons button >> nth=0'); pg.wait_for_timeout(100)
-    check('points add up', pg.locator('.score-value').inner_text() == '200')
-    pg.click('text=Next round'); pg.wait_for_timeout(100)
-    check('round advances', 'Round 2 of 5' in pg.locator('.hud-round').inner_text())
-    pg.click('text=End game'); pg.wait_for_timeout(400)
-    check('results show score', 'You scored 200' in pg.locator('h1').inner_text())
+    def swim(right):
+        # The right choice, read from the page's own state
+        for _ in range(right):
+            pg.wait_for_timeout(350)
+            pg.keyboard.press(str(pg.evaluate(ANSWER) + 1))
+        pg.wait_for_timeout(150)
+    def stop():
+        pg.click('text=Stop here'); pg.click('text=Stop and keep my score'); pg.click('text=See results'); pg.wait_for_timeout(400)
+    swim(2)
+    check('points add up', pg.locator('.score-value').inner_text() == '2')
+    check('the next question comes up', 'Question 3' in pg.locator('.ls-meta').inner_text())
+    stop()
+    check('results show score', 'You scored 2' in pg.locator('h1').inner_text())
     check('new best recorded', 'New best' in pg.locator('.results-best').inner_text())
     check('Play again focused', pg.evaluate('document.activeElement.textContent').strip() == 'Play again')
     pg.click('text=Play again'); pg.wait_for_timeout(400)
     check('second play skips how-to', pg.locator('dialog[open]').count() == 0 and pg.locator('.hud').count() == 1)
-    pg.click('text=End game'); pg.wait_for_timeout(300)
-    check('lower score keeps best', 'Your best is 200' in pg.locator('.results-best').inner_text())
+    stop()
+    check('lower score keeps best', 'Your best is 2' in pg.locator('.results-best').inner_text())
 
     # Quit with confirmation
     pg.click('text=Play again'); pg.wait_for_timeout(300)

@@ -1,0 +1,281 @@
+/* ---------- The Long Swim ----------
+   One question at a time, large and plain, and beside it a stretch of dark water with a
+   lane for each swimmer. Red is only your scarf and the clock's last seconds. */
+
+.ls-board {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: start;
+  gap: var(--s-4);
+}
+.ls-panel {
+  display: grid;
+  order: -1;
+  align-content: start;
+  gap: var(--s-4);
+  min-width: 0;
+  min-height: 520px;
+  padding: var(--s-6);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--panel);
+}
+.ls-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-4);
+  margin: 0;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.ls-panel:has(.ls-end) {
+  min-height: 0;
+}
+.ls-title {
+  margin: 0;
+  font-size: var(--step-2);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.ls-title:focus {
+  outline: none;
+}
+/* Tall enough for most questions, so the choices keep their place from one to the next */
+.ls-panel > .ls-title {
+  min-height: 2.5em;
+}
+.ls-sheet {
+  display: grid;
+  place-items: center;
+  min-height: 228px;
+  max-width: none;
+  width: 100%;
+  margin: 0;
+}
+/* Both kinds of picture take the same height, so the answers below don't jump about */
+.ls-panel .fg-prompt {
+  height: 228px;
+}
+.ls-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+  min-height: 44px;
+}
+.ls-note {
+  margin: 0;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.ls-stop {
+  display: flex;
+  gap: var(--s-2);
+}
+
+/* ---------- The water ---------- */
+
+.ls-side {
+  display: grid;
+  gap: var(--s-3);
+  min-width: 0;
+}
+.ls-check {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-4);
+  color: var(--on-water);
+}
+.ls-check p {
+  margin: 0;
+}
+.ls-clock {
+  font-family: var(--font-display);
+  font-size: var(--step-3);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.ls-clock[data-low] {
+  color: var(--clock-low, var(--red-soft));
+}
+[data-theme='ice'] .ls-clock[data-low] {
+  --clock-low: var(--red-ink);
+}
+.ls-water {
+  display: grid;
+  margin: 0;
+  padding: var(--s-3) var(--s-4);
+  /* Each lane's mover is as wide as its track and slides out past the end */
+  overflow: clip;
+  border-radius: var(--r-panel);
+  background: linear-gradient(180deg, #0f5e6d, #0a4251 55%, #08323f);
+  color: var(--snow);
+  list-style: none;
+}
+.ls-lane {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr) 2rem;
+  align-items: center;
+  gap: var(--s-3);
+  height: 44px;
+}
+.ls-lane + .ls-lane {
+  border-top: 1px dashed rgb(244 250 250 / 0.22);
+}
+.ls-name {
+  overflow: hidden;
+  color: #cfe3e6;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ls-lane[data-me] .ls-name,
+.ls-lane[data-me] .ls-count {
+  color: var(--snow);
+  font-weight: 600;
+}
+.ls-count {
+  color: #cfe3e6;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.ls-track {
+  position: relative;
+  height: 100%;
+  margin-inline-end: 44px;
+}
+/* As wide as the track, so its percentages are the track's */
+.ls-run {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  transform: translateX(calc(var(--at) * 100%));
+  transition: transform 500ms var(--ease);
+}
+.ls-swimmer {
+  flex: none;
+  width: 44px;
+  height: 24px;
+}
+.ls-body,
+.ls-flipper {
+  fill: var(--penguin);
+}
+.ls-body {
+  stroke: #7fb4be;
+  stroke-width: 1.2;
+}
+.ls-belly,
+.ls-eye {
+  fill: var(--snow);
+}
+.ls-beak {
+  fill: var(--amber);
+}
+.ls-scarf {
+  fill: var(--red);
+}
+.ls-wake {
+  fill: none;
+  stroke: rgb(244 250 250 / 0.55);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+/* Would leave now: their count is boxed, in words for a screen reader too */
+.ls-lane[data-last] .ls-count {
+  border-radius: var(--r-tag);
+  background: var(--sun);
+  color: var(--ink);
+  font-weight: 600;
+  text-align: center;
+}
+.ls-lane[data-out] .ls-swimmer {
+  visibility: hidden;
+}
+.ls-lane[data-out] .ls-name {
+  text-decoration: line-through;
+}
+.ls-gone {
+  margin: 0;
+  color: var(--on-water-2);
+}
+.ls-place[data-last] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ---------- The end ---------- */
+
+.ls-end {
+  display: grid;
+  justify-items: start;
+  gap: var(--s-4);
+}
+.ls-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-4) var(--s-8);
+  margin: 0;
+}
+.ls-stats dt {
+  color: var(--text-2);
+}
+.ls-stats dd {
+  margin: 0;
+  font-size: var(--step-1);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  /* On a phone the question comes first, under the clock; the swimmers follow it */
+  .ls-board {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-3);
+  }
+  .ls-side {
+    display: contents;
+  }
+  .ls-check {
+    order: 0;
+  }
+  .ls-panel {
+    order: 1;
+    min-height: 0;
+    gap: var(--s-2);
+    padding: var(--s-3) var(--s-4) var(--s-4);
+  }
+  .ls-water {
+    order: 3;
+  }
+  .ls-gone {
+    order: 4;
+  }
+  .ls-gone:empty {
+    display: none;
+  }
+  .ls-title {
+    font-size: var(--step-1);
+  }
+  .ls-clock {
+    font-size: var(--step-2);
+  }
+  .ls-lane {
+    grid-template-columns: 3rem minmax(0, 1fr) 2rem;
+    gap: var(--s-2);
+    height: 36px;
+  }
+  .ls-sheet {
+    min-height: 148px;
+    padding: var(--s-3);
+  }
+  .ls-panel .fg-prompt {
+    height: 148px;
+  }
+  .ls-sheet .fl-net {
+    width: min(100%, calc(var(--w) * 36px));
+  }
+}

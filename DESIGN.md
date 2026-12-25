@@ -73,6 +73,14 @@ There are two themes: **Deep** (default, dark water) and **Ice** (daylight shall
 - On phones the board and the question stack. If both do not fit, the one that matters now scrolls into view.
 - Rooms: two players, each with their own home on the left and their own penguins dark. The rival's name stands where Pip's does. Someone who drops out has 15 seconds to come back, counted beside their name.
 
+## The Long Swim
+
+- One question at a time, large and plain, and always answered with a tap or a number key. The answers keep their place from one question to the next.
+- Beside it, a stretch of dark water with a lane for each swimmer. A lane never changes place; how far along it you are is how many you have right. Red is only your scarf and the clock's last ten seconds.
+- Whoever would leave if the checkpoint were now has their count on sand yellow. The question card says it in words when it is you, with the name to pass.
+- A miss shows the right answer for as long as you wait.
+- On phones the clock and the question come first and fit the first screen; the swimmers follow below.
+
 ## Rules
 
 - Sentence case everywhere, no uppercase tracked labels, no exclamation marks.

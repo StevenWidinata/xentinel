@@ -97,6 +97,10 @@
   align-items: center;
   height: 100%;
 }
+/* No round clock in the middle: the buttons still sit at the end, and the name gets the room */
+.hud-inner:not(:has(.hud-timer)) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
 .hud-title {
   display: grid;
   min-width: 0;

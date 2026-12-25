@@ -24,6 +24,7 @@ const BUILT = new Set([
   'echo-count',
   'vault-run',
   'floe-gambit',
+  'long-swim',
   'star-siege',
 ])
 

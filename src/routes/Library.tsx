@@ -53,7 +53,7 @@ export function Library() {
     <div className="library">
       <header className="lib-head container">
         <h1>{t('library.title')}</h1>
-        <p>{t('library.lead', { n: GAMES.length, k: GAMES.filter((g) => isBuilt(g.slug)).length })}</p>
+        <p>{t('library.lead', { n: GAMES.length })}</p>
       </header>
 
       <div className="lib-filters" role="search" aria-label={t('library.filters')}>

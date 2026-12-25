@@ -320,6 +320,7 @@ function PlayGame({ game }: { game: Game }) {
           match={match}
           seconds={seconds}
           rounds={rounds}
+          single={board?.rounds.length === 1}
           board={
             board?.Local && (
               <board.Local
@@ -365,7 +366,8 @@ function PlayGame({ game }: { game: Game }) {
           depth={depth}
           match={match}
           result={result}
-          rounds={board ? rounds : undefined}
+          rounds={board && board.rounds.length > 1 ? rounds : undefined}
+          single={board?.rounds.length === 1}
           totalRounds={rounds}
           summary={board ? board.summary(options, t) : undefined}
           onAgain={launch}
@@ -531,7 +533,7 @@ function Setup({ game, mode, depth, onMode, onDepth, roundChoices, rounds, onRou
 
           {board && mode !== 'room' && <board.Options options={options} depth={depth} onChange={onOption} />}
 
-          {roundChoices && mode !== 'room' && (
+          {roundChoices && roundChoices.length > 1 && mode !== 'room' && (
             <Choice
               legend={t('play.rounds')}
               value={String(rounds)}
@@ -572,6 +574,8 @@ interface ArenaProps {
   match: MatchState
   seconds: number
   rounds: number
+  /** One round is always the whole match, so it isn't counted */
+  single: boolean
   /** The game's own board; without one the arena shows the placeholder board and preview controls */
   board?: ReactNode
   inert: boolean
@@ -583,7 +587,7 @@ interface ArenaProps {
   onEnd: () => void
 }
 
-function Arena({ game, players, match, seconds, rounds, board, inert, onPause, onHowTo, onPoint, onWrong, onNextRound, onEnd }: ArenaProps) {
+function Arena({ game, players, match, seconds, rounds, single, board, inert, onPause, onHowTo, onPoint, onWrong, onNextRound, onEnd }: ArenaProps) {
   const t = useT()
   const showTimer = useSettings((s) => s.showTimer)
   const colorAssist = useSettings((s) => s.colorAssist)
@@ -602,7 +606,7 @@ function Arena({ game, players, match, seconds, rounds, board, inert, onPause, o
             <h1 ref={headingRef} className="hud-game" tabIndex={-1}>
               {game.name}
             </h1>
-            <span className="hud-round">{t('play.round', { n: Math.min(match.round, rounds), total: rounds })}</span>
+            {!single && <span className="hud-round">{t('play.round', { n: Math.min(match.round, rounds), total: rounds })}</span>}
           </div>
 
           {showTimer && !board && (
@@ -709,13 +713,15 @@ interface ResultsProps {
   /** Set for games whose best scores are kept per match length */
   rounds?: number
   totalRounds: number
+  /** One round is always the whole match: it isn't summed up */
+  single: boolean
   /** The game's own choices, named in a few signs or words */
   summary?: string
   onAgain: () => void
   onSetup: () => void
 }
 
-function Results({ game, depth, match, result, rounds, totalRounds, summary, onAgain, onSetup }: ResultsProps) {
+function Results({ game, depth, match, result, rounds, totalRounds, single, summary, onAgain, onSetup }: ResultsProps) {
   const t = useT()
   const soloScore = match.score
   const attempts = match.correct + match.wrong
@@ -773,15 +779,17 @@ function Results({ game, depth, match, result, rounds, totalRounds, summary, onA
                 {mins}:{secs}
               </dd>
             </div>
-            <div>
-              <dt>{t('play.rounds')}</dt>
-              <dd>{Math.min(match.round, totalRounds)}</dd>
-            </div>
+            {!single && (
+              <div>
+                <dt>{t('play.rounds')}</dt>
+                <dd>{Math.min(match.round, totalRounds)}</dd>
+              </div>
+            )}
             <div>
               <dt>{t('play.accuracy')}</dt>
               <dd>{accuracy}%</dd>
             </div>
-            {rounds !== undefined && (
+            {(rounds !== undefined || single) && (
               <div>
                 <dt>{t('play.bestRun')}</dt>
                 <dd>{match.bestStreak}</dd>
