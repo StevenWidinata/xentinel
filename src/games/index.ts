@@ -5,6 +5,7 @@ import { cipherSums } from './cipher-sums'
 import { dossier } from './dossier'
 import { echoCount } from './echo-count'
 import { flickerField } from './flicker-field'
+import { floeGambit } from './floe-gambit'
 import { foldLines } from './fold-lines'
 import { ghostMaze } from './ghost-maze'
 import { glintGrid } from './glint-grid'
@@ -41,6 +42,7 @@ const BOARDS: Record<string, BoardInfo> = {
   dossier,
   'echo-count': echoCount,
   'vault-run': vaultRun,
+  'floe-gambit': floeGambit,
   'star-siege': starSiege,
 }
 

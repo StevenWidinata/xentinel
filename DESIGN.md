@@ -64,6 +64,14 @@ There are two themes: **Deep** (default, dark water) and **Ice** (daylight shall
 - Rooms: two teams, North and South, race through the same vault; below four players everyone is one team. The names tell the teams apart, never a color. Each phone lists only the pieces its player holds and says how many the team has. Both teams' bolts show above the clues, so a team knows when it is behind.
 - Teams belong to the room (`src/rooms/teams.ts`), so another game can race them by setting `teams` on its board.
 
+## Floe Gambit
+
+- Seven floes by four on dark open water, seen from above, your home on the left. The two home rows catch the low sun, because that is where a leader is headed.
+- Your penguins are dark, the rival's pale. Each wears its moves as dots: how far and which way. The hopper's are rings, since it jumps, and only the leader has a crest. Tapping any penguin, a rival's too, lights the floes in reach.
+- Red marks only where the picked penguin can go: a dot on open ice, a ring around one it would take.
+- The question sits beside the board and stays plain. Right is marked only once the question is settled, so a wrong answer never hands the right one over.
+- On phones the board and the question stack. If both do not fit, the one that matters now scrolls into view.
+
 ## Rules
 
 - Sentence case everywhere, no uppercase tracked labels, no exclamation marks.

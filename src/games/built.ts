@@ -23,6 +23,7 @@ const BUILT = new Set([
   'dossier',
   'echo-count',
   'vault-run',
+  'floe-gambit',
   'star-siege',
 ])
 

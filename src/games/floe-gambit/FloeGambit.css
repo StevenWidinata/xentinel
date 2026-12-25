@@ -1,0 +1,371 @@
+/* ---------- Floe Gambit ----------
+   Floes on dark open water, seen from above. The ice is the one bright thing; your
+   penguins are dark and Pip's are pale, and the question panel stays plain. */
+
+.fg-board {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: start;
+  gap: var(--s-4);
+}
+.fg-play {
+  display: grid;
+  gap: var(--s-3);
+  min-width: 0;
+}
+.fg-play,
+.fg-panel {
+  scroll-margin-top: calc(var(--nav-h) + 64px + var(--s-3));
+}
+
+.fg-sides {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+.fg-side {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin: 0;
+  color: var(--on-water-2);
+}
+.fg-side strong {
+  color: var(--on-water);
+  font-weight: 600;
+}
+.fg-side[data-on] span:last-child {
+  color: var(--on-water);
+  font-weight: 600;
+}
+.fg-swatch {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--penguin);
+  border-radius: 50%;
+  background: var(--snow);
+}
+.fg-swatch[data-mine] {
+  border-color: var(--snow);
+  background: var(--penguin);
+}
+
+.fg-water {
+  container-type: inline-size;
+  padding: var(--s-4);
+  border-radius: var(--r-panel);
+  background: linear-gradient(165deg, #0f5e6d, #0a4251 60%, #08323f);
+}
+.fg-floes {
+  --gap: 6px;
+  --cell: calc((100% - 6 * var(--gap)) / 7);
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--gap);
+}
+.fg-floe {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 22% 18% 24% 16%;
+  background: linear-gradient(160deg, var(--ice-hi), var(--ice-mid));
+  box-shadow: 0 3px 0 var(--ice-deep);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.fg-floe:nth-child(3n) {
+  border-radius: 17% 24% 18% 23%;
+}
+.fg-floe:nth-child(4n + 1) {
+  border-radius: 24% 16% 21% 19%;
+}
+/* The rows a leader is trying to reach catch the sun */
+.fg-floe[data-home] {
+  background: linear-gradient(160deg, var(--ice-sun), var(--sun));
+  box-shadow: 0 3px 0 #b08e4f;
+}
+.fg-floe[data-last] {
+  background: linear-gradient(160deg, var(--ice-mid), var(--ice-low));
+}
+.fg-floe[data-to]::after {
+  content: '';
+  position: absolute;
+  inset: 36%;
+  z-index: 2;
+  border-radius: 50%;
+  background: var(--red);
+}
+.fg-floe[data-to='take']::after {
+  inset: 2%;
+  border: 4px solid var(--red);
+  background: none;
+}
+.fg-floe:focus-visible {
+  /* Inside the floe and not lifted, or it would cover the penguin on it */
+  outline: 3px solid var(--penguin);
+  outline-offset: -3px;
+}
+
+.fg-piece {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--cell);
+  aspect-ratio: 1;
+  pointer-events: none;
+  /* Percentages are of the piece itself, which is one floe wide */
+  transform: translate(calc(var(--x) * (100% + var(--gap))), calc(var(--y) * (100% + var(--gap))));
+  transition: transform 420ms var(--ease);
+}
+.fg-token {
+  width: 92%;
+  height: 92%;
+  overflow: visible;
+}
+.fg-disc {
+  fill: var(--snow);
+  stroke: var(--penguin);
+  stroke-width: 3;
+}
+.fg-dot {
+  fill: var(--penguin);
+}
+.fg-dot[data-jump] {
+  fill: none;
+  stroke: var(--penguin);
+  stroke-width: 3;
+}
+.fg-head {
+  fill: #5f7f8a;
+}
+.fg-cheek {
+  fill: var(--snow);
+}
+.fg-eye {
+  fill: var(--penguin);
+}
+.fg-beak,
+.fg-crest {
+  fill: var(--amber);
+}
+.fg-crest {
+  stroke: var(--penguin);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.fg-token[data-mine] .fg-disc {
+  fill: var(--penguin);
+  stroke: var(--snow);
+}
+.fg-token[data-mine] .fg-dot {
+  fill: var(--snow);
+}
+.fg-token[data-mine] .fg-dot[data-jump] {
+  fill: none;
+  stroke: var(--snow);
+}
+.fg-token[data-mine] .fg-head {
+  fill: #35525e;
+}
+.fg-piece[data-picked] .fg-disc {
+  stroke: var(--red);
+  stroke-width: 6;
+}
+.fg-caption {
+  min-height: 3em;
+  margin: var(--s-3) 0 0;
+  color: var(--on-water-2);
+  text-wrap: pretty;
+}
+
+.fg-panel {
+  display: grid;
+  align-content: start;
+  gap: var(--s-4);
+  min-width: 0;
+  min-height: 520px;
+  padding: var(--s-6);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--panel);
+}
+.fg-head-row {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--s-4);
+  min-height: 72px;
+}
+.fg-count {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+}
+.fg-title {
+  margin: 0;
+  font-size: var(--step-1);
+  text-wrap: balance;
+}
+.fg-hidden,
+.fg-status {
+  margin: 0;
+  color: var(--text-2);
+}
+.fg-status {
+  min-height: 3em;
+}
+.fg-board[data-phase='over'] .fg-panel {
+  min-height: 0;
+}
+.fg-end {
+  display: grid;
+  justify-items: start;
+  gap: var(--s-3);
+}
+.fg-end .fg-title {
+  font-size: var(--step-2);
+}
+
+/* The pictures stand on water, as ice does everywhere else */
+.fg-prompt {
+  --tv-ice: var(--ice-hi);
+  --tv-ice-front: var(--ice-low);
+  --tv-ice-right: var(--ice-deep);
+  --tv-edge: #0a4251;
+  display: grid;
+  place-items: center;
+  height: 196px;
+  padding: var(--s-3);
+  border-radius: var(--r-card);
+  background: #0a4251;
+}
+.fg-prompt > svg {
+  width: auto;
+  max-width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+}
+.fg-shape {
+  fill: var(--ice-hi);
+}
+.fg-shape rect {
+  stroke: #0a4251;
+  stroke-width: 0.06;
+}
+.fg-prompt .fg-shape:not(.fg-sheet) {
+  height: 78%;
+}
+/* Tinted, so a gap at the edge still reads as part of the sheet */
+.fg-sheet [data-gap] {
+  fill: #2b6b7a;
+  stroke: none;
+}
+
+.fg-choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s-2);
+}
+.fg-choice {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 104px;
+  padding: var(--s-5) var(--s-2) var(--s-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-control);
+  background: var(--panel-raised);
+  color: var(--text);
+  touch-action: manipulation;
+  transition: border-color var(--t-fast) var(--ease);
+}
+.fg-choices[data-kind='blocks'] .fg-choice {
+  min-height: 72px;
+}
+.fg-choice .fg-shape {
+  width: min(100%, 72px);
+  fill: var(--text);
+}
+.fg-choice .fg-shape rect {
+  stroke: var(--panel-raised);
+}
+.fg-choice .fl-cube {
+  width: min(100%, 76px);
+  height: auto;
+}
+.fg-num {
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+/* The key that picks it */
+.fg-choice::before {
+  content: attr(data-key);
+  position: absolute;
+  top: 4px;
+  left: 8px;
+  color: var(--text-2);
+  font-size: var(--step--1);
+}
+.fg-choice:hover:not([aria-disabled]) {
+  border-color: var(--text-2);
+}
+.fg-choice:active:not([aria-disabled]) {
+  transform: translateY(1px);
+}
+.fg-choice[aria-disabled] {
+  cursor: default;
+}
+.fg-choice[data-state='right'] {
+  border-color: #2f9e6a;
+  box-shadow: inset 0 0 0 2px #2f9e6a;
+}
+.fg-choice[data-state='wrong'] {
+  border-color: var(--red);
+  box-shadow: inset 0 0 0 2px var(--red);
+}
+
+@media (max-width: 1000px) {
+  .fg-board {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-3);
+  }
+}
+@media (max-width: 600px) {
+  .fg-play {
+    gap: var(--s-2);
+  }
+  .fg-water {
+    padding: var(--s-2) var(--s-2) var(--s-3);
+  }
+  .fg-floes {
+    --gap: 4px;
+  }
+  .fg-caption {
+    margin-top: var(--s-2);
+    font-size: var(--step--1);
+  }
+  .fg-panel {
+    gap: var(--s-3);
+    min-height: 430px;
+    padding: var(--s-4);
+  }
+  .fg-head-row {
+    min-height: 60px;
+  }
+  .fg-prompt {
+    height: 148px;
+  }
+  .fg-choice {
+    min-height: 92px;
+    padding-inline: var(--s-1);
+  }
+}

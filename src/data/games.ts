@@ -517,17 +517,17 @@ export const GAMES: Game[] = [
       en: {
         tagline: 'A board duel where every move is earned with a right answer.',
         steps: [
-          'Two sides face off on a 4 × 7 board of floes.',
-          'Answer a spatial question to earn your move.',
-          'Reach the far edge or capture the leader to win.',
+          'Two sides face off on a 4 × 7 board of floes, each with a leader and three penguins that move their own way.',
+          'Both get the same spatial question. The first right answer earns a move, and a wrong one sits it out.',
+          'Take the rival leader, or bring your own to the far edge.',
         ],
       },
       id: {
         tagline: 'Duel papan di mana setiap langkah didapat dari jawaban benar.',
         steps: [
-          'Dua pihak berhadapan di papan 4 × 7.',
-          'Jawab soal spasial untuk mendapat giliran melangkah.',
-          'Capai tepi lawan atau tangkap pemimpinnya untuk menang.',
+          'Dua pihak berhadapan di papan 4 × 7, masing-masing dengan satu pemimpin dan tiga penguin yang geraknya berbeda.',
+          'Keduanya mendapat soal spasial yang sama. Jawaban benar pertama boleh melangkah, dan yang salah absen soal itu.',
+          'Tangkap pemimpin lawan, atau bawa pemimpinmu ke tepi seberang.',
         ],
       },
     },
