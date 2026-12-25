@@ -71,6 +71,7 @@ There are two themes: **Deep** (default, dark water) and **Ice** (daylight shall
 - Red marks only where the picked penguin can go: a dot on open ice, a ring around one it would take.
 - The question sits beside the board and stays plain. Right is marked only once the question is settled, so a wrong answer never hands the right one over.
 - On phones the board and the question stack. If both do not fit, the one that matters now scrolls into view.
+- Rooms: two players, each with their own home on the left and their own penguins dark. The rival's name stands where Pip's does. Someone who drops out has 15 seconds to come back, counted beside their name.
 
 ## Rules
 

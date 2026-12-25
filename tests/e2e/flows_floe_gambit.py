@@ -1,11 +1,12 @@
-"""Floe Gambit, played for real, solo.
+"""Floe Gambit, played for real: solo, and in a room of two phones.
 
 Every question is worked out from what the screen says (its labels, as a screen reader has
 them), and the browser's clock is a stand-in so waiting takes no time. The parts can run
-side by side, three or so at a time: name one of them last.
+side by side, three or so at a time: name one of them last. The room parts run in real time
+and need a build with VITE_ROOMS_LOCAL=1 and no Supabase keys.
 
     npx vite build && npx vite preview --port 4179
-    python tests/e2e/flows_floe_gambit.py http://localhost:4179 [folder for screenshots] [asks|duel|lost|clocks|phone|axe]
+    python tests/e2e/flows_floe_gambit.py http://localhost:4179 [folder for screenshots] [asks|duel|lost|clocks|phone|axe|room|roomclock|roomaway]
 """
 import re
 import sys
@@ -14,7 +15,7 @@ from playwright.sync_api import sync_playwright
 
 base = sys.argv[1]
 shots = sys.argv[2] if len(sys.argv) > 2 else None
-parts = sys.argv[3:] or ['asks', 'duel', 'lost', 'clocks', 'phone', 'axe']
+parts = sys.argv[3:] or ['asks', 'duel', 'lost', 'clocks', 'phone', 'axe', 'room', 'roomclock', 'roomaway']
 errors, results = [], []
 
 
@@ -90,7 +91,7 @@ def pieces(pg):
     """Who stands where: {(side, rank): (x, y)}"""
     out = {}
     for label in pg.locator('.fg-floe').evaluate_all('es => es.map(e => e.getAttribute("aria-label"))'):
-        if m := re.match(r'Column (\d), row (\d): (your|Pip’s) (\w+)', label):
+        if m := re.match(r'Column (\d), row (\d): (your|\w+’s) (\w+)', label):
             out[(m[3] == 'your', m[4])] = (int(m[1]), int(m[2]))
     return out
 
@@ -314,6 +315,145 @@ with sync_playwright() as p:
                 bad.append(audit())
                 until(pg, 'ask', 'over')
             check(f'no accessibility violations, {theme} {[x for x in bad if x][:3] or ""}', all(x == [] for x in bad))
+
+    def open_room(time_='45', rounds='3', depth='Shallow'):
+        """Ana hosts on a desktop, Budi joins on a phone"""
+        ctx = b.new_context(viewport={'width': 1280, 'height': 900}, locale='en-US', bypass_csp=True)
+        ctx.add_init_script("if (!localStorage.getItem('xentinel-settings')) localStorage.setItem('xentinel-settings', JSON.stringify({ state: { muted: true, motion: 'reduced' }, version: 2 }))")
+        ctx.set_default_timeout(9000)
+        host = page(ctx)
+        host.goto(f'{base}/rooms?game=floe-gambit')
+        host.get_by_role('group', name='Depth', exact=True).locator('label', has_text=depth).click()
+        host.fill('#create-name', 'Ana')
+        host.click('button:has-text("Open room")')
+        host.wait_for_selector('[data-room-phase=lobby]')
+        host.get_by_role('group', name='Seconds to answer').locator('label', has_text=time_).click()
+        host.get_by_role('group', name='Rounds', exact=True).locator('label', has_text=rounds).first.click()
+        code = re.search(r'room=(\w{6})', host.url).group(1)
+        guest = join(ctx, code, 'Budi')
+        host.click('button:has-text("Start game"):enabled')
+        for pg in (host, guest):
+            pg.wait_for_selector('.fg-board[data-phase=ask]')
+        return ctx, code, host, guest
+
+    def page(ctx):
+        pg = ctx.new_page()
+        pg.on('console', lambda m: m.type == 'error' and errors.append(m.text))
+        pg.on('pageerror', lambda e: errors.append(str(e)))
+        return pg
+
+    def join(ctx, code, name):
+        pg = page(ctx)
+        pg.set_viewport_size({'width': 390, 'height': 844})
+        pg.goto(f'{base}/rooms?join={code}')
+        pg.fill('#join-name', name)
+        pg.click('button:has-text("Join room")')
+        pg.wait_for_selector('[data-room-phase]')
+        return pg
+
+    def soon(pg, fn, most=6000):
+        for _ in range(most // 100):
+            try:
+                if fn():
+                    return True
+            except Exception:
+                pass
+            pg.wait_for_timeout(100)
+        return False
+
+    seat = lambda pg, who: int(pg.locator('.room-scores .seat', has_text=who).locator('.seat-score').inner_text().split()[0])
+    flip = lambda ps: {(not mine, rank): (8 - x, 5 - y) for (mine, rank), (x, y) in ps.items()}
+    pick = lambda pg, i: pg.locator('.fg-choice').nth(i).click()
+
+    if 'room' in parts:
+        ctx, code, ana, budi = open_room()
+        check('both phones get the same question', solve(ana) == solve(budi) and ana.locator('.fg-prompt > svg').get_attribute('aria-label') == budi.locator('.fg-prompt > svg').get_attribute('aria-label'))
+        check('each sees their own home on the left', all(len(pieces(p)) == 8 and all((x == 1) == mine for (mine, _), (x, _) in pieces(p).items()) for p in (ana, budi)))
+        budi.wait_for_timeout(300)
+        shot(ana, 'room-ask')
+        shot(budi, 'room-ask-phone')
+        _, fits = solve(budi)
+        pick(budi, (fits[0] + 1) % 4)
+        check('a wrong answer sits out, on both phones', soon(ana, lambda: 'Sits this one out' in sides(ana)[1]) and 'Ana can still take it' in status(budi) and budi.locator('.fg-choice[data-state=right]').count() == 0)
+        pick(ana, fits[0])
+        check('the other earns the move', soon(budi, lambda: phase(budi) == 'move') and phase(ana) == 'move' and 'Make your move' in status(ana) and 'Ana had it first' in status(budi) and 'Moving' in sides(budi)[1])
+        budi.wait_for_timeout(300)
+        shot(budi, 'room-theirs-phone')
+        was = pieces(budi)
+        reach(budi, *was[(True, 'glider')])
+        budi.locator('.fg-floe[data-to]').first.click()
+        check('only the one who earned it can move', pieces(budi) == was and phase(ana) == 'move')
+        at, to = hunt(ana)
+        floe(ana, *at).click()
+        floe(ana, *to).click()
+        check('the move lands on both phones, each from its own side', soon(budi, lambda: pieces(budi) != was and pieces(budi) == flip(pieces(ana))) and 'Ana moved' in status(budi))
+        check('and the next question follows', soon(budi, lambda: count(budi) == 'Question 2 of 30' and phase(budi) == 'ask'))
+        # Budi, the guest, answers first and moves by keyboard
+        was = pieces(budi)
+        _, fits = solve(budi)
+        budi.keyboard.press(str(fits[0] + 1))
+        got = soon(budi, lambda: phase(budi) == 'move' and 'fg-floe' in budi.evaluate('document.activeElement.className'))
+        for key in ('Enter', 'ArrowRight', 'Enter'):
+            budi.keyboard.press(key)
+        check('the guest earns and makes a move too', got and soon(ana, lambda: pieces(ana) == flip(pieces(budi)) and pieces(budi) != was))
+        soon(ana, lambda: count(ana) == 'Question 3 of 30' and phase(ana) == 'ask')
+        was = pieces(budi)
+        budi.reload()
+        check('a reload keeps the seat and the board', soon(budi, lambda: pieces(budi) == was and count(budi) == 'Question 3 of 30', 9000))
+        for _ in range(8):
+            _, fits = solve(ana)
+            pick(ana, fits[0])
+            soon(ana, lambda: phase(ana) == 'move')
+            at, to = hunt(ana)
+            floe(ana, *at).click()
+            floe(ana, *to).click()
+            if soon(ana, lambda: phase(ana) in ('ask', 'over') and phase(ana) != 'move') and phase(ana) == 'over':
+                break
+        said = lambda pg: pg.locator('.fg-end').inner_text()
+        points = seat(ana, 'Ana')
+        check(f'taking the leader wins it on both phones ({points})', soon(budi, lambda: 'Ana won the duel' in said(budi)) and 'You took Budi’s leader' in said(ana) and f'+{points}' in said(budi) and points in (13, 14) and seat(budi, 'Budi') == 0)
+        budi.wait_for_timeout(300)
+        shot(ana, 'room-over')
+        shot(budi, 'room-over-phone')
+        check('the phone fits its width', budi.evaluate('document.documentElement.scrollWidth <= innerWidth'))
+        ana.click('button:has-text("Next round now")')
+        check('a second duel starts from home', soon(budi, lambda: phase(budi) == 'ask' and count(budi) == 'Question 1 of 30' and all((x == 1) == m for (m, _), (x, _) in pieces(budi).items())))
+        # Both wrong
+        _, fits = solve(ana)
+        for pg in (ana, budi):
+            pick(pg, (fits[0] + 1) % 4)
+        check('both wrong moves nobody', soon(budi, lambda: 'Nobody had it' in status(budi)))
+        ana.click('button:has-text("End game")')
+        check('ending the game shows the winner', soon(budi, lambda: 'Ana' in budi.locator('#results-title').inner_text()))
+
+    if 'roomclock' in parts:
+        ctx, code, ana, budi = open_room('20', '1')
+        ana.add_script_tag(path='node_modules/axe-core/axe.min.js')
+        budi.add_script_tag(path='node_modules/axe-core/axe.min.js')
+        run = "axe.run().then(r => r.violations.map(v => v.id + ': ' + v.nodes[0].target))"
+        bad = ana.evaluate(run) + budi.evaluate(run)
+        check('nobody answering ends the question', soon(ana, lambda: 'Time is up' in status(ana) and phase(ana) == 'between', 24000) and soon(budi, lambda: phase(budi) == 'between'))
+        soon(budi, lambda: phase(budi) == 'ask')
+        _, fits = solve(budi)
+        pick(budi, fits[0])
+        soon(ana, lambda: phase(ana) == 'move')
+        bad += ana.evaluate(run) + budi.evaluate(run)
+        check('a move not made in time is lost', soon(ana, lambda: phase(ana) == 'between' and 'Budi took too long' in status(ana), 24000) and soon(budi, lambda: 'That move is gone' in status(budi)))
+        check(f'no accessibility violations in a room {bad or ""}', not bad)
+
+    if 'roomaway' in parts:
+        ctx, code, ana, budi = open_room()
+        budi.close()
+        check('someone gone is counted down', soon(ana, lambda: 'Away' in sides(ana)[1], 12000))
+        shot(ana, 'room-away')
+        cita = join(ctx, code, 'Cita')
+        check('a newcomer watches', soon(cita, lambda: 'You joined mid-match' in status(cita)) and cita.locator('.fg-choice:not([aria-disabled])').count() == 0 and not any(m for m, _ in pieces(cita)))
+        shot(cita, 'room-watch')
+        check('then the duel goes to whoever stayed', soon(ana, lambda: 'The other player left, so the duel is yours, +14' in ana.locator('.fg-end').inner_text(), 20000) and seat(ana, 'Ana') == 14)
+        check('and the match ends there', 'Show results' in ana.locator('.fg-end').inner_text() and soon(ana, lambda: ana.locator('#results-title').count() == 1, 12000))
+        ctx, code, ana, budi = open_room()
+        ana.close()
+        check('the host leaving hands it to the guest, who wins', soon(budi, lambda: 'so the duel is yours' in budi.locator('.fg-end').inner_text(), 35000))
 
     b.close()
 

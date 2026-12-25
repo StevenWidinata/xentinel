@@ -1,5 +1,22 @@
-import { useEffect, type RefObject } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
 import { useReducedMotion } from '../../hooks/usePreferences'
+
+/** The keys 1 to 4 pick an answer, wherever focus is outside a field */
+export function useNumberKeys(choose: (i: number) => void) {
+  const ref = useRef(choose)
+  useEffect(() => {
+    ref.current = choose
+  })
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || !/^[1-4]$/.test(e.key)) return
+      if ((e.target as HTMLElement).closest('input, select, textarea')) return
+      ref.current(Number(e.key) - 1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+}
 
 /**
  * A phone may not fit the board and the question at once. Whichever matters now comes into

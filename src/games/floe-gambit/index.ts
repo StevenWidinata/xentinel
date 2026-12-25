@@ -3,6 +3,8 @@ import { GambitRound } from './LocalRound'
 import { DEFAULT_ROUNDS, ROUND_CHOICES, kindsKey, readGambitOptions, writeGambitOptions } from './logic'
 import { GambitOptions } from './Options'
 import { KINDS } from './questions'
+import { GambitRoomRound } from './RoomRound'
+import { firstBoard } from './room'
 
 export const floeGambit: BoardInfo = {
   rounds: ROUND_CHOICES,
@@ -20,4 +22,6 @@ export const floeGambit: BoardInfo = {
   },
   Options: GambitOptions,
   Local: GambitRound,
+  Room: GambitRoomRound,
+  firstBoard,
 }

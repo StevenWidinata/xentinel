@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useT } from '../../i18n'
 import { buzzDevice, play } from '../../lib/sound'
-import { AnswerClock } from '../iceberg-sum/Board'
 import { newSeed } from '../iceberg-sum/logic'
 import type { LocalRoundProps } from '../types'
 import { Floes, Sides } from './Floes'
 import { ME, PIP, answer, move, newDuel, questionOf, tick } from './duel'
-import { MAX_QUESTIONS, MOVE_MS, pointsFor, readGambitOptions } from './logic'
-import { useInView } from './hooks'
-import { Choices, Prompt } from './Pictures'
+import { MOVE_MS, pointsFor, readGambitOptions } from './logic'
+import { useInView, useNumberKeys } from './hooks'
+import { AskPanel } from './Pictures'
 
 /** One duel against Pip: the same question for both, and the first right answer moves */
 export function GambitRound({ depth, options, last, paused, onPoint, onWrong, onNext }: LocalRoundProps) {
@@ -44,19 +43,7 @@ export function GambitRound({ depth, options, last, paused, onPoint, onWrong, on
     buzzDevice(right ? 25 : 80)
     setD((x) => answer(x, n))
   }
-  const chooseRef = useRef(choose)
-  useEffect(() => {
-    chooseRef.current = choose
-  })
-  useEffect(() => {
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || !/^[1-4]$/.test(e.key)) return
-      if ((e.target as HTMLElement).closest('input, select, textarea')) return
-      chooseRef.current(Number(e.key) - 1)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  useNumberKeys(choose)
 
   const wrap = useRef<HTMLDivElement>(null)
   useInView(wrap, phase, i)
@@ -95,10 +82,10 @@ export function GambitRound({ depth, options, last, paused, onPoint, onWrong, on
 
   let status = t('gambit.status.ask')
   if (phase === 'move') status = t('gambit.status.move')
-  else if (phase === 'pip') status = t('gambit.status.pip')
+  else if (phase === 'pip') status = t('gambit.status.pip', { name: 'Pip' })
   else if (phase === 'between') status = t(`gambit.status.${how!}`)
-  else if (meOut) status = t('gambit.status.meOut')
-  else if (pipOut) status = t('gambit.status.pipOut')
+  else if (meOut) status = t('gambit.status.meOut', { name: 'Pip' })
+  else if (pipOut) status = t('gambit.status.pipOut', { name: 'Pip' })
 
   const points = end ? pointsFor(board, ME, end.winner) : 0
   const result = end?.winner === ME ? 'win' : end?.winner === PIP ? 'loss' : 'level'
@@ -113,9 +100,9 @@ export function GambitRound({ depth, options, last, paused, onPoint, onWrong, on
       <div className="fg-panel">
         {over ? (
           <div className="fg-end">
-            <h2 className="fg-title">{t(`gambit.end.${result}`)}</h2>
+            <h2 className="fg-title">{t(`gambit.end.${result}`, { name: 'Pip' })}</h2>
             <p className="ice-result" data-kind={result === 'win' ? 'right' : 'miss'} role="status">
-              {result === 'level' ? t('gambit.end.levelPoints', { points }) : t(`gambit.end.${end!.how}${result === 'win' ? 'Me' : 'Pip'}`, { points })}
+              {result === 'level' ? t('gambit.end.levelPoints', { points }) : t(`gambit.end.${end!.how}${result === 'win' ? 'Me' : 'Pip'}`, { points, name: 'Pip' })}
             </p>
             <button ref={nextRef} type="button" className="btn btn-primary" onClick={onNext}>
               {last ? t('iceberg.seeResults') : t('gambit.next')}
@@ -124,22 +111,17 @@ export function GambitRound({ depth, options, last, paused, onPoint, onWrong, on
         ) : paused ? (
           <p className="fg-hidden">{t('gambit.hidden')}</p>
         ) : (
-          <>
-            <div className="fg-head-row">
-              <div>
-                <p className="fg-count">{t('gambit.question', { n: i + 1, total: MAX_QUESTIONS })}</p>
-                <h2 className="fg-title">{t(q.kind === 'gap' && depth !== 'shallow' ? 'gambit.ask.gapTurned' : `gambit.ask.${q.kind}`)}</h2>
-              </div>
-              {phase === 'ask' ? <AnswerClock left={Math.max(0, d.time * 1000 - d.ms)} total={d.time * 1000} /> : phase === 'move' ? <AnswerClock left={Math.max(0, MOVE_MS - d.ms)} total={MOVE_MS} /> : null}
-            </div>
-            <div className="fg-prompt" data-kind={q.kind}>
-              <Prompt q={q} />
-            </div>
-            <Choices q={q} enabled={enabled} revealed={phase !== 'ask'} picked={pick} onPick={choose} />
-            <p className="fg-status" role="status">
-              {status}
-            </p>
-          </>
+          <AskPanel
+            q={q}
+            depth={depth}
+            i={i}
+            clock={phase === 'ask' ? { left: Math.max(0, d.time * 1000 - d.ms), total: d.time * 1000 } : phase === 'move' ? { left: Math.max(0, MOVE_MS - d.ms), total: MOVE_MS } : null}
+            enabled={enabled}
+            revealed={phase !== 'ask'}
+            picked={pick}
+            onPick={choose}
+            status={status}
+          />
         )}
       </div>
     </div>

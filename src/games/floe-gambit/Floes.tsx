@@ -52,6 +52,8 @@ interface FloesProps {
   board: Position
   /** Whose home is on the left */
   me: Side
+  /** Whose penguins the left ones are, when somebody only watches */
+  owner?: string
   /** The rival's name, for the labels */
   rival: string
   last: Move | null
@@ -60,7 +62,7 @@ interface FloesProps {
   onMove: (m: Move) => void
 }
 
-export function Floes({ board, me, rival, last, live, onMove }: FloesProps) {
+export function Floes({ board, me, owner, rival, last, live, onMove }: FloesProps) {
   const t = useT()
   const grid = useRef<HTMLDivElement>(null)
   const [picked, setPicked] = useState<number | null>(null)
@@ -104,7 +106,7 @@ export function Floes({ board, me, rival, last, live, onMove }: FloesProps) {
     const x = board[i]
     if (!x) return t('gambit.empty')
     const rank = t(`gambit.rank.${x.rank}`)
-    return x.side === me ? t('gambit.yours', { rank }) : t('gambit.theirs', { rank, name: rival })
+    return x.side === me && !owner ? t('gambit.yours', { rank }) : t('gambit.theirs', { rank, name: x.side === me ? owner! : rival })
   }
 
   return (

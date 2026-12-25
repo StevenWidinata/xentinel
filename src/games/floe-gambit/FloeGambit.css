@@ -18,6 +18,11 @@
   scroll-margin-top: calc(var(--nav-h) + 64px + var(--s-3));
 }
 
+/* A room has no second bar under the site header */
+.match-stage :is(.fg-play, .fg-panel) {
+  scroll-margin-top: calc(var(--nav-h) + var(--s-3));
+}
+
 .fg-sides {
   display: flex;
   justify-content: space-between;
@@ -367,5 +372,46 @@
   .fg-choice {
     min-height: 92px;
     padding-inline: var(--s-1);
+  }
+}
+
+/* ---------- In a room ----------
+   The room's own card holds it, in a narrower column: the question goes under the board,
+   and where there is width for it, its answers stand beside the picture */
+.match-stage .fg-board {
+  grid-template-columns: minmax(0, 1fr);
+  /* A container takes no width from what is in it */
+  width: 100%;
+  container-type: inline-size;
+  text-align: start;
+}
+.match-stage .fg-caption {
+  min-height: 1.5em;
+}
+.match-stage .fg-panel {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.match-stage .fg-head-row {
+  min-height: 0;
+}
+@container (min-width: 460px) {
+  .match-stage .fg-panel:has(.fg-prompt) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .match-stage :is(.fg-head-row, .fg-status, .fg-end) {
+    grid-column: 1 / -1;
+  }
+  .match-stage .fg-prompt {
+    height: 216px;
+  }
+  .match-stage .fg-choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .match-stage .fg-status {
+    min-height: 1.5em;
   }
 }

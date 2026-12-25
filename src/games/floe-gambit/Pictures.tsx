@@ -2,6 +2,9 @@ import { useT } from '../../i18n'
 import type { Pattern } from '../buzz-rush/tools'
 import { CubeView, NetView } from '../fold-lines/Board'
 import { IsoBuild } from '../three-views/Board'
+import type { Depth } from '../../store/settings'
+import { AnswerClock } from '../iceberg-sum/Board'
+import { MAX_QUESTIONS } from './logic'
 import type { Question } from './questions'
 
 /* What the questions show: shapes of squares, a sheet with a gap, cube nets, cubes and stacks */
@@ -93,5 +96,38 @@ export function Choices({ q, enabled, revealed, picked, onPick }: ChoicesProps) 
         )
       })}
     </div>
+  )
+}
+
+interface AskPanelProps extends ChoicesProps {
+  depth: Depth
+  /** The question's number, from 0 */
+  i: number
+  /** The clock that is running: to answer, or to move */
+  clock: { left: number; total: number } | null
+  status: string
+}
+
+/** The whole question: what it asks, its picture, the answers, and how the race stands */
+export function AskPanel({ depth, i, clock, status, ...choices }: AskPanelProps) {
+  const t = useT()
+  const { q } = choices
+  return (
+    <>
+      <div className="fg-head-row">
+        <div>
+          <p className="fg-count">{t('gambit.question', { n: i + 1, total: MAX_QUESTIONS })}</p>
+          <h2 className="fg-title">{t(q.kind === 'gap' && depth !== 'shallow' ? 'gambit.ask.gapTurned' : `gambit.ask.${q.kind}`)}</h2>
+        </div>
+        {clock && <AnswerClock {...clock} />}
+      </div>
+      <div className="fg-prompt" data-kind={q.kind}>
+        <Prompt q={q} />
+      </div>
+      <Choices {...choices} />
+      <p className="fg-status" role="status">
+        {status}
+      </p>
+    </>
   )
 }
