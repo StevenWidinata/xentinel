@@ -1,8 +1,7 @@
+import { part } from '../part'
 import type { BoardInfo } from '../types'
 import { DEFAULT_ROUNDS, ROUND_CHOICES, readFieldOptions, writeFieldOptions } from './logic'
 import { FieldOptionsForm } from './Options'
-import { FieldRound } from './LocalRound'
-import { FieldRoomRound } from './RoomRound'
 import { firstBoard } from './room'
 
 export const flickerField: BoardInfo = {
@@ -20,7 +19,7 @@ export const flickerField: BoardInfo = {
     return t('flicker.summary', { size: o.size, share: t(`flicker.share.${o.flicker}`).toLocaleLowerCase(), s: o.time })
   },
   Options: FieldOptionsForm,
-  Local: FieldRound,
-  Room: FieldRoomRound,
+  Local: part(() => import('./LocalRound').then((m) => m.FieldRound)),
+  Room: part(() => import('./RoomRound').then((m) => m.FieldRoomRound)),
   firstBoard,
 }

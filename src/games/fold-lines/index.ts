@@ -1,8 +1,7 @@
+import { part } from '../part'
 import type { BoardInfo } from '../types'
 import { DEFAULT_ROUNDS, KINDS, ROUND_CHOICES, kindsKey, playable, readFoldOptions, writeFoldOptions } from './logic'
 import { FoldOptions } from './Options'
-import { FoldRound } from './LocalRound'
-import { FoldRoomRound } from './RoomRound'
 import { firstBoard } from './room'
 
 export const foldLines: BoardInfo = {
@@ -24,7 +23,7 @@ export const foldLines: BoardInfo = {
     return t('fold.summary', { kinds, s: o.time })
   },
   Options: FoldOptions,
-  Local: FoldRound,
-  Room: FoldRoomRound,
+  Local: part(() => import('./LocalRound').then((m) => m.FoldRound)),
+  Room: part(() => import('./RoomRound').then((m) => m.FoldRoomRound)),
   firstBoard,
 }

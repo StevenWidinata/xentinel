@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ArrowLeft, Check, CircleHelp, Pause, Play as PlayIcon, RotateCcw, Timer, Trophy, Volume2, VolumeX, X } from 'lucide-react'
 import { getGame, type Game, type Mode } from '../data/games'
@@ -16,6 +16,7 @@ import { useReducedMotion } from '../hooks/usePreferences'
 import { buzzDevice, play } from '../lib/sound'
 import { Pending } from './Pending'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { useWakeLock } from '../hooks/useWakeLock'
 import { boardFor, type BoardInfo, type GameOptions } from '../games'
 import './Play.css'
 
@@ -142,6 +143,9 @@ function PlayGame({ game }: { game: Game }) {
   const [phase, setPhase] = useState<Phase>('setup')
   usePageTitle(phase === 'results' ? `${t('play.resultsTitle')}, ${game.name}` : phase === 'setup' ? t('play.setupTitle', { game: game.name }) : game.name)
   const [paused, setPaused] = useState(false)
+  // The board downloads while the player is still choosing, so Start never waits for it
+  useEffect(() => board.Local?.preload(), [board])
+  useWakeLock(phase === 'countdown' || phase === 'playing')
   const [howTo, setHowTo] = useState<null | 'setup' | 'start' | 'pause'>(null)
   const [confirmQuit, setConfirmQuit] = useState(false)
   const [count, setCount] = useState(3)
@@ -238,6 +242,18 @@ function PlayGame({ game }: { game: Game }) {
     const id = window.setTimeout(() => dispatch({ type: 'clearFlash' }), 700)
     return () => window.clearTimeout(id)
   }, [match.flash])
+
+  /* Switching to another tab or app, or locking the phone, pauses the game */
+  useEffect(() => {
+    if (phase !== 'playing') return
+    const onHide = () => {
+      if (document.hidden) setPaused(true)
+    }
+    // Gone since the countdown
+    onHide()
+    document.addEventListener('visibilitychange', onHide)
+    return () => document.removeEventListener('visibilitychange', onHide)
+  }, [phase])
 
   /* Keyboard: P or Escape to pause, ? for how to play */
   useEffect(() => {
@@ -609,7 +625,7 @@ function Arena({ game, players, match, rounds, single, board, inert, onPause, on
           })}
         </ol>
 
-        {board}
+        <Suspense fallback={<div className="board-loading" />}>{board}</Suspense>
 
         <p className="arena-keys">
           <Keycap>P</Keycap> {t('play.keyPause')}

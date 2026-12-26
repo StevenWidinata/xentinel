@@ -1,8 +1,7 @@
+import { part } from '../part'
 import type { BoardInfo } from '../types'
 import { DEFAULT_ROUNDS, OPS, ROUND_CHOICES, SIGN, opsKey, readCount, readOps } from './logic'
 import { IcebergOptions } from './Options'
-import { LocalRound } from './LocalRound'
-import { RoomRound } from './RoomRound'
 import { firstBoard } from './room'
 
 export const icebergSum: BoardInfo = {
@@ -26,7 +25,7 @@ export const icebergSum: BoardInfo = {
     return t('iceberg.summary', { n: readCount(o.count, ops), ops: signs })
   },
   Options: IcebergOptions,
-  Local: LocalRound,
-  Room: RoomRound,
+  Local: part(() => import('./LocalRound').then((m) => m.LocalRound)),
+  Room: part(() => import('./RoomRound').then((m) => m.RoomRound)),
   firstBoard,
 }

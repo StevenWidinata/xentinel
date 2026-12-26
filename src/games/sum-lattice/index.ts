@@ -1,8 +1,7 @@
+import { part } from '../part'
 import type { BoardInfo } from '../types'
 import { DEFAULT_ROUNDS, ROUND_CHOICES, readLatticeOptions, writeLatticeOptions } from './logic'
 import { LatticeOptions } from './Options'
-import { LatticeRound } from './LocalRound'
-import { LatticeRoomRound } from './RoomRound'
 import { firstBoard } from './room'
 
 export const sumLattice: BoardInfo = {
@@ -14,7 +13,7 @@ export const sumLattice: BoardInfo = {
   scoreTag: (raw) => String(readLatticeOptions(raw).time),
   summary: (raw, t) => t('lattice.summary', { s: readLatticeOptions(raw).time }),
   Options: LatticeOptions,
-  Local: LatticeRound,
-  Room: LatticeRoomRound,
+  Local: part(() => import('./LocalRound').then((m) => m.LatticeRound)),
+  Room: part(() => import('./RoomRound').then((m) => m.LatticeRoomRound)),
   firstBoard,
 }

@@ -1,8 +1,7 @@
+import { part } from '../part'
 import type { BoardInfo } from '../types'
-import { VaultRound } from './LocalRound'
 import { DEFAULT_ROUNDS, ROUND_CHOICES, readVaultOptions, writeVaultOptions } from './logic'
 import { VaultRunOptions } from './Options'
-import { VaultRoomRound } from './RoomRound'
 import { firstBoard } from './room'
 
 export const vaultRun: BoardInfo = {
@@ -17,8 +16,8 @@ export const vaultRun: BoardInfo = {
   },
   summary: (raw, t) => t('vault.summary', { n: readVaultOptions(raw).locks, m: readVaultOptions(raw).time }),
   Options: VaultRunOptions,
-  Local: VaultRound,
-  Room: VaultRoomRound,
+  Local: part(() => import('./LocalRound').then((m) => m.VaultRound)),
+  Room: part(() => import('./RoomRound').then((m) => m.VaultRoomRound)),
   firstBoard,
   teams: true,
 }

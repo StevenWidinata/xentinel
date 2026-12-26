@@ -11,7 +11,10 @@ import {
   type RoomState,
 } from './protocol'
 
-export type RoomExit = 'kicked' | 'full' | 'closed' | 'empty' | null
+export type RoomExit = 'kicked' | 'full' | 'closed' | 'empty' | 'offline' | null
+
+/** From Start to the board opening: 3, 2, 1, with a moment for the message to travel */
+const COUNTDOWN_MS = 3200
 
 /** Something worth Pip saying out loud in the lobby or during play */
 export type RoomEvent = { kind: 'join' | 'leave' | 'buzz' | 'host'; name: string; id: number; at: number }
@@ -132,6 +135,7 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
     if (!roomsBackend) return
     let alive = true
     let gotState = false
+    let live = false
     const recent = new Map<string, number[]>()
 
     const onMessage = (event: string, payload: unknown) => {
@@ -181,6 +185,7 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
     const onStatus = (s: LinkStatus) => {
       if (!alive) return
       setLink(s)
+      live = s === 'live'
       // Every time the link comes up, ask for the room as it stands now
       if (s === 'live') transport.current?.send('hello', { from: me.id })
     }
@@ -202,9 +207,9 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
       transport.current?.send('state', { from: me.id, state: s })
     }, opened ? 1200 : 0)
 
-    // A player who finds nobody here after a while is told so
+    // A player who finds nobody here after a while is told so, or that the room can't be reached at all
     const emptyTimer = window.setTimeout(() => {
-      if (alive && !stateRef.current && membersRef.current.filter((m) => m.id !== me.id).length === 0) setExit('empty')
+      if (alive && !stateRef.current && membersRef.current.filter((m) => m.id !== me.id).length === 0) setExit(live ? 'empty' : 'offline')
     }, 9000)
 
     return () => {
@@ -263,12 +268,18 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
 
   /* ---------- Actions ---------- */
 
-  const countdownTimer = useRef(0)
-  useEffect(() => () => window.clearTimeout(countdownTimer.current), [])
+  // Whoever hosts ends the countdown, so a host who reloads or drops out halfway through it
+  // doesn't leave the room counting for good
+  const counting = isHost && state.phase === 'countdown'
+  useEffect(() => {
+    if (!counting) return
+    const id = window.setTimeout(() => publish((s) => (s.phase === 'countdown' ? { ...s, phase: 'playing' } : s)), COUNTDOWN_MS)
+    return () => window.clearTimeout(id)
+  }, [counting, publish])
 
   const actions = useMemo(() => ({
-    /** Every game brings its own round count */
-    setGame: (game: string, rounds: number) => publish((s) => ({ ...s, game, rounds, options: undefined })),
+    /** Every game brings its own round count, and the most players it can seat */
+    setGame: (game: string, rounds: number, most: number) => publish((s) => ({ ...s, game, rounds, size: Math.min(s.size, most), options: undefined })),
     /** A game's own choices, such as Iceberg Sum's operations; each game reads them through its own checks */
     setOption: (id: string, value: string) => publish((s) => ({ ...s, options: { ...s.options, [id]: value } })),
     setRounds: (rounds: number) => publish((s) => ({ ...s, rounds: Math.max(1, Math.min(20, rounds)) })),
@@ -283,7 +294,7 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
         return { ...s, kicked: [...s.kicked, who].slice(-60), scores, buzzed: s.buzzed === who ? null : s.buzzed }
       }),
     /** Starts the match; a game passes its board's first state, what scores start at, and its teams */
-    start: (board: unknown, startScore = 0, teams?: Teams) => {
+    start: (board: unknown, startScore = 0, teams?: Teams) =>
       publish((s) => ({
         ...s,
         board,
@@ -293,12 +304,7 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
         scores: Object.fromEntries(membersRef.current.filter((m) => !s.kicked.includes(m.id)).slice(0, s.size).map((m) => [m.id, startScore])),
         buzzed: null,
         lockedOut: [],
-      }))
-      window.clearTimeout(countdownTimer.current)
-      countdownTimer.current = window.setTimeout(() => {
-        publish((s) => (s.phase === 'countdown' ? { ...s, phase: 'playing' } : s))
-      }, 3200)
-    },
+      })),
     end: () => publish((s) => ({ ...s, phase: 'results', buzzed: null })),
     // A match played as one team says nothing about how to split a bigger room
     backToLobby: () => publish((s) => ({ ...s, teams: isRace(s.teams) ? s.teams : undefined, phase: 'lobby', round: 0, scores: {}, buzzed: null, lockedOut: [], board: undefined })),

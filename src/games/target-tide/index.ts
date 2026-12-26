@@ -1,8 +1,7 @@
+import { part } from '../part'
 import type { BoardInfo } from '../types'
 import { DEFAULT_ROUNDS, OPS, ROUND_CHOICES, SIGN, opsKey, playable, readTideOptions, writeTideOptions } from './logic'
 import { TideOptions } from './Options'
-import { TideRound } from './LocalRound'
-import { TideRoomRound } from './RoomRound'
 import { firstBoard } from './room'
 
 export const targetTide: BoardInfo = {
@@ -26,7 +25,7 @@ export const targetTide: BoardInfo = {
     return t(o.all ? 'tide.summaryAll' : 'tide.summary', { n: o.count, big: o.big, ops, s: o.time })
   },
   Options: TideOptions,
-  Local: TideRound,
-  Room: TideRoomRound,
+  Local: part(() => import('./LocalRound').then((m) => m.TideRound)),
+  Room: part(() => import('./RoomRound').then((m) => m.TideRoomRound)),
   firstBoard,
 }

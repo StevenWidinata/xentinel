@@ -1,8 +1,7 @@
+import { part } from '../part'
 import type { BoardInfo } from '../types'
 import { DEFAULT_ROUNDS, ROUND_CHOICES, readShardOptions, writeShardOptions } from './logic'
 import { ShardOptions } from './Options'
-import { ShardRound } from './LocalRound'
-import { ShardRoomRound } from './RoomRound'
 import { firstBoard } from './room'
 
 export const shardRush: BoardInfo = {
@@ -14,7 +13,7 @@ export const shardRush: BoardInfo = {
   scoreTag: (raw) => String(readShardOptions(raw).time),
   summary: (raw, t) => t('shards.summary', { s: readShardOptions(raw).time }),
   Options: ShardOptions,
-  Local: ShardRound,
-  Room: ShardRoomRound,
+  Local: part(() => import('./LocalRound').then((m) => m.ShardRound)),
+  Room: part(() => import('./RoomRound').then((m) => m.ShardRoomRound)),
   firstBoard,
 }

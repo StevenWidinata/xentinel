@@ -208,7 +208,7 @@ with sync_playwright() as p:
                 floe(pg, *to).click()
             until(pg, 'ask', 'over')
         said = pg.locator('.ice-result').inner_text()
-        check(f'answering first every time wins ({said})', phase(pg) == 'over' and 'You won the duel' in pg.locator('.fg-title').inner_text() and 'You took Pip’s leader, +1' in said and score(pg) == int(said.split('+')[1]))
+        check(f'answering first every time wins ({said}; {phase(pg)}, score {score(pg)}, {pg.locator(".fg-title").inner_text()})', phase(pg) == 'over' and 'You won the duel' in pg.locator('.fg-title').inner_text() and 'You took Pip’s leader, +1' in said and score(pg) == int(said.split('+')[1]))
         pg.wait_for_timeout(700)
         shot(pg, 'won')
         won = score(pg)

@@ -1,6 +1,6 @@
 # Xentinel
 
-Numeric, memory, logic and spatial brain battles inspired by the Indonesian TV show Clash of Champions, hosted by Pip the penguin. Play alone, pass one device around, or have everyone join from their own phone.
+Numeric, memory, logic and spatial brain battles inspired by the Indonesian TV show Clash of Champions, hosted by Pip the penguin. Play alone, or have everyone join from their own phone.
 
 Fan-made and free. Xentinel is not affiliated with Ruangguru. Every game has its own name and rules written for the web.
 
@@ -30,7 +30,7 @@ src/
                 the home page), SpeechBubble, Iceberg, Logo, GamePreview, GameMeta
   components/ui Switch, slider, choice and dialog controls shared by every page
   data/         games.ts, all 22 games with rules in English and Indonesian
-  games/        every game's board (index.ts lists them). iceberg-sum/: logic.ts (pure, seeded dealing and scoring),
+  games/        every game's board (index.ts lists them; part.ts makes each board download only when it is played). iceberg-sum/: logic.ts (pure, seeded dealing and scoring),
                 Board.tsx (the sea, answer field, clock), LocalRound.tsx (solo),
                 RoomRound.tsx + room.ts (rooms)
   rooms/        protocol.ts (zod-checked messages), transport.ts (Supabase Realtime, or
@@ -57,6 +57,7 @@ python tests/e2e/flows_library.py http://localhost:4179
 python tests/e2e/flows_play_settings_rooms.py http://localhost:4179
 python tests/e2e/flows_rooms.py http://localhost:4179   # real Supabase if .env.local has keys, else build with VITE_ROOMS_LOCAL=1
 python tests/e2e/flows_keyboard.py http://localhost:4179
+python tests/e2e/flows_reliability.py http://localhost:4179   # lost hosts, hidden tabs, missing files, unreadable settings
 python tests/e2e/flows_iceberg.py http://localhost:4179   # solo, one device and a two-phone room
 python tests/e2e/flows_sum_lattice.py http://localhost:4179   # solo, one device, a two-phone room and a phone
 python tests/e2e/a11y.py http://localhost:4179 node_modules/axe-core/axe.min.js

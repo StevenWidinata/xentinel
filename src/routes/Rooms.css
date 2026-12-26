@@ -631,6 +631,9 @@
   }
 }
 
+.board-loading {
+  min-height: 60vh;
+}
 .judge {
   display: flex;
   flex-wrap: wrap;

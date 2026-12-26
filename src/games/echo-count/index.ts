@@ -1,8 +1,7 @@
+import { part } from '../part'
 import type { BoardInfo } from '../types'
 import { DEFAULT_ROUNDS, ROUND_CHOICES, kindsKey, readEchoOptions, writeEchoOptions } from './logic'
-import { EchoRound } from './LocalRound'
 import { EchoOptions } from './Options'
-import { EchoRoomRound } from './RoomRound'
 import { firstBoard } from './room'
 import { MARK } from './text'
 
@@ -21,7 +20,7 @@ export const echoCount: BoardInfo = {
     return t('echo.summary', { kinds: o.kinds.map((k) => MARK[k]).join(' '), speed: t(`echo.reads.${o.speed}`), s: o.time })
   },
   Options: EchoOptions,
-  Local: EchoRound,
-  Room: EchoRoomRound,
+  Local: part(() => import('./LocalRound').then((m) => m.EchoRound)),
+  Room: part(() => import('./RoomRound').then((m) => m.EchoRoomRound)),
   firstBoard,
 }

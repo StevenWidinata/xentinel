@@ -1,8 +1,7 @@
+import { part } from '../part'
 import type { BoardInfo } from '../types'
 import { DEFAULT_ROUNDS, ROUND_CHOICES, readViewsOptions, writeViewsOptions } from './logic'
 import { ViewsOptions } from './Options'
-import { ViewsRound } from './LocalRound'
-import { ViewsRoomRound } from './RoomRound'
 import { firstBoard } from './room'
 
 export const threeViews: BoardInfo = {
@@ -14,7 +13,7 @@ export const threeViews: BoardInfo = {
   scoreTag: (raw) => String(readViewsOptions(raw).time),
   summary: (raw, t) => t('views.summary', { s: readViewsOptions(raw).time }),
   Options: ViewsOptions,
-  Local: ViewsRound,
-  Room: ViewsRoomRound,
+  Local: part(() => import('./LocalRound').then((m) => m.ViewsRound)),
+  Room: part(() => import('./RoomRound').then((m) => m.ViewsRoomRound)),
   firstBoard,
 }

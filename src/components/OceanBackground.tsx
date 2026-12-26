@@ -141,8 +141,10 @@ export function OceanBackground() {
     }
 
     const loop = (now: number) => {
-      draw(now, true)
       frame = requestAnimationFrame(loop)
+      // Slow drifting snow looks the same at 30 fps, and leaves phones the rest for the game
+      if (now - last < 30) return
+      draw(now, true)
     }
 
     const start = () => {

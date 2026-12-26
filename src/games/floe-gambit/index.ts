@@ -1,9 +1,8 @@
+import { part } from '../part'
 import type { BoardInfo } from '../types'
-import { GambitRound } from './LocalRound'
 import { DEFAULT_ROUNDS, ROUND_CHOICES, kindsKey, readGambitOptions, writeGambitOptions } from './logic'
 import { GambitOptions } from './Options'
 import { KINDS } from './questions'
-import { GambitRoomRound } from './RoomRound'
 import { firstBoard } from './room'
 
 export const floeGambit: BoardInfo = {
@@ -21,7 +20,7 @@ export const floeGambit: BoardInfo = {
     return t('gambit.summary', { kinds: o.kinds.length === KINDS.length ? t('fold.allKinds') : o.kinds.map((k) => t(`gambit.kind.${k}`)).join(', '), s: o.time })
   },
   Options: GambitOptions,
-  Local: GambitRound,
-  Room: GambitRoomRound,
+  Local: part(() => import('./LocalRound').then((m) => m.GambitRound)),
+  Room: part(() => import('./RoomRound').then((m) => m.GambitRoomRound)),
   firstBoard,
 }

@@ -71,6 +71,22 @@ export const DEFAULT_SETTINGS: Settings = {
   playerScarf: SCARF_COLORS[0],
 }
 
+/** Settings that must be one of a few words; anything else saved falls back to the default */
+const CHOICES: Partial<Record<keyof Settings, readonly string[]>> = {
+  language: ['en', 'id'],
+  theme: ['deep', 'ice', 'system'],
+  textSize: ['sm', 'md', 'lg'],
+  motion: ['system', 'full', 'reduced'],
+  defaultDepth: ['shallow', 'mid', 'deep'],
+}
+
+function readable(key: keyof Settings, value: unknown) {
+  if (typeof value !== typeof DEFAULT_SETTINGS[key]) return false
+  if (typeof value === 'number') return value >= 0 && value <= 100
+  if (key === 'playerScarf') return /^#[0-9a-fA-F]{6}$/.test(value as string)
+  return CHOICES[key]?.includes(value as string) ?? true
+}
+
 interface SettingsStore extends Settings {
   set: <K extends keyof Settings>(key: K, value: Settings[K]) => void
   reset: () => void
@@ -101,7 +117,7 @@ export const useSettings = create<SettingsStore>()(
         const next = { ...current }
         for (const key of Object.keys(DEFAULT_SETTINGS) as (keyof Settings)[]) {
           const value = saved[key]
-          if (value !== undefined && typeof value === typeof DEFAULT_SETTINGS[key]) {
+          if (readable(key, value)) {
             ;(next as Record<string, unknown>)[key] = value
           }
         }

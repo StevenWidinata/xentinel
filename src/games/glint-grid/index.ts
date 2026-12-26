@@ -1,8 +1,7 @@
+import { part } from '../part'
 import type { BoardInfo } from '../types'
 import { DEFAULT_ROUNDS, ROUND_CHOICES, readGlintOptions, writeGlintOptions } from './logic'
 import { GlintOptions } from './Options'
-import { GlintRound } from './LocalRound'
-import { GlintRoomRound } from './RoomRound'
 import { firstBoard } from './room'
 
 export const glintGrid: BoardInfo = {
@@ -20,7 +19,7 @@ export const glintGrid: BoardInfo = {
     return t('glint.summary', { s: o.time, q: o.questions })
   },
   Options: GlintOptions,
-  Local: GlintRound,
-  Room: GlintRoomRound,
+  Local: part(() => import('./LocalRound').then((m) => m.GlintRound)),
+  Room: part(() => import('./RoomRound').then((m) => m.GlintRoomRound)),
   firstBoard,
 }

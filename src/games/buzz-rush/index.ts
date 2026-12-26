@@ -1,7 +1,7 @@
+import { part } from '../part'
 import type { BoardInfo } from '../types'
 import { DEFAULT_ROUNDS, ROUND_CHOICES, kindsKey, readBuzzOptions, writeBuzzOptions } from './logic'
 import { BuzzOptions } from './Options'
-import { BuzzRoomRound } from './RoomRound'
 import { firstBoard } from './room'
 
 export const buzzRush: BoardInfo = {
@@ -20,6 +20,6 @@ export const buzzRush: BoardInfo = {
     return t('buzz.summary', { kinds, s: o.time })
   },
   Options: BuzzOptions,
-  Room: BuzzRoomRound,
+  Room: part(() => import('./RoomRound').then((m) => m.BuzzRoomRound)),
   firstBoard,
 }

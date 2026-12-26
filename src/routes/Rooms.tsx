@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { ArrowLeftRight, Check, Copy, Crown, Info, Link2, LogIn, LogOut, Plus, Share2, Shuffle, Trophy, WifiOff, X } from 'lucide-react'
 import { GAMES, getGame } from '../data/games'
@@ -11,6 +11,7 @@ import { Choice } from '../components/ui/Controls'
 import { useT, type TKey } from '../i18n'
 import { useSettings, type Depth } from '../store/settings'
 import { usePageTitle } from '../hooks/usePageTitle'
+import { useWakeLock } from '../hooks/useWakeLock'
 import { buzzDevice, play } from '../lib/sound'
 import { CODE_RE, NAME_MAX, cleanName, makeCode, type Member, type RoomState, type Team } from '../rooms/protocol'
 import { TWO_TEAMS_FROM, isRace, shuffleTeams, teamScore, teamsOf, type Teams } from '../rooms/teams'
@@ -344,7 +345,7 @@ function RoomView({ code, onLeave }: { code: string; onLeave: () => void }) {
   let body
   if (link === 'unavailable') body = <RoomMessage title={t('rooms.exitTitle')} body={t('rooms.unavailable')} />
   else if (exit) {
-    const msg = { kicked: t('rooms.exitKicked'), full: t('rooms.exitFull'), closed: t('rooms.exitClosed'), empty: t('rooms.exitEmpty', { code }) }[exit]
+    const msg = { kicked: t('rooms.exitKicked'), full: t('rooms.exitFull'), closed: t('rooms.exitClosed'), offline: t('rooms.exitOffline'), empty: t('rooms.exitEmpty', { code }) }[exit]
     body = <RoomMessage title={t('rooms.exitTitle')} body={msg} />
   } else if (!state) body = <RoomMessage title={t('rooms.connecting', { code })} pending />
   else if (state.phase === 'lobby' || state.phase === 'closed') body = <Lobby code={code} room={room} onLeave={onLeave} />
@@ -506,6 +507,8 @@ function Lobby({ code, room, onLeave }: { code: string; room: Room; onLeave: () 
   // One round is always the whole match, so there is nothing to pick or count
   const single = board?.rounds.length === 1
   const { sizes } = sizesFor(game.slug)
+  // The board downloads while everyone gathers, so nobody waits for it once the countdown starts
+  useEffect(() => board?.Room.preload(), [board])
   const [copied, setCopied] = useState<null | 'code' | 'link'>(null)
   const invite = `${window.location.origin}/rooms?join=${code}`
   const seated = room.members.slice(0, state.size)
@@ -625,12 +628,17 @@ function Lobby({ code, room, onLeave }: { code: string; room: Room; onLeave: () 
                 <label htmlFor="lobby-game" className="ctl-label">
                   {t('rooms.game')}
                 </label>
-                <select id="lobby-game" className="select" value={state.game} onChange={(e) => room.actions.setGame(e.target.value, boardFor(e.target.value)!.defaultRounds)}>
-                  {roomGames.map((g) => (
-                    <option key={g.slug} value={g.slug}>
-                      {g.name}
-                    </option>
-                  ))}
+                <select id="lobby-game" className="select" value={state.game} onChange={(e) => room.actions.setGame(e.target.value, boardFor(e.target.value)!.defaultRounds, sizesFor(e.target.value).max)}>
+                  {roomGames.map((g) => {
+                    // A game that can't seat everyone already here would send some of them away
+                    const { max } = sizesFor(g.slug)
+                    const tooMany = seated.length > max
+                    return (
+                      <option key={g.slug} value={g.slug} disabled={tooMany}>
+                        {tooMany ? t('rooms.gameTooSmall', { game: g.name, n: max }) : g.name}
+                      </option>
+                    )
+                  })}
                 </select>
               </div>
               <Choice
@@ -745,6 +753,7 @@ function Match({ room, onLeave }: { room: Room; onLeave: () => void }) {
   const game = getGame(state.game) ?? roomGames[0]
   const board = boardFor(game.slug)
   const playing = state.phase === 'playing'
+  useWakeLock(true)
   const [pip, setPip] = useState<TimedLine | null>(null)
   const onPip = useCallback((l: PipLine) => setPip((p) => (p?.key === l.key && p.text === l.text ? p : { ...l, at: Date.now() })), [])
 
@@ -769,7 +778,7 @@ function Match({ room, onLeave }: { room: Room; onLeave: () => void }) {
       <div className="match-grid">
         <div ref={stageRef} className="match-stage">
           {state.phase === 'countdown' && room.countdownFrom && <Countdown from={room.countdownFrom} />}
-          {board && <board.Room room={room} onPip={onPip} />}
+          <Suspense fallback={<div className="board-loading" />}>{board && <board.Room room={room} onPip={onPip} />}</Suspense>
           {room.isHost && (
             <div className="judge">
               <button type="button" className="btn btn-quiet" onClick={room.actions.end}>

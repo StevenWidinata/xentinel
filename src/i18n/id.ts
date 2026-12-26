@@ -1588,11 +1588,18 @@ export const id: Dict = {
     waitingAgain: "Menunggu {name} memulai permainan lagi.",
     exitTitle: "Keluar dari room",
     exitKicked: "Host mengeluarkanmu dari room ini.",
+    exitOffline: "Room tidak bisa dijangkau. Cek koneksimu, lalu coba lagi.",
+    gameTooSmall: "{game} (maksimal {n} pemain)",
     exitFull: "Room ini penuh. Minta host memperbesarnya.",
     exitClosed: "Host menutup room ini.",
     exitEmpty: "Belum ada siapa pun di room {code}. Cek lagi kodenya dengan host.",
     backToRooms: "Kembali ke room",
     judge: "Nilai",
+  },
+  crash: {
+    title: 'Pip terpeleset di es',
+    body: 'Ada yang salah di halaman ini. Pengaturan dan skor terbaikmu aman.',
+    reload: 'Muat ulang halaman',
   },
   notFound: {
     title: 'Di sini cuma ada krill',

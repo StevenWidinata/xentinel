@@ -1,8 +1,7 @@
+import { part } from '../part'
 import type { BoardInfo } from '../types'
 import { DEFAULT_ROUNDS, ROUND_CHOICES, readSpinOptions } from './logic'
 import { SpinOptions } from './Options'
-import { SpinRound } from './LocalRound'
-import { SpinRoomRound } from './RoomRound'
 import { firstBoard } from './room'
 
 export const spinFloe: BoardInfo = {
@@ -22,7 +21,7 @@ export const spinFloe: BoardInfo = {
     return t(answer === 'total' ? 'cube.summaryTotal' : 'cube.summaryFace', { n: per })
   },
   Options: SpinOptions,
-  Local: SpinRound,
-  Room: SpinRoomRound,
+  Local: part(() => import('./LocalRound').then((m) => m.SpinRound)),
+  Room: part(() => import('./RoomRound').then((m) => m.SpinRoomRound)),
   firstBoard,
 }

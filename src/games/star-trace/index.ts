@@ -1,8 +1,7 @@
+import { part } from '../part'
 import type { BoardInfo } from '../types'
 import { DEFAULT_ROUNDS, ROUND_CHOICES, readTraceOptions, writeTraceOptions } from './logic'
 import { TraceOptions } from './Options'
-import { TraceRound } from './LocalRound'
-import { TraceRoomRound } from './RoomRound'
 import { firstBoard } from './room'
 
 export const starTrace: BoardInfo = {
@@ -14,7 +13,7 @@ export const starTrace: BoardInfo = {
   scoreTag: (raw) => `chain-${readTraceOptions(raw).lives}`,
   summary: (raw, t) => t('trace.summary', { n: readTraceOptions(raw).lives }),
   Options: TraceOptions,
-  Local: TraceRound,
-  Room: TraceRoomRound,
+  Local: part(() => import('./LocalRound').then((m) => m.TraceRound)),
+  Room: part(() => import('./RoomRound').then((m) => m.TraceRoomRound)),
   firstBoard,
 }

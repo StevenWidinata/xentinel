@@ -189,7 +189,7 @@ with sync_playwright() as p:
         pg.click('button:has-text("Resume")')
         eventually(pg, lambda: phase(pg) == 'answer', 15000)
         after = said(pg)[n + 2:]
-        check('and deals another question, so a pause is no free repeat', len(after) == 5 and after[:2] != cut)
+        check(f'and deals another question, so a pause is no free repeat ({cut} then {after})', len(after) == 5 and after[:2] != cut)
         pg.get_by_role('button', name='Repeat for 1 point off').click()
         eventually(pg, lambda: len(said(pg)) == n + 9, 9000)
         pg.locator('.hud-btn[aria-label=Pause]').click()
@@ -281,6 +281,7 @@ with sync_playwright() as p:
         run = "axe.run().then(r => r.violations.map(v => v.id + ': ' + v.nodes[0].target))"
         for theme in ('ice', 'deep'):
             pg = play('depth=shallow&speed=fast', settings=f"theme: '{theme}', motion: 'reduced'")
+            pg.locator('h1').first.wait_for()
             pg.add_script_tag(path='node_modules/axe-core/axe.min.js')
             pg.wait_for_timeout(300)
             bad = pg.evaluate(run)

@@ -17,7 +17,8 @@ export const useScores = create<ScoresStore>()(
       best: {},
       submit: (slug, depth, score) => {
         const current = get().best[slug]?.[depth]
-        if (current !== undefined && current >= score) return false
+        // Scoring nothing isn't a best worth cheering, even the first time
+        if (score <= 0 || (current !== undefined && current >= score)) return false
         set((s) => ({ best: { ...s.best, [slug]: { ...s.best[slug], [depth]: score } } }))
         return true
       },

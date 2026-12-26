@@ -1586,11 +1586,18 @@ export const en = {
     waitingAgain: "Waiting for {name} to start another game.",
     exitTitle: "Out of the room",
     exitKicked: "The host removed you from this room.",
+    exitOffline: "The room could not be reached. Check your connection, then try again.",
+    gameTooSmall: "{game} (up to {n} players)",
     exitFull: "This room is full. Ask the host to make it bigger.",
     exitClosed: "The host closed this room.",
     exitEmpty: "Nobody is in room {code} right now. Check the code with the host.",
     backToRooms: "Back to rooms",
     judge: "Judge",
+  },
+  crash: {
+    title: 'Pip slipped on the ice',
+    body: 'Something went wrong on this page. Your settings and best scores are safe.',
+    reload: 'Reload the page',
   },
   notFound: {
     title: 'Nothing down here but krill',

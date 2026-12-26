@@ -44,6 +44,9 @@ export interface OptionsProps {
   onChange: (id: string, value: string) => void
 }
 
+/** A component that downloads on its own; see part.ts */
+export type Part<P extends object> = ComponentType<P> & { preload: () => void }
+
 export interface BoardInfo {
   /** Match lengths players can pick, in rounds */
   rounds: readonly number[]
@@ -59,8 +62,8 @@ export interface BoardInfo {
   /** The setup controls for the game's own choices */
   Options: ComponentType<OptionsProps>
   /** Games played only in rooms, such as Buzz Rush, leave this out */
-  Local?: ComponentType<LocalRoundProps>
-  Room: ComponentType<RoomRoundProps>
+  Local?: Part<LocalRoundProps>
+  Room: Part<RoomRoundProps>
   /** A room's shared board as a match starts */
   firstBoard: () => unknown
   /** Races two teams in a room, from four players up; everyone on a team scores the same */

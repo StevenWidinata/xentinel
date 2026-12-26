@@ -22,7 +22,7 @@ import { sumLattice } from './sum-lattice'
 import { targetTide } from './target-tide'
 import { vaultRun } from './vault-run'
 
-/** Games that have their own board. Every other game still plays on the placeholder board */
+/** Every game's rules and choices. The boards themselves download one game at a time (part.ts) */
 const BOARDS: Record<string, BoardInfo> = {
   'iceberg-sum': icebergSum,
   'buzz-rush': buzzRush,
@@ -48,6 +48,6 @@ const BOARDS: Record<string, BoardInfo> = {
   'star-siege': starSiege,
 }
 
-export const boardFor = (slug: string): BoardInfo | null => BOARDS[slug] ?? null
+export const boardFor = (slug: string): BoardInfo | null => (Object.hasOwn(BOARDS, slug) ? BOARDS[slug] : null)
 
 export type { BoardInfo, GameOptions } from './types'

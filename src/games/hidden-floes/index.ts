@@ -1,8 +1,7 @@
+import { part } from '../part'
 import type { BoardInfo } from '../types'
 import { DEFAULT_ROUNDS, ROUND_CHOICES, readFloeOptions, writeFloeOptions } from './logic'
 import { FloeOptions } from './Options'
-import { FloesRound } from './LocalRound'
-import { FloesRoomRound } from './RoomRound'
 import { firstBoard } from './room'
 
 export const hiddenFloes: BoardInfo = {
@@ -14,7 +13,7 @@ export const hiddenFloes: BoardInfo = {
   scoreTag: (raw) => String(readFloeOptions(raw).time),
   summary: (raw, t) => t('floes.summary', { s: readFloeOptions(raw).time }),
   Options: FloeOptions,
-  Local: FloesRound,
-  Room: FloesRoomRound,
+  Local: part(() => import('./LocalRound').then((m) => m.FloesRound)),
+  Room: part(() => import('./RoomRound').then((m) => m.FloesRoomRound)),
   firstBoard,
 }

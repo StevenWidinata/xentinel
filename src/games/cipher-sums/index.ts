@@ -1,8 +1,7 @@
+import { part } from '../part'
 import type { BoardInfo } from '../types'
 import { DEFAULT_ROUNDS, ROUND_CHOICES, readCipherOptions, writeCipherOptions } from './logic'
 import { CipherOptionsForm } from './Options'
-import { CipherRound } from './LocalRound'
-import { CipherRoomRound } from './RoomRound'
 import { firstBoard } from './room'
 
 export const cipherSums: BoardInfo = {
@@ -20,7 +19,7 @@ export const cipherSums: BoardInfo = {
     return t(o.sub ? 'cipher.summarySub' : 'cipher.summary', { n: o.terms, s: o.time })
   },
   Options: CipherOptionsForm,
-  Local: CipherRound,
-  Room: CipherRoomRound,
+  Local: part(() => import('./LocalRound').then((m) => m.CipherRound)),
+  Room: part(() => import('./RoomRound').then((m) => m.CipherRoomRound)),
   firstBoard,
 }

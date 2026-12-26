@@ -144,6 +144,9 @@
   stroke-width: 1.75;
 }
 
+.board-loading {
+  min-height: 60vh;
+}
 .arena-body {
   display: grid;
   gap: var(--s-6);
