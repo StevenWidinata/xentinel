@@ -45,11 +45,14 @@ export function LocalRound({ depth, options, streak, last, paused, onPoint, onWr
     return () => window.clearInterval(id)
   }, [phase, paused])
 
-  useEffect(() => {
-    if (timeUp) play('wrong')
-  }, [timeUp])
-
+  // Running out counts as a miss, once
   const counted = useRef(false)
+  useEffect(() => {
+    if (!timeUp || counted.current) return
+    counted.current = true
+    onWrong()
+    play('wrong')
+  }, [timeUp, onWrong])
 
   // The Enter that submits an answer must not also press the next-round button it lands on,
   // so focus moves a moment later and presses right after the reveal are ignored

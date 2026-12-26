@@ -218,6 +218,16 @@ export function makeQuestion(depth: Depth, seed: number, kinds: readonly Kind[] 
   throw new Error('no question fits')
 }
 
+/** The first two steps, which is what someone may have heard before they paused */
+const opening = (q: Question) => JSON.stringify(q.steps.slice(0, 2))
+
+/** A seed for another question, one that does not open the way this one did */
+export function otherSeed(depth: Depth, q: Question, kinds: readonly Kind[], deal: () => number): number {
+  let seed = deal()
+  for (let i = 0; i < 20 && opening(makeQuestion(depth, seed, kinds)) === opening(q); i++) seed = deal()
+  return seed
+}
+
 function tryQuestion(d: Dice, l: Level, set: readonly Kind[], must: readonly Kind[]): Question | null {
   // Half of what is left over joins the rest together, half is any picked kind
   const plan = d.shuffle([...must, ...Array.from({ length: l.steps - must.length }, () => (d.chance(0.5) ? null : d.pick(set)))])

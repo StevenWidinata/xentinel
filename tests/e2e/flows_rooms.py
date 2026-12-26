@@ -112,12 +112,14 @@ with sync_playwright() as p:
 
     # The host reloads in the middle: the other phone hands the match back
     host.reload()
-    check('a host who reloads is back in the match, still hosting', wait_phase(host, 'playing', 8000) and host.locator('button:has-text("End game")').count() == 1 and host.locator('.ls-lane').count() == 2)
-    # Budi answers until one counts: the number keys pick a choice
-    for k in '12341234':
-        budi.keyboard.press(k); budi.wait_for_timeout(400)
-        if budi.locator('.ls-lane[data-me] .ls-count').evaluate('e => e.firstChild.textContent') != '0': break
-        eventually(budi, lambda: budi.locator('.ls-foot .ls-note').inner_text() == '')
+    check('a host who reloads is back in the match, still hosting', wait_phase(host, 'playing', 8000) and eventually(host, lambda: host.locator('button:has-text("End game")').count() == 1 and host.locator('.ls-lane').count() == 2))
+    # Budi answers the question on the screen right: the number keys pick a choice
+    budi.keyboard.press(str(budi.evaluate("""() => {
+        const el = document.querySelector('.ls-panel [role=group]')
+        let f = el[Object.keys(el).find(k => k.startsWith('__reactFiber'))]
+        while (f && !(f.memoizedProps && f.memoizedProps.q && f.memoizedProps.q.form)) f = f.return
+        return f.memoizedProps.q.answer + 1
+    }""")))
     check('an answer scores on the host phone', eventually(host, lambda: ' right' in host.locator('.room-scores .seat', has_text='Budi').inner_text() and '0 right' not in host.locator('.room-scores .seat', has_text='Budi').inner_text()))
 
     host.click('button:has-text("End game")')
@@ -177,3 +179,4 @@ with sync_playwright() as p:
 
 print('\n'.join(results))
 print('console errors:', errors or 'none')
+sys.exit(1 if any(r.startswith('FAIL') for r in results) or errors else 0)

@@ -98,3 +98,4 @@ with sync_playwright() as p:
 
 print('\n'.join(results))
 print('console errors:', errors or 'none')
+sys.exit(1 if any(r.startswith('FAIL') for r in results) or errors else 0)

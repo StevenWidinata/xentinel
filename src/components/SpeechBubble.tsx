@@ -28,14 +28,14 @@ export function SpeechBubble({ line, lineKey, tail = 'right', children, classNam
 
   useEffect(() => {
     if (reduced) return
+    // By the time gone rather than by ticks: a busy phone drops ticks, and the line must still end
+    const from = performance.now()
     const id = window.setInterval(() => {
-      setProgress((p) => (p.key === lineKey ? { key: lineKey, n: p.n + 2 } : p))
+      const n = 2 * Math.floor((performance.now() - from) / 22)
+      setProgress((p) => (p.key === lineKey ? { key: lineKey, n } : p))
+      if (n >= line.length) window.clearInterval(id)
     }, 22)
-    const stop = window.setTimeout(() => window.clearInterval(id), 22 * (line.length / 2 + 2))
-    return () => {
-      window.clearInterval(id)
-      window.clearTimeout(stop)
-    }
+    return () => window.clearInterval(id)
   }, [line, lineKey, reduced])
 
   return (

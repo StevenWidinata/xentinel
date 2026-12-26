@@ -35,9 +35,14 @@ export function SpinRound({ depth, options, streak, last, paused, onPoint, onWro
     return () => window.clearInterval(id)
   }, [phase, paused])
 
+  // Running out counts as a miss, once
+  const counted = useRef(false)
   useEffect(() => {
-    if (timeUp) play('wrong')
-  }, [timeUp])
+    if (!timeUp || counted.current) return
+    counted.current = true
+    onWrong()
+    play('wrong')
+  }, [timeUp, onWrong])
 
   // The Enter or tap that answers must not also press the next-round button it lands on
   const revealedAt = useRef(0)
@@ -52,7 +57,8 @@ export function SpinRound({ depth, options, streak, last, paused, onPoint, onWro
   }
 
   const answer = (face: FaceId, value: number | null) => {
-    if (!answering) return
+    if (!answering || counted.current) return
+    counted.current = true
     if (isRight(cube, answerMode, face, value)) {
       const points = spinPoints(cube, ROUND_MS - left)
       onPoint(points)

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useT } from '../../i18n'
 import { play } from '../../lib/sound'
 import type { RoomState } from '../../rooms/protocol'
+import { useStragglers } from '../../rooms/useStragglers'
 import { AnswerClock } from '../iceberg-sum/Board'
 import type { PipLine, Room, RoomRoundProps } from '../types'
 import { CHAIN, lettersOf, makeChain, readCipherOptions, roomPoints, type Guess } from './logic'
@@ -121,6 +122,9 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
     return () => window.clearTimeout(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room.isHost, revealed, startedAt])
+
+  // Host: a player who left, or a change of host, must not leave the rest waiting for the clock
+  useStragglers(room, { open: !revealed, answered: board.answered, heard: () => [...heard.current].filter(([, h]) => h.done).map(([id]) => id), accept, finish: () => room.actions.update(score) })
 
   // Host: after the reveal, on to the next round or the results
   const advance = () =>

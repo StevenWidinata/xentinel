@@ -9,7 +9,7 @@ import { newSeed } from '../iceberg-sum/logic'
 import type { LocalRoundProps } from '../types'
 import { EchoSea } from './Board'
 import { useReading } from './hooks'
-import { makeQuestion, pointsFor, readEchoOptions } from './logic'
+import { makeQuestion, otherSeed, pointsFor, readEchoOptions } from './logic'
 import { phrases } from './text'
 
 type Outcome = { kind: 'right'; points: number } | { kind: 'wrong'; value: number } | { kind: 'time' }
@@ -40,7 +40,7 @@ export function EchoRound({ depth, options, streak, last, paused, onPoint, onWro
   if (paused !== wasPaused) {
     setWasPaused(paused)
     if (paused && stage === 'read' && !outcome) {
-      if (repeats === 0) setSeed(newSeed())
+      if (repeats === 0) setSeed(otherSeed(depth, q, kinds, newSeed))
       setReads(reads + 1)
     }
   }

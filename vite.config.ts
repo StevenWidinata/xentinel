@@ -53,8 +53,9 @@ function htmlHardening(connect: string[]): Plugin {
           .map((href) => `<link rel="preload" href="/${href}" as="font" type="font/woff2" crossorigin>`)
           .join('\n    ')
 
+        // Browsers read every line ending as \n, so a checkout with Windows ones must hash the same
         const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
-          ([, body]) => `'sha256-${createHash('sha256').update(body).digest('base64')}'`,
+          ([, body]) => `'sha256-${createHash('sha256').update(body.replace(/\r\n?/g, '\n')).digest('base64')}'`,
         )
         const csp = [
           "default-src 'self'",

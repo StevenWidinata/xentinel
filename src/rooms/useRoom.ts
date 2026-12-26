@@ -136,6 +136,9 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
     let alive = true
     let gotState = false
     let live = false
+    let startTimer = 0
+    // The room this phone started by itself, until something happens in it
+    let started: RoomState | null = null
     const recent = new Map<string, number[]>()
 
     const onMessage = (event: string, payload: unknown) => {
@@ -159,7 +162,7 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
         const next = (msg.data as Message<'state'>).state
         // Only the phone a state names as host may send it, unless this phone is that host, just
         // back with nothing; and only newer state counts
-        const mineBack = !cur && next.hostId === me.id
+        const mineBack = (!cur || cur === started) && next.hostId === me.id
         if (next.hostId !== msg.data.from && !mineBack) return
         if (cur && next.rev <= cur.rev) return
         gotState = true
@@ -187,7 +190,19 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
       setLink(s)
       live = s === 'live'
       // Every time the link comes up, ask for the room as it stands now
-      if (s === 'live') transport.current?.send('hello', { from: me.id })
+      if (s !== 'live') return
+      transport.current?.send('hello', { from: me.id })
+      if (opened && !startTimer) startTimer = window.setTimeout(start, 1200)
+    }
+
+    // The phone that opened the room starts it, unless the room already moved on without it. The
+    // wait runs from the link coming up: a host who reloads on a slow line needs time to be answered
+    const opened = seat?.host && seat.game && seat.depth && seat.size
+    const start = () => {
+      if (!alive || gotState || stateRef.current || !opened) return
+      started = initialState(me.id, seat.game!, seat.depth!, seat.size!, seat.rounds)
+      adopt(started)
+      transport.current?.send('state', { from: me.id, state: started })
     }
 
     connect(code, me, { onStatus, onPresence, onMessage })
@@ -198,17 +213,10 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
       })
       .catch(() => alive && setLink('unavailable'))
 
-    // The phone that opened the room starts it, unless the room already moved on without it
-    const opened = seat?.host && seat.game && seat.depth && seat.size
-    const startTimer = window.setTimeout(() => {
-      if (!alive || gotState || stateRef.current || !opened) return
-      const s = initialState(me.id, seat.game!, seat.depth!, seat.size!, seat.rounds)
-      adopt(s)
-      transport.current?.send('state', { from: me.id, state: s })
-    }, opened ? 1200 : 0)
-
     // A player who finds nobody here after a while is told so, or that the room can't be reached at all
     const emptyTimer = window.setTimeout(() => {
+      // A host whose link only just came up is about to start the room
+      if (opened && live) return
       if (alive && !stateRef.current && membersRef.current.filter((m) => m.id !== me.id).length === 0) setExit(live ? 'empty' : 'offline')
     }, 9000)
 

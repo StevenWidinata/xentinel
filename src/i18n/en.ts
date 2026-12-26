@@ -552,6 +552,7 @@ export const en = {
     seconds: '{n} s',
     question: 'Question',
     hidden: 'The net hides while the game is paused. It comes back as a new one',
+    hiddenAsk: 'The question hides while the game is paused',
     watch: 'Picture it folded. The net folds away when the time is up',
     askOpposite: 'Which symbol is opposite the {s}?',
     askTouch: 'Do the {a} and the {b} touch?',

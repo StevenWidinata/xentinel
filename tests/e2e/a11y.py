@@ -86,3 +86,5 @@ for k, hits in report.items():
             print('      ', n[:220])
     if len(hits) > 6:
         print(f'  ... and {len(hits) - 6} more places')
+
+sys.exit(1 if report else 0)

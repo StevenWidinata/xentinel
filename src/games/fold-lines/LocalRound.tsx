@@ -63,13 +63,13 @@ export function FoldRound({ depth, options, streak, last, paused, onPoint, onWro
     if (stage === 'study' && studyLeft === 0) setStage('fold')
   }, [stage, studyLeft])
   useEffect(() => {
-    if (stage !== 'fold') return
+    if (stage !== 'fold' || paused) return
     const id = window.setTimeout(() => {
       setStage('ask')
       play('go')
     }, FOLD_MS)
     return () => window.clearTimeout(id)
-  }, [stage])
+  }, [stage, paused])
 
   // The clock to answer
   useEffect(() => {
@@ -136,7 +136,7 @@ export function FoldRound({ depth, options, streak, last, paused, onPoint, onWro
   }
 
   const picked = shown && shown.kind !== 'time' ? shown.choice : null
-  const hidden = paused && phase === 'study'
+  const hidden = paused && phase !== 'reveal'
   const secs = Math.ceil(studyLeft / 1000)
 
   return (
@@ -145,10 +145,10 @@ export function FoldRound({ depth, options, streak, last, paused, onPoint, onWro
         <FoldSea
           phase={phase}
           skyLabel={phase === 'study' || phase === 'fold' ? t('fold.foldsIn') : t('fold.question')}
-          sky={phase === 'study' || phase === 'fold' ? t('fold.seconds', { n: phase === 'fold' ? 0 : secs }) : ask(q)}
+          sky={phase === 'study' || phase === 'fold' ? t('fold.seconds', { n: phase === 'fold' ? 0 : secs }) : hidden ? '' : ask(q)}
         >
           {hidden ? (
-            <p className="fl-water-note">{t('fold.hidden')}</p>
+            <p className="fl-water-note">{t(phase === 'study' ? 'fold.hidden' : 'fold.hiddenAsk')}</p>
           ) : phase === 'study' || phase === 'fold' ? (
             <div key={seed} className="fl-net-wrap" data-folding={phase === 'fold' || undefined}>
               <NetView cells={cube.cells} symbols={cube.symbols} />
@@ -179,9 +179,9 @@ export function FoldRound({ depth, options, streak, last, paused, onPoint, onWro
       <div className="ice-panel fl-panel">
         {(phase === 'study' || phase === 'fold') && <p className="ice-status">{t('fold.watch')}</p>}
 
-        {phase === 'ask' && (
+        {phase === 'ask' && !hidden && (
           <div className="fl-ask">
-            <Choices q={q} label={t('fold.answers')} enabled onPick={pick} focus={!paused} />
+            <Choices q={q} label={t('fold.answers')} enabled onPick={pick} focus />
             <div className="fl-ask-bar">
               <p className="ice-status" role="status">
                 {t('fold.pickOne')}

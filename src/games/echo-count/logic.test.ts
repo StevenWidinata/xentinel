@@ -13,6 +13,7 @@ import {
   kindOf,
   kindsKey,
   makeQuestion,
+  otherSeed,
   pointsFor,
   readEchoOptions,
   readingLength,
@@ -174,5 +175,19 @@ describe('options', () => {
 
   it('offer 5, 8, 10 or 15 questions', () => {
     expect([1, 5, 8, 10, 12, 15].filter(isRoundChoice)).toEqual([5, 8, 10, 15])
+  })
+})
+
+describe('otherSeed', () => {
+  it('never deals a question that opens the way the last one did', () => {
+    for (const depth of DEPTHS) {
+      for (const seed of SEEDS.slice(0, 300)) {
+        const q = makeQuestion(depth, seed)
+        // The first deal is the same question, the next ones are not
+        let n = 0
+        const next = makeQuestion(depth, otherSeed(depth, q, KINDS, () => seed + n++))
+        expect(next.steps.slice(0, 2)).not.toEqual(q.steps.slice(0, 2))
+      }
+    }
   })
 })

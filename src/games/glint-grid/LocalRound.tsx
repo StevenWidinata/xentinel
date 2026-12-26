@@ -33,7 +33,7 @@ export function GlintRound({ depth, options, streak, last, paused, onPoint, onWr
   // Placing ends with Done, or by itself when its clock runs out
   const phase = outcome ? 'reveal' : looked < round.lookMs ? 'look' : !placingDone && placeLeft > 0 ? 'place' : 'ask'
   const q = phase === 'ask' ? round.questions[qi] : null
-  const placing = usePlacing(round, phase === 'place')
+  const placing = usePlacing(round, phase === 'place' && !paused)
   const { placed } = placing
 
   // The look clock only runs while the game does, so a pause never costs a moment of looking

@@ -554,6 +554,7 @@ export const id: Dict = {
     seconds: '{n} dtk',
     question: 'Pertanyaan',
     hidden: 'Jaring disembunyikan selama permainan dijeda. Nanti diganti yang baru',
+    hiddenAsk: 'Pertanyaan disembunyikan selama permainan dijeda',
     watch: 'Bayangkan saat terlipat. Jaringnya terlipat begitu waktunya habis',
     askOpposite: 'Simbol mana yang berhadapan dengan {s}?',
     askTouch: 'Apakah {a} dan {b} bersentuhan?',

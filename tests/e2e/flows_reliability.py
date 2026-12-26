@@ -132,7 +132,82 @@ with sync_playwright() as p:
         check('unreadable settings fall back to the defaults', pg.locator('#setup-title').count() == 1 and not errors, errors[:1])
         ctx.close()
 
-    for section in (countdown, seats, tab, deploy, settings):
+    def leaver():
+        # The only player still to answer leaves: a 60 second clock must not run out on the rest
+        ctx = context()
+        host, ana, budi = open_room(ctx, 'flicker-field', 2)
+        host.get_by_role('button', name='Start').click()
+        for pg in (host, ana, budi):
+            wait_phase(pg, 'playing', 15000)
+        for pg in (host, ana):
+            pg.fill('.ice-answer-input', '1')
+            pg.press('.ice-answer-input', 'Enter')
+        host.wait_for_timeout(4000)
+        check('a room waits for someone still playing', host.locator('.ice-board[data-phase=reveal]').count() == 0)
+        budi.close()
+        try:
+            host.locator('.ice-board[data-phase=reveal]').wait_for(timeout=10000)
+            ana.locator('.ice-board[data-phase=reveal]').wait_for(timeout=3000)
+            done = True
+        except Exception:
+            done = False
+        check('and moves on once they have left', done)
+        ctx.close()
+
+    def slow_reload():
+        # A host reloads in the middle, and the match takes 2.5 s to be handed back
+        slow = """const post = BroadcastChannel.prototype.postMessage; BroadcastChannel.prototype.postMessage = function (m) {
+          if (window.__slow && m.event === 'state') { const late = structuredClone(m); setTimeout(() => post.call(this, late), 2500) } else post.call(this, m) }"""
+        ctx = context(SEED + ';' + slow)
+        host, guest = open_room(ctx, 'flicker-field', 1)
+        host.get_by_role('button', name='Start').click()
+        wait_phase(guest, 'playing', 15000)
+        guest.evaluate('window.__slow = true')
+        host.reload()
+        check('a host who reloads on a slow line gets the match back', wait_phase(host, 'playing', 9000) and wait_phase(guest, 'playing', 1000))
+        ctx.close()
+
+    def timeouts():
+        # One round right and four that run out, on a clock run fast: one in five is 20%
+        watch = """window.__nums = []; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes)
+          if (n.nodeType === 1 && n.classList.contains('berg-floe') && !n.classList.contains('berg-floe-rest')) window.__nums.push(n.textContent) }).observe(document, { subtree: true, childList: true });"""
+        for game in ('iceberg-sum', 'spin-floe'):
+            ctx = context(SEED + ';' + watch)
+            pg = ctx.new_page()
+            pg.clock.install()
+            pg.goto(f'{base}/play/{game}?rounds=5&depth=shallow')
+            pg.get_by_role('button', name='Start').click()
+            pg.locator('.ice-board').wait_for()
+            for r in range(5):
+                if r == 0 and game == 'iceberg-sum':
+                    for _ in range(100):
+                        pg.clock.run_for(250)
+                        if pg.locator('.ice-answer-input').count():
+                            break
+                    first, *rest = pg.evaluate('window.__nums')
+                    total = int(first)
+                    for step in rest:
+                        n = int(step[1:])
+                        total = {'+': total + n, '\u2212': total - n, '\u00d7': total * n, '\u00f7': total // n}[step[0]]
+                    pg.fill('.ice-answer-input', str(total))
+                    pg.press('.ice-answer-input', 'Enter')
+                elif r == 0:
+                    faces = pg.evaluate("[...document.querySelectorAll('.cube-face')].map(f => [f.dataset.face, [...f.querySelectorAll('li')].reduce((n, li) => n + Number(li.textContent), 0)])")
+                    pg.locator(f'.cube-pick[data-face="{max(faces, key=lambda f: f[1])[0]}"]').click()
+                else:
+                    for _ in range(100):
+                        pg.clock.run_for(1000)
+                        if pg.locator('.ice-reveal button').count():
+                            break
+                pg.clock.run_for(500)
+                pg.locator('.ice-reveal button').click()
+                pg.clock.run_for(100)
+            pg.clock.run_for(1000)
+            stat = pg.locator('.results-stats div', has_text='Accuracy').locator('dd').inner_text()
+            check(f'{game}: rounds that run out count against the accuracy', stat == '20%', stat)
+            ctx.close()
+
+    for section in (countdown, seats, tab, deploy, settings, leaver, slow_reload, timeouts):
         try:
             section()
         except Exception as e:
