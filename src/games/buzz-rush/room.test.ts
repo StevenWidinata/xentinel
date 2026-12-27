@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { initialState, roomStateSchema, type RoomState } from '../../rooms/protocol'
 import { MAKERS, makeQuestion } from './logic'
-import { advance, answerSchema, boardSchema, buzzSchema, firstBoard, readBoard, takeAnswer, takeBuzz, timeOut, timeUp, type Board } from './room'
+import { advance, answerSchema, boardSchema, buzzSchema, firstBoard, leavers, readBoard, takeAnswer, takeBuzz, timeOut, timeUp, type Board } from './room'
 
 const [ANA, BUDI, CAL] = ['anaaaaaaaaaa', 'budiiiiiiiii', 'calllllllllll'.slice(0, 12)]
 const SEED = 12345
@@ -148,5 +148,25 @@ describe('moving on', () => {
     const o = { kinds: ['maths' as const], time: 15 as const }
     expect(makeQuestion('deep', b.seed, o, b.recent)).toEqual(makeQuestion('deep', b.seed, o, b.recent))
     expect(['add', 'sub']).not.toContain(makeQuestion('deep', b.seed, o, b.recent).maker)
+  })
+})
+
+describe('someone leaving mid-question', () => {
+  const nameOf = (id: string) => (id === BUDI ? 'Budi' : '')
+  it('opens the race again when they held the buzzer, and keeps their name', () => {
+    const s = leavers(takeBuzz(room(), BUDI, SEED, 3, present), SEED, 3, [ANA, CAL], nameOf)
+    expect([s.buzzed, s.lockedOut]).toEqual([null, [BUDI]])
+    expect(board(s).tries).toEqual([{ id: BUDI, name: 'Budi', right: false, late: true }])
+    expect(board(s).reveal).toBeNull()
+  })
+  it('ends the question when only players who are out remain', () => {
+    const s = { ...room(), lockedOut: [ANA] }
+    expect(board(leavers(s, SEED, 3, [ANA], nameOf)).reveal).toEqual({ how: 'nobody' })
+  })
+  it('changes nothing while someone here can still buzz or answer', () => {
+    const s = { ...room(), lockedOut: [ANA] }
+    expect(leavers(s, SEED, 3, present, nameOf)).toBe(s)
+    const held = takeBuzz(s, BUDI, SEED, 3, present)
+    expect(leavers(held, SEED, 3, present, nameOf)).toBe(held)
   })
 })

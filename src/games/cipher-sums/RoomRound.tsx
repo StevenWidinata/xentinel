@@ -72,7 +72,7 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
       const cracked = h?.cracked ?? 0
       const ms = cracked > 0 ? Math.max(0, Math.min(600000, h!.at - startedAt)) : null
       const points = roomPoints(cracked, ms, roundMs)
-      results[id] = { name: members.current.find((m) => m.id === id)?.name ?? '', cracked, points, ms }
+      results[id] = { name: room.nameOf(id), cracked, points, ms }
       scores[id] = (scores[id] ?? 0) + points
     }
     return { ...s, scores, board: { ...b, reveal: { results } } }
@@ -194,7 +194,7 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
     play(myResult && myResult.points > 0 ? 'correct' : 'wrong')
   }, [revealed, myResult, playing])
 
-  const rows = useMemo(() => (revealed ? ranked(revealed.results).map(([id, r]) => ({ id, ...r, name: r.name || (room.members.find((m) => m.id === id)?.name ?? '') })) : []), [revealed, room.members])
+  const rows = useMemo(() => (revealed ? ranked(revealed.results).map(([id, r]) => ({ id, ...r, name: r.name || room.nameOf(id) })) : []), [revealed, room.members])
   const finishers = rows.filter((r) => r.cracked === CHAIN)
   const top = rows[0]
 

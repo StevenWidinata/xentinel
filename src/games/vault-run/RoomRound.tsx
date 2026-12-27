@@ -72,7 +72,7 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
   useEffect(() => {
     members.current = room.members
   })
-  const nameOf = (id: string) => members.current.find((m) => m.id === id)?.name ?? ''
+  const { nameOf } = room
   const { isHost, actions, onGame } = room
   useEffect(
     () =>

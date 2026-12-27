@@ -3,6 +3,7 @@ import { useReducedMotion } from '../../hooks/usePreferences'
 import { useT } from '../../i18n'
 import { buzzDevice, play } from '../../lib/sound'
 import type { RoomState } from '../../rooms/protocol'
+import { useLeavers } from '../../rooms/useStragglers'
 import type { PipLine, Room, RoomRoundProps } from '../types'
 import { LEVELS, LIVES, QUESTIONS_PER_SCENE, TURN_MS, makeQuestions, makeScene, standing } from './logic'
 import { GAP_MS, LATE_MS, REVIEW_MS, answerSchema, begin, leave, nextScene, readBoard, take, type Board } from './room'
@@ -97,14 +98,10 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room.isHost, stage, step, turnFrom])
 
-  // Host: anyone who left the room is out
-  useEffect(() => {
-    if (!room.isHost || !p || board.over) return
-    const present = room.members.map((m) => m.id)
-    if (standing(p).every((id) => present.includes(id))) return
-    apply((b, s) => leave(b, s.scores, present))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [room.isHost, room.members, p, board.over])
+  // Host: anyone who left the room is out, once they have had a moment to come back
+  useLeavers(room, !!p && !board.over, null, (present) => {
+    if (p && !standing(p).every((id) => present.includes(id))) apply((x, sc) => leave(x, sc.scores, present))
+  })
 
   // Host: after the look back, the next scene or the results
   const advance = () =>
@@ -155,7 +152,7 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runOut])
 
-  const name = (id: string) => room.members.find((m) => m.id === id)?.name ?? ''
+  const name = room.nameOf
   const last = board.last
   const lastQ = last ? questions[last.q] : null
 

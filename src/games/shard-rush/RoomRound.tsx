@@ -63,7 +63,7 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
     room.actions.update((s) => {
       const won = firstFull(deal, heard.current, s.scores, roundMs)
       if (!won && !timeUp) return s
-      return settle(s, seed, roundNo, won, members.current.find((m) => m.id === won?.id)?.name ?? '', roundMs)
+      return settle(s, seed, roundNo, won, won ? room.nameOf(won.id) : '', roundMs)
     })
 
   // Hear full frames for this round, in the order they come

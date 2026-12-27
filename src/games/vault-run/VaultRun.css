@@ -377,6 +377,10 @@
   .vr-dial {
     width: 46px;
   }
+  /* The face is widest across the middle, so names sit under the arrows, not on the rim */
+  .vr-dial-name + .vr-turn {
+    order: -1;
+  }
   .vr-wheel {
     width: 42px;
     height: 40px;

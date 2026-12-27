@@ -77,7 +77,7 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
       const ms = a ? Math.max(0, Math.min(600000, a.at - askAt)) : null
       const right = a ? isRight(q, a.choice) : false
       const points = roomPoints(right, ms ?? answerMs, answerMs)
-      const name = members.current.find((m) => m.id === id)?.name ?? ''
+      const name = room.nameOf(id)
       results[id] = { name, choice: a?.choice ?? null, right, points, ms }
       scores[id] = (scores[id] ?? 0) + points
     }
@@ -176,7 +176,7 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
   }, [revealed, myResult, playing])
 
   const rows = useMemo(
-    () => (revealed ? ranked(revealed.results).map(([id, r]) => ({ id, ...r, name: r.name || (room.members.find((m) => m.id === id)?.name ?? '') })) : []),
+    () => (revealed ? ranked(revealed.results).map(([id, r]) => ({ id, ...r, name: r.name || room.nameOf(id) })) : []),
     [revealed, room.members],
   )
   const rightRows = rows.filter((r) => r.right)

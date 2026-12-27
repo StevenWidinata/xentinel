@@ -45,12 +45,11 @@ const DONE_MS = 6000
 export function SwimRoomRound({ room, onPip }: RoomRoundProps) {
   const state = room.state!
   const board = readBoard(state)
-  const { isHost, actions } = room
+  const { isHost, actions, nameOf } = room
   const waiting = state.phase === 'playing' && board && !board.swimmers.length ? board.seed : null
-  const members = room.members
   useEffect(() => {
-    if (isHost && waiting !== null) actions.update((s) => begin(s, waiting, (id) => members.find((m) => m.id === id)?.name ?? ''))
-  }, [isHost, waiting, actions, members])
+    if (isHost && waiting !== null) actions.update((s) => begin(s, waiting, nameOf))
+  }, [isHost, waiting, actions, nameOf])
   if (!board?.swimmers.length || state.phase !== 'playing') return <div className="ls-board" data-stack />
   return <RoomSwim key={board.seed} room={room} board={board} onPip={onPip} />
 }

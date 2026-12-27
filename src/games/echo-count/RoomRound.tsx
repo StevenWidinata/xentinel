@@ -4,12 +4,13 @@ import type { PipPose } from '../../components/Pip'
 import { useT } from '../../i18n'
 import { play } from '../../lib/sound'
 import { useVoice } from '../../lib/voice'
+import { useLeavers } from '../../rooms/useStragglers'
 import { AnswerClock, AnswerForm } from '../iceberg-sum/Board'
 import type { PipLine, Room, RoomRoundProps } from '../types'
 import { EchoSea } from './Board'
 import { useReading } from './hooks'
 import { makeQuestion, readEchoOptions } from './logic'
-import { HAND_MS, LATE_MS, REVEAL_MS, advance, answerSchema, askSchema, readBoard, takeAgain, takeAnswer, takeBuzz, timeOut, timeUp, type Board } from './room'
+import { HAND_MS, LATE_MS, REVEAL_MS, advance, answerSchema, askSchema, leavers, readBoard, takeAgain, takeAnswer, takeBuzz, timeOut, timeUp, type Board } from './room'
 import { phrases } from './text'
 
 /*
@@ -75,7 +76,7 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
     progress.current = heard ? { from: lines.length, ms: total - left } : { from: Math.max(at, 0), ms: 0 }
   })
   const present = () => members.current.map((m) => m.id)
-  const nameOf = (id: string) => members.current.find((m) => m.id === id)?.name ?? ''
+  const { nameOf } = room
 
   /* ---------- Clocks ---------- */
 
@@ -126,6 +127,8 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isHost, buzzed, reveal, ask])
 
+  useLeavers(room, !reveal, buzzed, (here) => actions.update((s) => leavers(s, ask, here, nameOf)))
+
   // Nobody buzzed in time; a buzz still on its way gets a moment to land
   const clockOut = counting && left === 0
   useEffect(() => {
@@ -156,6 +159,13 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
   // One buzz and one answer per opening: a second press would only be noise
   const [sent, setSent] = useState({ buzzed, buzz: false, answer: false })
   if (sent.buzzed !== buzzed) setSent({ buzzed, buzz: false, answer: false })
+
+  // A buzz the host never heard must not keep the button shut
+  useEffect(() => {
+    if (!sent.buzz) return
+    const id = window.setTimeout(() => setSent((s) => ({ ...s, buzz: false })), 2000)
+    return () => window.clearTimeout(id)
+  }, [sent.buzz])
 
   const buzz = () => {
     if (!canBuzz || sent.buzz) return
@@ -207,7 +217,7 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
 
   /* ---------- What Pip says ---------- */
 
-  const holder = buzzed ? (room.members.find((m) => m.id === buzzed)?.name ?? '') : ''
+  const holder = buzzed ? room.nameOf(buzzed) : ''
   const lastName = lastTry ? (lastTry.id === me ? t('play.you') : lastTry.name) : ''
   let line = t('echo.pipListen')
   let pose: PipPose = 'wave'

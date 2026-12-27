@@ -86,6 +86,11 @@ async function connectSupabase(code: string, me: Member, h: TransportHandlers): 
 
 function connectLocal(code: string, me: Member, h: TransportHandlers): Transport {
   const bc = new BroadcastChannel(`xentinel-room-${code}`)
+  let closed = false
+  // Timers and messages already on their way may still run just after leaving
+  const post = (msg: object) => {
+    if (!closed) bc.postMessage(msg)
+  }
   const seen = new Map<string, { meta: Member; at: number }>()
   const emit = () => h.onPresence([me, ...[...seen.values()].map((x) => x.meta)])
 
@@ -99,7 +104,7 @@ function connectLocal(code: string, me: Member, h: TransportHandlers): Transport
       if (isNew) {
         emit()
         // Answer a newcomer straight away so it does not wait a whole heartbeat
-        bc.postMessage({ kind: 'presence', meta: me })
+        post({ kind: 'presence', meta: me })
       }
     } else if (msg.kind === 'leave' && typeof msg.id === 'string') {
       if (seen.delete(msg.id)) emit()
@@ -109,7 +114,7 @@ function connectLocal(code: string, me: Member, h: TransportHandlers): Transport
   }
 
   const beat = () => {
-    bc.postMessage({ kind: 'presence', meta: me })
+    post({ kind: 'presence', meta: me })
     const now = Date.now()
     let changed = false
     for (const [id, x] of seen) {
@@ -121,7 +126,7 @@ function connectLocal(code: string, me: Member, h: TransportHandlers): Transport
     if (changed) emit()
   }
   const timer = window.setInterval(beat, 1000)
-  const onHide = () => bc.postMessage({ kind: 'leave', id: me.id })
+  const onHide = () => post({ kind: 'leave', id: me.id })
   window.addEventListener('pagehide', onHide)
 
   h.onStatus('connecting')
@@ -132,11 +137,12 @@ function connectLocal(code: string, me: Member, h: TransportHandlers): Transport
   }, 60)
 
   return {
-    send: (event, payload) => bc.postMessage({ kind: 'msg', event, payload }),
+    send: (event, payload) => post({ kind: 'msg', event, payload }),
     leave: async () => {
       window.clearInterval(timer)
       window.removeEventListener('pagehide', onHide)
       onHide()
+      closed = true
       bc.close()
     },
   }

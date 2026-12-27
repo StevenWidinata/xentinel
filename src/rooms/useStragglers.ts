@@ -47,3 +47,21 @@ export function useStragglers(room: Room, round: Round) {
     return () => window.clearTimeout(id)
   }, [isHost, open, members, answered])
 }
+
+/**
+ * Host: checks a round once someone may have left it for good. Phones drop out for a moment
+ * all the time, so the rule only runs when who is here has held for a while; `turn` starts the
+ * wait again as whoever the room waits for changes. The rule changes nothing if nobody left
+ */
+export function useLeavers(room: Room, open: boolean, turn: string | null, rule: (present: string[]) => void) {
+  const { isHost, members } = room
+  const latest = useRef(rule)
+  useEffect(() => {
+    latest.current = rule
+  })
+  useEffect(() => {
+    if (!isHost || !open) return
+    const id = window.setTimeout(() => latest.current(members.map((m) => m.id)), GONE_MS)
+    return () => window.clearTimeout(id)
+  }, [isHost, open, turn, members])
+}

@@ -207,6 +207,12 @@ export function SolveBar({ solve, onCheck, children }: { solve: Solve; onCheck: 
   const off = marks?.filter((m) => m === 'off').length ?? 0
   const left = open.filter((l) => guess[l] === undefined).length
 
+  // The button lets go of the keyboard, or an Enter right after typing digits again would press it, not check them
+  const letGo = (then: () => void) => (e: { currentTarget: HTMLElement }) => {
+    e.currentTarget.blur()
+    then()
+  }
+
   // Enter checks once every letter has a digit
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -241,11 +247,11 @@ export function SolveBar({ solve, onCheck, children }: { solve: Solve; onCheck: 
         <button type="button" className="btn btn-primary cip-check" onClick={onCheck} disabled={!filled}>
           {t('cipher.check')}
         </button>
-        <button type="button" className="btn btn-quiet cip-tool" onClick={solve.clear} disabled={selected === null || guess[selected] === undefined}>
+        <button type="button" className="btn btn-quiet cip-tool" onClick={letGo(solve.clear)} disabled={selected === null || guess[selected] === undefined}>
           <Eraser aria-hidden="true" />
           {t('cipher.clear')}
         </button>
-        <button type="button" className="btn btn-quiet cip-tool" onClick={solve.reset} disabled={!open.some((l) => guess[l] !== undefined && !locked.has(l))}>
+        <button type="button" className="btn btn-quiet cip-tool" onClick={letGo(solve.reset)} disabled={!open.some((l) => guess[l] !== undefined && !locked.has(l))}>
           <RotateCcw aria-hidden="true" />
           {t('cipher.reset')}
         </button>

@@ -29,6 +29,31 @@ export interface HostedRoom {
 
 type GameListener = (msg: Message<'game'>) => void
 
+/**
+ * What a phone answered this round, kept so it can be sent again: a host who reloads, drops
+ * out or is replaced has not heard it. Games name the round and take each answer once, so a
+ * second copy changes nothing. Buzzes and paid repeats are not like that, and are left out
+ */
+const KEPT = new Set(['answer', 'progress', 'move'])
+const MOST_KEPT = 20
+/** Long enough for a phone that just reloaded to have the game open again */
+const RESEND_MS = 2000
+interface Sent {
+  round: number
+  list: { type: string; data: unknown }[]
+}
+const sentKey = (code: string) => `xentinel-sent-${code}`
+
+function readSent(code: string): Sent {
+  try {
+    const s = JSON.parse(sessionStorage.getItem(sentKey(code)) ?? 'null') as Sent | null
+    if (s && Array.isArray(s.list)) return s
+  } catch {
+    // Unreadable: nothing to send again
+  }
+  return { round: 0, list: [] }
+}
+
 /* ---------- Who this tab is ---------- */
 
 const ID_KEY = 'xentinel-client-id'
@@ -98,6 +123,28 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
   const membersRef = useRef<Member[]>([])
   const gameListeners = useRef(new Set<GameListener>())
   const eventSeq = useRef(0)
+  /** Everyone seen in this room, so someone who left still shows by name */
+  const names = useRef(new Map<string, string>())
+  const sent = useRef<Sent | null>(null)
+  const resendTimer = useRef(0)
+
+  /** Gives the host, new or just back, what this phone answered this round */
+  const resend = useCallback(() => {
+    window.clearTimeout(resendTimer.current)
+    // Spread out, so a full room does not talk all at once
+    const wait = RESEND_MS + Math.random() * membersRef.current.length * 150
+    resendTimer.current = window.setTimeout(() => {
+      const s = stateRef.current
+      const mine = sent.current ?? readSent(code)
+      if (s?.phase !== 'playing' || s.round !== mine.round) return
+      for (const msg of mine.list) {
+        // A phone does not hear itself: as host it takes its own answers straight in
+        if (s.hostId === me.id) for (const fn of gameListeners.current) fn({ from: me.id, ...msg })
+        else transport.current?.send('game', { from: me.id, ...msg })
+      }
+    }, wait)
+  }, [me.id, code])
+  useEffect(() => () => window.clearTimeout(resendTimer.current), [])
 
   const say = useCallback((e: Omit<RoomEvent, 'id' | 'at'>) => {
     eventSeq.current += 1
@@ -111,6 +158,7 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
     setState(next)
     if (next.phase === 'countdown' && prev?.phase !== 'countdown') setCountdownFrom(Date.now())
     if (next.phase !== 'countdown') setCountdownFrom(null)
+    if (next.phase === 'playing' && next.hostId !== prev?.hostId) resend()
     if (next.buzzed && next.buzzed !== prev?.buzzed) {
       const who = membersRef.current.find((m) => m.id === next.buzzed)
       if (who) say({ kind: 'buzz', name: who.name })
@@ -119,7 +167,7 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
       const who = membersRef.current.find((m) => m.id === next.hostId)
       if (who) say({ kind: 'host', name: who.name })
     }
-  }, [say])
+  }, [say, resend])
 
   /** Host only: change the room and tell everyone */
   const publish = useCallback((change: (s: RoomState) => RoomState) => {
@@ -158,6 +206,7 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
         const others = membersRef.current.filter((m) => m.id !== msg.data.from)
         const handBack = cur?.hostId === msg.data.from && others[0]?.id === me.id
         if (iAmHost || (cur && handBack)) transport.current?.send('state', { from: me.id, state: cur })
+        if (cur?.hostId === msg.data.from) resend()
       } else if (msg.event === 'state') {
         const next = (msg.data as Message<'state'>).state
         // Only the phone a state names as host may send it, unless this phone is that host, just
@@ -182,6 +231,7 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
       }
       prevIds = ids
       membersRef.current = sorted
+      for (const m of sorted) names.current.set(m.id, m.name)
       setMembers(sorted)
     }
 
@@ -192,6 +242,7 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
       // Every time the link comes up, ask for the room as it stands now
       if (s !== 'live') return
       transport.current?.send('hello', { from: me.id })
+      resend()
       if (opened && !startTimer) startTimer = window.setTimeout(start, 1200)
     }
 
@@ -227,7 +278,7 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
       void transport.current?.leave()
       transport.current = null
     }
-  }, [code, me, seat, adopt, say])
+  }, [code, me, seat, adopt, say, resend])
 
   // If the host is gone for a while, whoever has been here longest takes over
   useEffect(() => {
@@ -320,8 +371,23 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
     update: (change: (s: RoomState) => RoomState) => publish(change),
     close: () => publish((s) => ({ ...s, phase: 'closed' })),
     /** Sends a move or an update to every phone */
-    sendGame: (type: string, data: unknown) => transport.current?.send('game', { from: me.id, type, data }),
-  }), [publish, me.id])
+    sendGame: (type: string, data: unknown) => {
+      transport.current?.send('game', { from: me.id, type, data })
+      if (!KEPT.has(type)) return
+      const round = stateRef.current?.round ?? 0
+      const last = sent.current ?? readSent(code)
+      const before = last.round === round ? last.list : []
+      sent.current = { round, list: [...before, { type, data }].slice(-MOST_KEPT) }
+      try {
+        sessionStorage.setItem(sentKey(code), JSON.stringify(sent.current))
+      } catch {
+        // Without storage only a reload of this phone loses them
+      }
+    },
+  }), [publish, me.id, code])
+
+  /** Someone's name, even after they have left */
+  const nameOf = useCallback((id: string) => names.current.get(id) ?? '', [])
 
   /** Hears every other phone's game messages */
   const onGame = useCallback((fn: GameListener) => {
@@ -329,5 +395,5 @@ export function useRoom(code: string, profile: { name: string; scarf: string }) 
     return () => void gameListeners.current.delete(fn)
   }, [])
 
-  return { link, me, members: seated, state, isHost, host, exit, event, countdownFrom, actions, onGame }
+  return { link, me, members: seated, state, isHost, host, exit, event, countdownFrom, actions, onGame, nameOf }
 }

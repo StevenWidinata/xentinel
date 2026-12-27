@@ -98,6 +98,15 @@ export function timeOut(s: RoomState, who: string, name: string, ask: Ask, prese
   return b && s.buzzed === who ? miss(s, b, who, name, true, present) : s
 }
 
+/** Whoever held the buzzer has left, or nobody still here can answer: the rest need not wait for a clock */
+export function leavers(s: RoomState, ask: Ask, present: readonly string[], nameOf: (id: string) => string): RoomState {
+  const b = live(s, ask)
+  if (!b) return s
+  if (s.buzzed && !present.includes(s.buzzed)) return miss(s, b, s.buzzed, nameOf(s.buzzed), true, present)
+  const here = Object.keys(s.scores).filter((id) => present.includes(id))
+  return !s.buzzed && here.length > 0 && here.every((id) => s.lockedOut.includes(id)) ? { ...s, board: { ...b, reveal: { how: 'nobody' } } } : s
+}
+
 /** The clock to buzz ran out with nobody holding the buzzer */
 export function timeUp(s: RoomState, ask: Ask): RoomState {
   const b = live(s, ask)

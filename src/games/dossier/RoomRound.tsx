@@ -86,7 +86,7 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
     const scores = { ...s.scores }
     const results: Record<string, Result> = {}
     for (const id of Object.keys(scores)) {
-      results[id] = scorePlayer(questions, heard.current.get(id), members.current.find((m) => m.id === id)?.name ?? '')
+      results[id] = scorePlayer(questions, heard.current.get(id), room.nameOf(id))
       scores[id] += results[id].points
     }
     return { ...s, scores, board: { ...b, reveal: { results } } }

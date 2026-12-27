@@ -4,6 +4,8 @@ and that opening one game downloads only that game. Needs a build with VITE_ROOM
 and no Supabase keys, like the other room tests:
 
     python tests/e2e/flows_reliability.py http://localhost:4179
+
+Name sections after the address to run only those, such as `leaver resend`.
 """
 
 import re
@@ -11,6 +13,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 base = sys.argv[1]
+wanted = sys.argv[2:]
 results = []
 
 
@@ -207,7 +210,92 @@ with sync_playwright() as p:
             check(f'{game}: rounds that run out count against the accuracy', stat == '20%', stat)
             ctx.close()
 
-    for section in (countdown, seats, tab, deploy, settings, leaver, slow_reload, timeouts):
+    def start(*pages):
+        pages[0].get_by_role('button', name='Start').click()
+        for pg in pages:
+            assert wait_phase(pg, 'playing', 15000), 'the match never started'
+
+    def shows(pg, selector, ms):
+        try:
+            pg.locator(selector).first.wait_for(timeout=ms)
+            return True
+        except Exception:
+            return False
+
+    def resend():
+        # A host who reloads has forgotten every answer, their own too: the phones send them again
+        ctx = context()
+        host, ana, budi = open_room(ctx, 'flicker-field', 2)
+        start(host, ana, budi)
+        for pg in (host, ana):
+            pg.fill('.ice-answer-input', '777')
+            pg.press('.ice-answer-input', 'Enter')
+        host.wait_for_timeout(500)
+        host.reload()
+        wait_phase(host, 'playing', 9000)
+        host.wait_for_timeout(5000)
+        budi.fill('.ice-answer-input', '1')
+        budi.press('.ice-answer-input', 'Enter')
+        for who, pg in (('a player', ana), ('the host', host)):
+            shows(pg, '.ice-board[data-phase=reveal]', 8000)
+            said = pg.locator('.ice-result').inner_text()
+            check(f'{who} keeps their answer when the host reloads', '777' in said, said)
+        ctx.close()
+
+    def lost_pick():
+        # Star Siege: a pick sent while nobody hosts counts once someone takes over
+        ctx = context()
+        host, ana, budi = open_room(ctx, 'star-siege', 2)
+        start(host, ana, budi)
+        host.close()
+        budi.wait_for_timeout(500)
+        budi.locator('.ss-answer button').first.click()
+        counted = False
+        for _ in range(44):
+            ana.wait_for_timeout(500)
+            if ana.locator('.ss-board[data-phase=reveal]').count() or ana.locator('.ss-status span').count():
+                counted = True
+                break
+        check('a pick made while the host is gone reaches the next host', counted)
+        ctx.close()
+
+    def buzzed_and_left():
+        # Whoever buzzed leaves: the race opens again without waiting for their clock
+        ctx = context()
+        for game, button in (('buzz-rush', '.buzzer'), ('echo-count', '.buzzer')):
+            host, ana, budi = open_room(ctx, game, 2)
+            start(host, ana, budi)
+            budi.locator(f'{button}:not([disabled])').click()
+            check(f'{game}: a buzz shuts the others out', eventually(ana, lambda: ana.locator(button).count() == 0))
+            budi.close()
+            check(f'{game}: and they are back in soon after the buzzer leaves', shows(ana, button, 6500))
+            for pg in (host, ana):
+                pg.close()
+        ctx.close()
+
+    def eventually(pg, fn, ms=4000):
+        for _ in range(ms // 100):
+            if fn():
+                return True
+            pg.wait_for_timeout(100)
+        return False
+
+    def dropped():
+        # Snapshot: a phone that reloads is not out of the scene
+        ctx = context()
+        host, ana, budi = open_room(ctx, 'snapshot', 2)
+        start(host, ana, budi)
+        host.locator('.snap-card').first.wait_for(timeout=60000)
+        ana.reload()
+        wait_phase(ana, 'playing', 9000)
+        host.wait_for_timeout(3500)
+        out = host.locator('.snap-seat[data-out]').count()
+        check('snapshot: a player who reloads is still in', out == 0, out)
+        ctx.close()
+
+    for section in (countdown, seats, tab, deploy, settings, leaver, slow_reload, timeouts, resend, lost_pick, buzzed_and_left, dropped):
+        if wanted and section.__name__ not in wanted:
+            continue
         try:
             section()
         except Exception as e:

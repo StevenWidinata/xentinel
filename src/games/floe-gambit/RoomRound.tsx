@@ -72,7 +72,7 @@ function Duel({ room, board, onPip }: { room: Room; board: Board; onPip: (line: 
   const them = rivalOf(me)
   const pair = pairOf(state)
   const here = pair.map((id) => room.members.some((m) => m.id === id))
-  const nameOf = (k: Side) => room.members.find((m) => m.id === pair[k])?.name ?? t('gambit.rival')
+  const nameOf = (k: Side) => room.nameOf(pair[k]) || t('gambit.rival')
   const rival = nameOf(them)
 
   const over = phase === 'over'

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useT } from '../../i18n'
 import { buzzDevice, play } from '../../lib/sound'
 import type { RoomState } from '../../rooms/protocol'
+import { useLeavers } from '../../rooms/useStragglers'
 import { AnswerClock } from '../iceberg-sum/Board'
 import type { PipLine, Room, RoomRoundProps } from '../types'
 import { PUZZLE_MS, puzzleAt } from './logic'
@@ -97,10 +98,9 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
   }, [room.isHost, end === null])
 
   // Host: whoever could still have answered has left
-  useEffect(() => {
-    if (room.isHost && stuck(board, state.scores, here())) apply((b, scores) => ({ board: close(b, scores, 'missed'), scores }))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [room.isHost, room.members])
+  useLeavers(room, !end, null, (present) => {
+    if (stuck(board, state.scores, present)) apply((b, scores) => ({ board: close(b, scores, 'missed'), scores }))
+  })
 
   // Host: after the reveal, the next puzzle or the results
   const advance = () =>
@@ -119,7 +119,9 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
 
   /* ---------- This phone ---------- */
 
-  const live = inMatch && !end && picked === null && left > 0
+  // The board remembers a miss that this phone forgot in a reload
+  const missed = picked === null ? board.locked.includes(me) : picked !== puzzle.answer
+  const live = inMatch && !end && picked === null && !missed && left > 0
   const pick = (choice: number) => {
     if (!live) return
     setPicked(choice)
@@ -138,7 +140,7 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [end === null])
 
-  const name = (id: string) => room.members.find((m) => m.id === id)?.name ?? ''
+  const name = room.nameOf
   const standing = Object.keys(state.scores).filter((id) => state.scores[id] > 0)
   const over = Boolean(end?.over)
   const last = over || roundNo >= state.rounds
@@ -158,7 +160,7 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
   let status = t('siege.ready')
   if (!inMatch) status = t('siege.joined')
   else if (!aliveAtStart) status = picked === null ? t('siege.along') : t(picked === puzzle.answer ? 'siege.alongRight' : 'siege.alongWrong')
-  else if (picked !== null) status = t(picked === puzzle.answer ? 'siege.sent' : 'siege.wrong')
+  else if (picked !== null || missed) status = t(missed ? 'siege.wrong' : 'siege.sent')
   else if (left === 0) status = t('iceberg.timeUp')
 
   let how = ''
