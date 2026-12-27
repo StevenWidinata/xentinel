@@ -6,10 +6,10 @@ import { buzzDevice, play } from '../../lib/sound'
 import { newSeed } from '../iceberg-sum/logic'
 import { AnswerClock } from '../iceberg-sum/Board'
 import type { LocalRoundProps } from '../types'
-import { ROUND_MS, faceOf, isRight, makeCube, readSpinOptions, spinPoints, type FaceId } from './logic'
+import { ROUND_MS, faceOf, isRight, makeCube, pickPoints, readSpinOptions, type FaceId } from './logic'
 import { CubeNet, PickForm, SpinCube } from './Board'
 
-type Outcome = { kind: 'right'; points: number } | { kind: 'wrong'; face: FaceId; value: number | null } | { kind: 'time' }
+type Outcome = { kind: 'right'; points: number } | { kind: 'wrong'; face: FaceId; value: number | null; points: number } | { kind: 'time' }
 
 /** One round of Spin Floe on this phone. The match mounts a fresh one for every round */
 export function SpinRound({ depth, options, streak, last, paused, onPoint, onWrong, onNext }: LocalRoundProps) {
@@ -59,16 +59,17 @@ export function SpinRound({ depth, options, streak, last, paused, onPoint, onWro
   const answer = (face: FaceId, value: number | null) => {
     if (!answering || counted.current) return
     counted.current = true
+    const points = pickPoints(cube, answerMode, face, value, ROUND_MS - left)
     if (isRight(cube, answerMode, face, value)) {
-      const points = spinPoints(cube, ROUND_MS - left)
       onPoint(points)
       setOutcome({ kind: 'right', points })
       return
     }
-    onWrong()
+    // A second heaviest face scores half, but still ends the streak
+    onWrong(points)
     play('wrong')
     buzzDevice(80)
-    setOutcome({ kind: 'wrong', face, value })
+    setOutcome({ kind: 'wrong', face, value, points })
   }
 
   const faceName = (id: FaceId) => t(`cube.faces.${id}`).toLocaleLowerCase()
@@ -90,7 +91,7 @@ export function SpinRound({ depth, options, streak, last, paused, onPoint, onWro
       pose = 'cheer'
       line = streak >= 2 ? t('cube.pipStreak', { n: streak }) : t('cube.pipRightSolo', win)
     } else {
-      line = shownOutcome.kind === 'time' ? t('cube.pipTime', win) : t('cube.pipWrongSolo', win)
+      line = shownOutcome.kind === 'time' ? t('cube.pipTime', win) : shownOutcome.points ? t('cube.pipClose', win) : t('cube.pipWrongSolo', win)
     }
   }
 
@@ -125,6 +126,8 @@ export function SpinRound({ depth, options, streak, last, paused, onPoint, onWro
                 ? t('cube.gained', { name: t('play.you'), n: shownOutcome.points })
                 : shownOutcome.kind === 'wrong' && shownOutcome.face === cube.winner
                   ? t('cube.rightFace', { sum: winner.sum, value: shownOutcome.value ?? '' })
+                  : shownOutcome.kind === 'wrong' && shownOutcome.points
+                    ? t('cube.close', { pick: faceName(shownOutcome.face), n: shownOutcome.points, ...win })
                   : shownOutcome.kind === 'wrong'
                     ? t('cube.youPicked', { pick: faceName(shownOutcome.face), ...win })
                     : t('cube.itWas', win)}

@@ -32,19 +32,20 @@ describe('what travels through a room', () => {
 
 describe('scoring a walk', () => {
   it('replays it: 10 for getting out, less a point a bump, whatever the time', () => {
-    expect(scoreWalk(maze, { moves: out, ms: 4000 }, ROUND, 'Ana')).toEqual({ name: 'Ana', reached: true, bumps: 0, away: 0, points: 10, ms: 4000 })
-    expect(scoreWalk(maze, { moves: wall + wall + out, ms: 50000 }, ROUND, 'Ana')).toMatchObject({ bumps: 2, points: 8 })
-    expect(scoreWalk(maze, { moves: wall.repeat(30) + out, ms: 4000 }, ROUND, 'Ana').points).toBe(2)
+    expect(scoreWalk('shallow', maze, { moves: out, ms: 4000 }, ROUND, 'Ana')).toEqual({ name: 'Ana', reached: true, bumps: 0, away: 0, points: 10, ms: 4000 })
+    expect(scoreWalk('shallow', maze, { moves: wall + wall + out, ms: 50000 }, ROUND, 'Ana')).toMatchObject({ bumps: 2, points: 8 })
+    expect(scoreWalk('mid', maze, { moves: wall + wall + out, ms: 50000 }, ROUND, 'Ana')).toMatchObject({ bumps: 2, points: 9 })
+    expect(scoreWalk('shallow', maze, { moves: wall.repeat(30) + out, ms: 4000 }, ROUND, 'Ana').points).toBe(2)
   })
   it('gives nothing for a walk still inside, and says how far it had to go', () => {
-    expect(scoreWalk(maze, { moves: wall + out.slice(0, -2), ms: ROUND }, ROUND, 'Budi')).toEqual({ name: 'Budi', reached: false, bumps: 1, away: 2, points: 0, ms: ROUND })
+    expect(scoreWalk('shallow', maze, { moves: wall + out.slice(0, -2), ms: ROUND }, ROUND, 'Budi')).toEqual({ name: 'Budi', reached: false, bumps: 1, away: 2, points: 0, ms: ROUND })
   })
   it('counts nothing sent, a walk that goes on past the exit, and one past the grace, as nothing', () => {
     const none = { name: 'Cita', reached: false, bumps: 0, away: distances(maze, maze.exit)[maze.start], points: 0, ms: null }
-    expect(scoreWalk(maze, undefined, ROUND, 'Cita')).toEqual(none)
-    expect(scoreWalk(maze, { moves: out + 'N', ms: 100 }, ROUND, 'Cita')).toEqual(none)
-    expect(scoreWalk(maze, { moves: out, ms: ROUND + LATE_MS + 1 }, ROUND, 'Cita')).toEqual(none)
-    expect(scoreWalk(maze, { moves: out, ms: ROUND + 1000 }, ROUND, 'Cita').reached).toBe(true)
+    expect(scoreWalk('shallow', maze, undefined, ROUND, 'Cita')).toEqual(none)
+    expect(scoreWalk('shallow', maze, { moves: out + 'N', ms: 100 }, ROUND, 'Cita')).toEqual(none)
+    expect(scoreWalk('shallow', maze, { moves: out, ms: ROUND + LATE_MS + 1 }, ROUND, 'Cita')).toEqual(none)
+    expect(scoreWalk('shallow', maze, { moves: out, ms: ROUND + 1000 }, ROUND, 'Cita').reached).toBe(true)
   })
 })
 

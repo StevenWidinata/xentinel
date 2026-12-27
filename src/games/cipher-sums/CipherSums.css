@@ -13,7 +13,7 @@
   container: cip-sea / inline-size;
   display: grid;
   grid-template-rows: auto 3px 1fr;
-  min-height: clamp(360px, 54vh, 480px);
+  min-height: clamp(320px, 54vh, 480px);
   overflow: hidden;
   border-radius: var(--r-panel);
   background: var(--sky-haze);

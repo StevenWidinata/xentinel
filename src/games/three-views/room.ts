@@ -44,13 +44,14 @@ export const readBoard = (s: RoomState | null): Board | null => {
 
 /**
  * Scores one player's build. One that could not be real, or came after the clock and the
- * grace, counts as nothing sent; a right one scores 5 and up to 3 more for speed
+ * grace, counts as nothing sent; a right one scores 5 and up to 3 more for speed, any other 1 for each view it matches
  */
 export function scoreBuild(shape: Shape, heard: { build: number[]; ms: number } | undefined, roundMs: number, name: string): Result {
   if (!heard || heard.ms > roundMs + LATE_MS || !validBuild(shape, heard.build)) return { name, right: false, views: 0, points: 0, ms: null }
   const m = match(shape.views, viewsOf(shape.size, heard.build))
   const ms = Math.round(Math.max(0, heard.ms))
-  return { name, right: m.all, views: [m.top, m.front, m.side].filter(Boolean).length, points: buildPoints(m.all, ms, roundMs), ms }
+  const views = [m.top, m.front, m.side].filter(Boolean).length
+  return { name, right: m.all, views, points: buildPoints(views, ms, roundMs), ms }
 }
 
 /** Most points first; among equals, whoever finished sooner; nothing sent last, in name order */

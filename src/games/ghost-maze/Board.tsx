@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp } from 'lucide-react'
 import { Pip } from '../../components/Pip'
 import { useT } from '../../i18n'
+import type { Depth } from '../../store/settings'
 import type { Lit } from './hooks'
 import { DIRS, isOpen, mazePoints, route, step, type Dir, type Maze, type Walk } from './logic'
 import type { Result } from './room'
@@ -152,7 +153,7 @@ export function MovePad({ onMove }: { onMove: (dir: Dir) => void }) {
 }
 
 /** The panel while walking: bumps and what the exit is still worth, the arrows, the clock */
-export function WalkBar({ maze, walked, lit, onMove, clock }: { maze: Maze; walked: Walk; lit: Lit[]; onMove: (dir: Dir) => void; clock: ReactNode }) {
+export function WalkBar({ depth, maze, walked, lit, onMove, clock }: { depth: Depth; maze: Maze; walked: Walk; lit: Lit[]; onMove: (dir: Dir) => void; clock: ReactNode }) {
   const t = useT()
   const bumpText = useBumpText()
   const hit = lit.at(-1)
@@ -160,7 +161,7 @@ export function WalkBar({ maze, walked, lit, onMove, clock }: { maze: Maze; walk
     <div className="gm-bar">
       <div className="gm-tally">
         <p className="gm-bumps">{bumpText(walked.bumps)}</p>
-        <p className="gm-worth">{t('maze.worth', { p: mazePoints(true, walked.bumps) })}</p>
+        <p className="gm-worth">{t('maze.worth', { p: mazePoints(depth, true, walked.bumps) })}</p>
         <p className="visually-hidden" aria-live="polite">
           {hit ? t(`maze.wall.${hit.dir}`) : walked.steps ? t('maze.square', { r: Math.floor(walked.at / maze.size) + 1, c: (walked.at % maze.size) + 1 }) : ''}
         </p>

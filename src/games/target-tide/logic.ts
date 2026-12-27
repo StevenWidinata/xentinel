@@ -207,6 +207,25 @@ export interface Round {
   solution: Step[]
 }
 
+/** The fewest merges a target has to take, so none is a glance away */
+export const LEAST_MERGES: Record<Depth, number> = { shallow: 2, mid: 3, deep: 3 }
+
+/** Every value these numbers can make in fewer than `merges` merges (2 or 3) */
+export function quickValues(numbers: readonly number[], ops: readonly Op[], merges: number): Set<number> {
+  const out = new Set(numbers)
+  const both = (a: number, b: number, use: (v: number) => void) => {
+    for (const op of ops)
+      for (const v of [combine(a, op, b), combine(b, op, a)]) if (v !== null) use(v)
+  }
+  for (let i = 0; i < numbers.length; i++)
+    for (let j = i + 1; j < numbers.length; j++)
+      both(numbers[i], numbers[j], (v) => {
+        out.add(v)
+        if (merges > 2) numbers.forEach((c, k) => k !== i && k !== j && both(v, c, (w) => out.add(w)))
+      })
+  return out
+}
+
 /** How many deals are tried before a seed gives up; the tests make sure it never comes to that */
 const DEALS = 60
 /** How many times each deal is played out at random, looking for targets */
@@ -216,8 +235,8 @@ const WALKS = 40
  * Deals the numbers and a target from a seed. Each try deals fresh numbers and plays them
  * out at random many times, gathering every tile along the way that lands in range
  * (with "use every number", only the last tile of a play that used them all). A target
- * that is one of the dealt numbers or takes a single merge is passed over when a longer
- * one turns up.
+ * the numbers reach in fewer merges than the depth asks is never used, unless no deal
+ * offers a longer one, which only a few narrow sets of choices come to.
  */
 export function makeRound(depth: Depth, seed: number, options: TideOptions = DEFAULT_OPTIONS): Round {
   const o = playable(depth, options)
@@ -233,11 +252,14 @@ export function makeRound(depth: Depth, seed: number, options: TideOptions = DEF
 
 /** The round a seed deals, or null if every try came up empty */
 export function findRound(depth: Depth, seed: number, o: TideOptions): Round | null {
+  let easy: Round | null = null
   for (let attempt = 0; attempt < DEALS; attempt++) {
-    const round = tryRound(depth, (seed + Math.imul(attempt, 0x9e3779b9)) >>> 0, o)
+    const at = (seed + Math.imul(attempt, 0x9e3779b9)) >>> 0
+    const round = tryRound(depth, at, o, LEAST_MERGES[depth])
     if (round) return round
+    easy ??= tryRound(depth, at, o)
   }
-  return null
+  return easy
 }
 
 function deal(next: () => number, count: number, big: number): number[] {
@@ -261,7 +283,7 @@ interface Found {
   merges: number
 }
 
-function tryRound(depth: Depth, seed: number, o: Pick<TideOptions, 'count' | 'big' | 'ops' | 'all'>): Round | null {
+function tryRound(depth: Depth, seed: number, o: Pick<TideOptions, 'count' | 'big' | 'ops' | 'all'>, least = 0): Round | null {
   const next = rng(seed)
   const numbers = deal(next, o.count, o.big)
   const [lo, hi] = TARGET[depth]
@@ -308,6 +330,11 @@ function tryRound(depth: Depth, seed: number, o: Pick<TideOptions, 'count' | 'bi
         found.push({ target: made.value, solution, merges: solution.length })
       }
     }
+  }
+  // With every number in play the shortcuts don't count, so there is nothing to rule out
+  if (least && !o.all) {
+    const quick = quickValues(numbers, o.ops, least)
+    for (let i = found.length - 1; i >= 0; i--) if (quick.has(found[i].target)) found.splice(i, 1)
   }
   if (found.length === 0) return null
   // Prefer targets that take a few merges, so the round asks for more than one sum

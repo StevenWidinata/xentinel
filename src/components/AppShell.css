@@ -41,6 +41,14 @@
   --focus: #ffd5d7;
 }
 
+/* A running game has its own bar, with the way out in its pause menu */
+:root[data-arena] {
+  --nav-h: 0px;
+}
+:root[data-arena] .topbar {
+  display: none;
+}
+
 .topbar-inner {
   display: flex;
   align-items: center;

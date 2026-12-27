@@ -5,11 +5,12 @@
    still and the total catches the sun. Everything else sits in the arena's quiet panels. */
 
 .ff-sea {
-  --cell: 72px;
+  /* Blocks shrink with a low window, so the answer stays in view under them */
+  --cell: clamp(40px, calc((100svh - 372px) / var(--size) - 8px), 72px);
   --gap: 8px;
   display: grid;
   grid-template-rows: auto 3px 1fr;
-  min-height: clamp(360px, 54vh, 520px);
+  min-height: clamp(320px, 54vh, 520px);
   overflow: hidden;
   border-radius: var(--r-panel);
   background: var(--sky-haze);

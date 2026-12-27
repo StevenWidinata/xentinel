@@ -47,7 +47,9 @@
   gap: var(--s-2);
   justify-self: center;
   /* The heading spans the diagram, not the column */
-  width: min(100%, calc(var(--cols) * 40px + 8px));
+  width: min(100%, calc(var(--cols) * clamp(18px, 3.2svh, 40px) + 8px));
+  /* Narrow diagrams still fit their name and whether they match */
+  min-width: min(100%, 104px);
   margin: 0;
 }
 .tv-view-head {
@@ -148,7 +150,8 @@
   grid-template-rows: auto auto;
   gap: var(--s-2);
   justify-self: center;
-  width: min(100%, 360px);
+  /* Fits the height left under the views, so Clear and the clock stay in view */
+  width: min(100%, 360px, max(236px, calc(100svh - 416px)));
 }
 .tv-build-grid {
   display: grid;
@@ -229,7 +232,7 @@ button.tv-stack:focus-visible {
 .tv-iso {
   display: block;
   justify-self: center;
-  width: min(100%, 360px);
+  width: min(100%, 360px, max(220px, calc(100svh - 440px)));
   height: auto;
   overflow: visible;
 }
@@ -387,15 +390,39 @@ button.tv-stack:focus-visible {
   }
 }
 
-/* On a phone the grid takes the taps, so it gets the whole width and the model sits under it */
+/* On a phone the grid takes the taps, so it gets the whole width; the model joins the views as a fourth picture */
 @media (max-width: 560px) {
-  .tv-play {
-    grid-template-columns: minmax(0, 1fr);
+  .tv-sea {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--s-3) var(--s-2);
   }
-  .tv-build {
-    width: min(100%, 320px);
+  .tv-hidden {
+    grid-column: 1 / -1;
+  }
+  .tv-play,
+  .tv-views {
+    display: contents;
+  }
+  .tv-view {
+    align-self: end;
+    min-width: 0;
+  }
+  .tv-key {
+    column-gap: var(--s-4);
+  }
+  .tv-model {
+    grid-row: 1;
+    grid-column: 4;
+    align-self: center;
   }
   .tv-iso {
-    width: min(70%, 220px);
+    width: 100%;
+  }
+  .tv-iso-caption {
+    font-size: 0.75rem;
+  }
+  .tv-build {
+    grid-column: 1 / -1;
+    width: min(100%, 320px, max(248px, calc(100svh - 440px)));
   }
 }

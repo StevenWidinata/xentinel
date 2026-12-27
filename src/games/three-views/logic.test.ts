@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Depth } from '../../store/settings'
 import {
   BUILD_POINTS,
-  DEFAULT_OPTIONS,
+  DEFAULT_TIME,
   LEVELS,
   SPEED_BONUS,
   blocks,
@@ -147,13 +147,14 @@ describe('building', () => {
 
 describe('scoring', () => {
   it('gives a right build 5, and up to 3 more the sooner it came', () => {
-    expect(buildPoints(true, 0, 60000)).toBe(BUILD_POINTS + SPEED_BONUS)
-    expect(buildPoints(true, 30000, 60000)).toBe(BUILD_POINTS + 2)
-    expect(buildPoints(true, 59000, 60000)).toBe(BUILD_POINTS)
-    expect(buildPoints(true, 90000, 60000)).toBe(BUILD_POINTS)
+    expect(buildPoints(3, 0, 60000)).toBe(BUILD_POINTS + SPEED_BONUS)
+    expect(buildPoints(3, 30000, 60000)).toBe(BUILD_POINTS + 2)
+    expect(buildPoints(3, 59000, 60000)).toBe(BUILD_POINTS)
+    expect(buildPoints(3, 90000, 60000)).toBe(BUILD_POINTS)
   })
-  it('gives a wrong build nothing', () => {
-    expect(buildPoints(false, 0, 60000)).toBe(0)
+  it('gives an unfinished build 1 for each view that matches, however quick', () => {
+    expect([0, 1, 2].map((v) => buildPoints(v, 0, 60000))).toEqual([0, 1, 2])
+    expect(buildPoints(2, 60000, 60000)).toBe(2)
   })
 })
 
@@ -172,11 +173,15 @@ describe('room checks', () => {
 })
 
 describe('options', () => {
-  it('reads the clock, and falls back to 60 seconds on anything else', () => {
+  it('reads the clock, and falls back to the depth’s own on anything else', () => {
     expect(readViewsOptions({ time: '30' })).toEqual({ time: 30 })
     expect(readViewsOptions({ time: '90' })).toEqual({ time: 90 })
-    expect(readViewsOptions({ time: '45' })).toEqual(DEFAULT_OPTIONS)
-    expect(readViewsOptions(undefined)).toEqual(DEFAULT_OPTIONS)
+    expect(DEFAULT_TIME).toEqual({ shallow: 60, mid: 90, deep: 120 })
+    for (const depth of ['shallow', 'mid', 'deep'] as const) {
+      expect(readViewsOptions({ time: '45' }, depth)).toEqual({ time: DEFAULT_TIME[depth] })
+      expect(readViewsOptions(undefined, depth)).toEqual({ time: DEFAULT_TIME[depth] })
+      expect(readViewsOptions({ time: '30' }, depth)).toEqual({ time: 30 })
+    }
     expect(writeViewsOptions({ time: 30 })).toEqual({ time: '30' })
   })
   it('offers 3, 5 or 8 rounds', () => {

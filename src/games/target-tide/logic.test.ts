@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Depth } from '../../store/settings'
 import {
+  LEAST_MERGES,
+  quickValues,
   BIG,
   BIG_CHOICES,
   COUNT_CHOICES,
@@ -126,10 +128,22 @@ describe('makeRound', () => {
     expect(makeRound('deep', 99, { ...DEFAULT_OPTIONS, count: 10, big: 4 })).toEqual(makeRound('deep', 99, { ...DEFAULT_OPTIONS, count: 10, big: 4 }))
   })
 
-  it('usually asks for more than one merge', () => {
-    let longer = 0
-    for (let s = 0; s < 200; s++) if (makeRound('mid', s * 7777).solution.length >= 2) longer++
-    expect(longer).toBeGreaterThan(180)
+  it('never deals a target a merge or two away, with every signs-and-numbers default', () => {
+    for (const depth of DEPTHS)
+      for (const count of COUNT_CHOICES)
+        for (let s = 0; s < 150; s++) {
+          const { numbers, target, solution } = makeRound(depth, s * 7777, { ...DEFAULT_OPTIONS, count })
+          expect(quickValues(numbers, OPS, LEAST_MERGES[depth]).has(target), `${depth} ${count} seed ${s}`).toBe(false)
+          expect(solution.length).toBeGreaterThanOrEqual(LEAST_MERGES[depth])
+        }
+  })
+
+  it('knows what a merge or two can make', () => {
+    const one = quickValues([100, 7, 3], OPS, 2)
+    expect([107, 93, 700, 21, 4].every((n) => one.has(n))).toBe(true)
+    expect(one.has(110)).toBe(false)
+    const two = quickValues([100, 7, 3], OPS, 3)
+    expect([110, 121, 79, 25].every((n) => two.has(n))).toBe(true)
   })
 
   it('still deals a round when handed a set that cannot play', () => {

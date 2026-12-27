@@ -5,11 +5,12 @@
    sun once its line hits it. Everything else sits in the arena's quiet panels. */
 
 .lat-sea {
-  --block: 80px;
+  /* Blocks shrink with a low window, so the panel stays in view under them */
+  --block: clamp(52px, calc((100svh - 430px) / 3 - 8px), 80px);
   --gap: 8px;
   display: grid;
   grid-template-rows: auto 3px 1fr;
-  min-height: clamp(360px, 54vh, 480px);
+  min-height: clamp(320px, 54vh, 480px);
   overflow: hidden;
   border-radius: var(--r-panel);
   background: var(--sky-haze);

@@ -341,6 +341,24 @@ export const spinPoints = (cube: Cube, msTaken: number) =>
 
 /** Is this answer right? In face mode the face is enough; in total mode its total must match too */
 export function isRight(cube: Cube, mode: AnswerMode, face: FaceId, total?: number | null) {
-  if (face !== cube.winner) return false
-  return mode === 'face' || total === faceOf(cube, face).sum
+  return pickKind(cube, mode, face, total) === 'right'
+}
+
+/** The heaviest total under the winner's */
+const runnerUp = (cube: Cube) => Math.max(...cube.faces.filter((f) => f.id !== cube.winner).map((f) => f.sum))
+
+/** The heaviest face is right, a second heaviest is close, and in total mode either needs its own total too */
+export function pickKind(cube: Cube, mode: AnswerMode, face: FaceId, total?: number | null): 'right' | 'close' | 'miss' {
+  const { sum } = faceOf(cube, face)
+  if (mode === 'total' && total !== sum) return 'miss'
+  if (face === cube.winner) return 'right'
+  return sum === runnerUp(cube) ? 'close' : 'miss'
+}
+
+/** What a pick scores: the points for its speed when right, half of them when close */
+export function pickPoints(cube: Cube, mode: AnswerMode, face: FaceId, total: number | null, msTaken: number) {
+  const kind = pickKind(cube, mode, face, total)
+  if (kind === 'miss') return 0
+  const full = spinPoints(cube, msTaken)
+  return kind === 'right' ? full : Math.round(full / 2)
 }

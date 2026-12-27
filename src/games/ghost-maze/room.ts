@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { MAX_ROOM, NAME_MAX, clientId, type RoomState } from '../../rooms/protocol'
+import type { Depth } from '../../store/settings'
 import { MAX_MOVES, compareWalks, distances, mazePoints, newSeed, validMoves, walk, type Maze } from './logic'
 
 /* What Ghost Maze shares through a room, and the checks every phone runs on it */
@@ -47,12 +48,12 @@ export const readBoard = (s: RoomState | null): Board | null => {
  * Scores one player's walk by replaying it. One that could not be real, or came after the
  * clock and the grace, counts as nothing sent
  */
-export function scoreWalk(maze: Maze, heard: { moves: string; ms: number } | undefined, roundMs: number, name: string): Result {
+export function scoreWalk(depth: Depth, maze: Maze, heard: { moves: string; ms: number } | undefined, roundMs: number, name: string): Result {
   const toExit = distances(maze, maze.exit)
   if (!heard || heard.ms > roundMs + LATE_MS || !validMoves(maze, heard.moves))
     return { name, reached: false, bumps: 0, away: toExit[maze.start], points: 0, ms: null }
   const w = walk(maze, heard.moves)
-  return { name, reached: w.reached, bumps: w.bumps, away: toExit[w.at], points: mazePoints(w.reached, w.bumps), ms: Math.round(Math.max(0, heard.ms)) }
+  return { name, reached: w.reached, bumps: w.bumps, away: toExit[w.at], points: mazePoints(depth, w.reached, w.bumps), ms: Math.round(Math.max(0, heard.ms)) }
 }
 
 /**

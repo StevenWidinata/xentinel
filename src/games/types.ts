@@ -19,8 +19,8 @@ export interface LocalRoundProps {
   last: boolean
   paused: boolean
   onPoint: (points: number) => void
-  /** A wrong answer, or a round that ran out */
-  onWrong: () => void
+  /** A wrong answer, or a round that ran out; one that came close can still score, but ends the streak */
+  onWrong: (points?: number) => void
   onNext: () => void
 }
 

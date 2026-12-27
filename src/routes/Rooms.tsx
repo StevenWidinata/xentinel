@@ -546,7 +546,7 @@ function Lobby({ code, room, onLeave }: { code: string; room: Room; onLeave: () 
             <span>{t(`depth.${state.depth}`)}</span>
             {!single && <span>{state.rounds === 1 ? t('rooms.roundsOne') : t('rooms.roundsCount', { n: state.rounds })}</span>}
             {board && (
-              <span translate="no">{board.summary(board.readOptions(state.options), t)}</span>
+              <span translate="no">{board.summary(board.readOptions(state.options, state.depth), t)}</span>
             )}
           </p>
           <h1 id="lobby-title" className="visually-hidden">

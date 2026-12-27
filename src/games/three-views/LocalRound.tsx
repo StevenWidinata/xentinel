@@ -17,7 +17,7 @@ type Outcome = { right: boolean; ms: number; points: number; views: number }
  */
 export function ViewsRound({ depth, options, streak, last, paused, onPoint, onWrong, onNext }: LocalRoundProps) {
   const t = useT()
-  const o = useMemo(() => readViewsOptions(options), [options])
+  const o = useMemo(() => readViewsOptions(options, depth), [options, depth])
   const [seed] = useState(newSeed)
   const shape = useMemo(() => makeShape(depth, seed), [depth, seed])
   const roundMs = o.time * 1000
@@ -43,14 +43,15 @@ export function ViewsRound({ depth, options, streak, last, paused, onPoint, onWr
     ended.current = true
     const right = isRight(shape, b)
     const ms = roundMs - left
-    const points = buildPoints(right, ms, roundMs)
     const mm = match(shape.views, viewsOf(shape.size, b))
-    setOutcome({ right, ms, points, views: [mm.top, mm.front, mm.side].filter(Boolean).length })
+    const views = [mm.top, mm.front, mm.side].filter(Boolean).length
+    const points = buildPoints(views, ms, roundMs)
+    setOutcome({ right, ms, points, views })
     if (right) {
       onPoint(points)
       play('correct')
     } else {
-      onWrong()
+      onWrong(points)
       play('wrong')
       buzzDevice(80)
     }
@@ -148,7 +149,7 @@ export function ViewsRound({ depth, options, streak, last, paused, onPoint, onWr
         {phase === 'reveal' && outcome && (
           <div className="ice-reveal">
             <p className="ice-result" data-kind={outcome.right ? 'right' : 'miss'} role="status">
-              {outcome.right ? t('views.right', { s: seconds(outcome.ms), p: outcome.points }) : t('views.timeUp', { k: outcome.views })}
+              {outcome.right ? t('views.right', { s: seconds(outcome.ms), p: outcome.points }) : t('views.timeUp', { k: outcome.views, p: outcome.points })}
               {outcome.right && streak >= 2 && <span className="ice-streak">{t('iceberg.streak', { n: streak })}</span>}
             </p>
             <button ref={nextRef} type="button" className="btn btn-primary" onClick={next}>

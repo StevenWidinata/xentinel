@@ -71,7 +71,7 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
     const results: Record<string, Result> = {}
     for (const id of Object.keys(s.scores)) {
       const name = room.nameOf(id)
-      results[id] = scoreWalk(maze, heard.current.get(id), roundMs, name)
+      results[id] = scoreWalk(s.depth, maze, heard.current.get(id), roundMs, name)
       scores[id] = (scores[id] ?? 0) + results[id].points
     }
     return { ...s, scores, board: { ...b, reveal: { results } } }
@@ -209,7 +209,7 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
       </div>
 
       <div className="ice-panel gm-panel">
-        {live && <WalkBar maze={maze} walked={walked} lit={lit} onMove={go} clock={<AnswerClock left={left} total={roundMs} />} />}
+        {live && <WalkBar depth={state.depth} maze={maze} walked={walked} lit={lit} onMove={go} clock={<AnswerClock left={left} total={roundMs} />} />}
 
         {!revealed && !live && (
           <p className="ice-status" role="status">

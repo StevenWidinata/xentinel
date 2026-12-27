@@ -29,9 +29,9 @@ describe('scoring a build', () => {
     expect(scoreBuild(shape, { build: shape.heights, ms: 0 }, ROUND, 'Ana')).toEqual({ name: 'Ana', right: true, views: 3, points: BUILD_POINTS + SPEED_BONUS, ms: 0 })
     expect(scoreBuild(shape, { build: shape.heights, ms: ROUND }, ROUND, 'Ana').points).toBe(BUILD_POINTS)
   })
-  it('gives a wrong build nothing, but counts its matching views', () => {
+  it('gives an unfinished build a point for each matching view', () => {
     const flat = shape.heights.map((h) => (h ? 1 : 0))
-    expect(scoreBuild(shape, { build: flat, ms: 5000 }, ROUND, 'Budi')).toEqual({ name: 'Budi', right: false, views: 1, points: 0, ms: 5000 })
+    expect(scoreBuild(shape, { build: flat, ms: 5000 }, ROUND, 'Budi')).toEqual({ name: 'Budi', right: false, views: 1, points: 1, ms: 5000 })
   })
   it('counts nothing sent, a build that cannot be real, and one past the clock and the grace, as nothing', () => {
     const none = { name: 'Cita', right: false, views: 0, points: 0, ms: null }

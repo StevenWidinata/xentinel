@@ -38,7 +38,7 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
   const roundNo = state.round
   const { seed } = board
   // The clock is fixed for the whole match, so every phone runs the same round
-  const o = useMemo(() => readViewsOptions(state.options), [state.options])
+  const o = useMemo(() => readViewsOptions(state.options, state.depth), [state.options, state.depth])
   const shape = useMemo(() => makeShape(state.depth, seed), [state.depth, seed])
   const roundMs = o.time * 1000
   const [startedAt] = useState(() => Date.now())
@@ -170,7 +170,7 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
   const myResult = revealed?.results[room.me.id]
   useEffect(() => {
     if (!revealed || !playing) return
-    play(myResult && myResult.points > 0 ? 'correct' : 'wrong')
+    play(myResult?.right ? 'correct' : 'wrong')
   }, [revealed, myResult, playing])
 
   const rows = useMemo(
@@ -207,7 +207,7 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
   if (myResult) {
     if (myResult.ms === null) resultText = t('current.nothingSent')
     else if (myResult.right) resultText = t('views.right', { s: seconds(myResult.ms), p: myResult.points })
-    else resultText = t('views.timeUp', { k: myResult.views })
+    else resultText = t('views.timeUp', { k: myResult.views, p: myResult.points })
   }
 
   return (
@@ -249,7 +249,7 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
           <div className="tv-reveal">
             <div className="ice-reveal">
               {playing && (
-                <p className="ice-result" data-kind={myResult && myResult.points > 0 ? 'right' : 'miss'} role="status">
+                <p className="ice-result" data-kind={myResult?.right ? 'right' : 'miss'} role="status">
                   {resultText}
                 </p>
               )}

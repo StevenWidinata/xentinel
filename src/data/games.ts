@@ -123,7 +123,7 @@ export const GAMES: Game[] = [
         steps: [
           'A cube of numbers drifts round the sea and bounces off its edges. Every bounce turns another face toward you. Pick 3, 4, 6 or 9 per face.',
           'Add up each face as it comes round and find the heaviest one. Depth sets how big the numbers are.',
-          'Pick the face, or the face and its total if you chose that. A quicker right answer scores more.',
+          'Pick the face, or the face and its total if you chose that. A quicker right answer scores more, and the second heaviest face earns half.',
         ],
       },
       id: {
@@ -131,7 +131,7 @@ export const GAMES: Game[] = [
         steps: [
           'Kubus angka melayang di laut dan memantul di tepinya. Tiap pantulan memutar sisi lain ke arahmu. Pilih 3, 4, 6, atau 9 per sisi.',
           'Jumlahkan tiap sisi saat lewat dan cari yang paling berat. Kedalaman menentukan besar angkanya.',
-          'Pilih sisinya, atau sisi dan totalnya kalau kamu memilih itu. Makin cepat benar, makin besar poinnya.',
+          'Pilih sisinya, atau sisi dan totalnya kalau kamu memilih itu. Makin cepat benar, makin besar poinnya, dan sisi terberat kedua dapat setengahnya.',
         ],
       },
     },
@@ -549,7 +549,7 @@ export const GAMES: Game[] = [
         steps: [
           'See a shape from the top, the front and the side.',
           'Tap squares to stack blocks until your views match all three.',
-          'A right build scores, more the sooner it lands.',
+          'A right build scores 5 to 8, more the sooner it lands. If time runs out, each view that matches scores 1.',
         ],
       },
       id: {
@@ -557,7 +557,7 @@ export const GAMES: Game[] = [
         steps: [
           'Lihat sebuah bentuk dari atas, depan, dan samping.',
           'Ketuk kotak untuk menumpuk balok sampai ketiga tampaknya cocok.',
-          'Susunan yang benar dapat poin, makin cepat makin banyak.',
+          'Susunan yang benar dapat 5 sampai 8 poin, makin cepat makin banyak. Kalau waktu habis, tiap tampak yang cocok dapat 1.',
         ],
       },
     },
@@ -605,7 +605,7 @@ export const GAMES: Game[] = [
         steps: [
           'Move one square at a time through a maze you cannot see.',
           'Hit a wall and it lights up for a moment.',
-          'Reach the exit with the fewest bumps.',
+          'Reach the exit for 10 points. A bump costs 1 on Shallow, every second bump on Mid, every third on Deep.',
         ],
       },
       id: {
@@ -613,7 +613,7 @@ export const GAMES: Game[] = [
         steps: [
           'Melangkah satu kotak sekali di labirin yang tak terlihat.',
           'Menabrak dinding, dindingnya menyala sebentar.',
-          'Capai pintu keluar dengan benturan paling sedikit.',
+          'Capai pintu keluar untuk 10 poin. Potongan 1 poin tiap benturan di Dangkal, tiap dua di Sedang, tiap tiga di Dalam.',
         ],
       },
     },

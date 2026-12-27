@@ -268,7 +268,7 @@ with sync_playwright() as p:
 
         # A short phone, where the board and the question do not both fit
         pg = start(play('depth=mid&time=45&kinds=t', settings="motion: 'reduced'", viewport={'width': 390, 'height': 680}, is_mobile=True, has_touch=True))
-        seen = lambda s: pg.evaluate("s => [...document.querySelectorAll(s)].every(e => { const r = e.getBoundingClientRect(); return r.top >= 128 && r.bottom <= innerHeight })", s)
+        seen = lambda s: pg.evaluate("s => [...document.querySelectorAll(s)].every(e => { const r = e.getBoundingClientRect(); return r.top >= 56 && r.bottom <= innerHeight })", s)
         pg.wait_for_timeout(200)
         check('short phone: the question is in view', seen('.fg-choice, .fg-title'))
         _, fits = solve(pg)

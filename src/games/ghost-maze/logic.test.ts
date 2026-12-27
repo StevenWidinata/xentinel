@@ -131,14 +131,19 @@ describe('checking moves from a room', () => {
 
 describe('scoring', () => {
   it('gives 10 less a point a bump for reaching the exit, never below 2', () => {
-    expect(mazePoints(true, 0)).toBe(EXIT_POINTS)
-    expect(mazePoints(true, 3)).toBe(7)
-    expect(mazePoints(true, 8)).toBe(MIN_POINTS)
-    expect(mazePoints(true, 40)).toBe(MIN_POINTS)
+    expect(mazePoints('shallow', true, 0)).toBe(EXIT_POINTS)
+    expect(mazePoints('shallow', true, 3)).toBe(7)
+    expect(mazePoints('shallow', true, 8)).toBe(MIN_POINTS)
+    expect(mazePoints('shallow', true, 40)).toBe(MIN_POINTS)
+  })
+  it('forgives more bumps in a bigger maze', () => {
+    expect([0, 1, 2, 3, 6].map((b) => mazePoints('mid', true, b))).toEqual([10, 10, 9, 9, 7])
+    expect([0, 2, 3, 10].map((b) => mazePoints('deep', true, b))).toEqual([10, 10, 9, 7])
+    expect(mazePoints('deep', true, 200)).toBe(MIN_POINTS)
   })
 
   it('gives nothing when the clock ran out first, however few the bumps', () => {
-    expect(mazePoints(false, 0)).toBe(0)
+    expect(mazePoints('deep', false, 0)).toBe(0)
   })
 
   it('ranks out of the maze first, then fewest bumps, then quickest', () => {

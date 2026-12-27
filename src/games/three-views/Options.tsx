@@ -4,9 +4,9 @@ import type { OptionsProps } from '../types'
 import { TIME_CHOICES, readViewsOptions } from './logic'
 
 /** The clock to build. Depth sets the grid and how tall the stacks can be */
-export function ViewsOptions({ options, onChange }: OptionsProps) {
+export function ViewsOptions({ options, depth, onChange }: OptionsProps) {
   const t = useT()
-  const { time } = readViewsOptions(options)
+  const { time } = readViewsOptions(options, depth)
   return (
     <Choice
       legend={t('views.time')}

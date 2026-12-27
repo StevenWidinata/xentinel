@@ -7,7 +7,7 @@
 .fl-sea {
   display: grid;
   grid-template-rows: auto 3px 1fr;
-  min-height: clamp(360px, 54vh, 520px);
+  min-height: clamp(320px, 50vh, 520px);
   overflow: hidden;
   border-radius: var(--r-panel);
   background: var(--sky-haze);
@@ -340,7 +340,8 @@
   width: 100%;
 }
 .fl-fold {
-  --cell: 84px;
+  /* Smaller squares in a low window, so Next stays in view under the folded net */
+  --cell: clamp(46px, 8svh, 84px);
   --ease-fold: cubic-bezier(0.45, 0, 0.2, 1);
   width: calc(var(--w) * var(--cell));
   height: calc(var(--h) * var(--cell));
@@ -451,6 +452,49 @@
 
 @media (max-width: 760px) {
   .fl-fold {
-    --cell: 60px;
+    --cell: clamp(44px, 7svh, 60px);
+  }
+}
+@media (max-height: 760px) {
+  .fl-foldup {
+    gap: var(--s-4);
+  }
+  .fl-sky {
+    min-height: 5.5rem;
+    padding-block: var(--s-5) var(--s-3);
+  }
+  .fl-water {
+    min-height: 0;
+    padding-block: var(--s-4);
+  }
+}
+
+/* A low screen: the net and the cube it is about share a row, and the cubes to pick from shrink */
+@media (max-height: 760px) {
+  .fl-net {
+    width: min(100%, calc(var(--w) * 8svh));
+  }
+  .fl-with-net {
+    flex-wrap: nowrap;
+    gap: var(--s-4);
+  }
+  .fl-with-net .fl-net-wrap {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .fl-with-net > .fl-cube {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 45%;
+    height: auto;
+  }
+  .fl-sea[data-phase='ask'] .fl-water {
+    min-height: 0;
+  }
+  .fl-choices[data-kind='cube'] .fl-choice {
+    padding: var(--s-2);
+  }
+  .fl-choices[data-kind='cube'] .fl-cube {
+    width: 92px;
   }
 }

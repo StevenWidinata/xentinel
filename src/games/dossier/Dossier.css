@@ -13,7 +13,7 @@
   flex-direction: column;
   min-width: 0;
   /* Clears the sticky nav and the game bar when the folder is brought back into view */
-  scroll-margin-top: calc(var(--nav-h) + 64px + var(--s-3));
+  scroll-margin-top: calc(var(--nav-h) + var(--hud-h) + var(--s-3));
 }
 .ds-tab {
   display: inline-flex;

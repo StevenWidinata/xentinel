@@ -5,7 +5,7 @@ import type { RoomState } from '../../rooms/protocol'
 import { useStragglers } from '../../rooms/useStragglers'
 import { AnswerClock } from '../iceberg-sum/Board'
 import type { PipLine, Room, RoomRoundProps } from '../types'
-import { ROUND_MS, faceOf, isRight, makeCube, readSpinOptions, spinPoints, type FaceId } from './logic'
+import { ROUND_MS, faceOf, makeCube, readSpinOptions, pickPoints, type FaceId } from './logic'
 import { LATE_MS, REVEAL_MS, answerSchema, firstBoard, readBoard, type Board } from './room'
 import { CubeNet, PickForm, SpinCube } from './Board'
 
@@ -68,7 +68,7 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
     const results: NonNullable<Board['reveal']>['results'] = {}
     for (const id of Object.keys(s.scores)) {
       const a = answers.current.get(id)
-      const points = a && isRight(cube, answerMode, a.face, a.total) ? spinPoints(cube, a.at - startedAt) : 0
+      const points = a ? pickPoints(cube, answerMode, a.face, a.total, a.at - startedAt) : 0
       results[id] = { face: a?.face ?? null, total: a?.total ?? null, points }
       scores[id] = (scores[id] ?? 0) + points
     }
@@ -151,17 +151,20 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
     play('tap')
   }
 
+  // Points alone don't say right: a second heaviest face scores half
+  const gotRight = (r: { face: string | null; points: number } | undefined) => !!r && r.points > 0 && r.face === cube.winner
+
   // A sound for the reveal: right or not, for this phone's player
   const myResult = revealed?.results[room.me.id]
   useEffect(() => {
     if (!revealed || !playing) return
-    play(myResult && myResult.points > 0 ? 'correct' : 'wrong')
+    play(gotRight(myResult) ? 'correct' : 'wrong')
   }, [revealed, myResult, playing])
 
   const faceName = (id: FaceId) => t(`cube.faces.${id}`).toLocaleLowerCase()
   const win = { face: faceName(cube.winner), sum: winner.sum }
   const total = Object.keys(state.scores).length
-  const gotIt = revealed ? Object.values(revealed.results).filter((r) => r.points > 0).length : 0
+  const gotIt = revealed ? Object.values(revealed.results).filter(gotRight).length : 0
   const firstLap = left > ROUND_MS - cube.motion.lapMs
 
   // What Pip says
@@ -210,11 +213,13 @@ function Round({ room, board, onPip }: { room: Room; board: Board; onPip: (line:
         {revealed && (
           <div className="ice-reveal">
             {playing && (
-              <p className="ice-result" data-kind={myResult && myResult.points > 0 ? 'right' : 'miss'} role="status">
-                {myResult && myResult.points > 0
+              <p className="ice-result" data-kind={gotRight(myResult) ? 'right' : 'miss'} role="status">
+                {myResult && gotRight(myResult)
                   ? t('cube.gained', { name: t('play.you'), n: myResult.points })
                   : myFace === cube.winner
                     ? t('cube.rightFace', { sum: winner.sum, value: myResult?.total ?? '' })
+                    : myFace && myResult?.points
+                      ? t('cube.close', { pick: faceName(myFace), n: myResult.points, ...win })
                     : myFace
                       ? t('cube.youPicked', { pick: faceName(myFace), ...win })
                       : t('cube.itWas', win)}

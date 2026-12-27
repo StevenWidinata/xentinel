@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FACES, MIN_GAP_MS, PER_CHOICES, RANGE, ROUND_MS, SIDE, TURN_MS, bounceWave, isRight, makeCube, readSpinOptions, spinAt, spinPoints, toCss } from './logic'
+import { FACES, MIN_GAP_MS, PER_CHOICES, RANGE, ROUND_MS, SIDE, TURN_MS, bounceWave, isRight, makeCube, pickKind, pickPoints, readSpinOptions, spinAt, spinPoints, toCss } from './logic'
 import type { Depth } from '../../store/settings'
 
 const DEPTHS: Depth[] = ['shallow', 'mid', 'deep']
@@ -103,6 +103,21 @@ describe('drift', () => {
 })
 
 describe('answers and options', () => {
+  it('gives a second heaviest face half, and any lighter one nothing', () => {
+    for (let s = 0; s < 60; s++) {
+      const cube = makeCube('mid', s * 7919, 4)
+      const sums = [...new Set(cube.faces.map((f) => f.sum))].sort((a, b) => b - a)
+      for (const f of cube.faces) {
+        const kind = f.sum === sums[0] ? 'right' : f.sum === sums[1] ? 'close' : 'miss'
+        expect(pickKind(cube, 'face', f.id)).toBe(kind)
+        expect(pickPoints(cube, 'face', f.id, null, 0)).toBe({ right: 150, close: 75, miss: 0 }[kind])
+        // With totals asked for, the face alone earns nothing
+        expect(pickKind(cube, 'total', f.id, f.sum)).toBe(kind)
+        expect(pickPoints(cube, 'total', f.id, f.sum + 1, 0)).toBe(0)
+      }
+    }
+  })
+
   it('needs the face, and in total mode its total too', () => {
     const cube = makeCube('shallow', 3, 4)
     const win = cube.faces.find((f) => f.id === cube.winner)!

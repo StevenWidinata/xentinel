@@ -76,7 +76,7 @@
 /* ---------- Arena ---------- */
 
 .arena {
-  padding-top: calc(var(--nav-h) + 64px);
+  padding-top: calc(var(--nav-h) + var(--hud-h));
   padding-bottom: var(--s-12);
 }
 .hud {
@@ -85,7 +85,7 @@
   left: 0;
   right: 0;
   z-index: 15;
-  height: 64px;
+  height: var(--hud-h);
   background: color-mix(in oklab, var(--panel) 94%, transparent);
   border-bottom: 1px solid var(--line);
   backdrop-filter: blur(10px);
@@ -93,8 +93,9 @@
 }
 .hud-inner {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
+  gap: var(--s-3);
   height: 100%;
 }
 .hud-title {
@@ -149,15 +150,13 @@
 }
 .arena-body {
   display: grid;
-  gap: var(--s-6);
-  padding-top: var(--s-6);
+  gap: var(--s-4);
+  padding-top: var(--s-4);
 }
 
-/* Scoreboard */
+/* The score, in the game's bar */
 .scoreboard {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -166,15 +165,13 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--s-3);
-  min-width: 200px;
-  flex: 1 1 200px;
-  max-width: 320px;
-  height: 56px;
-  padding: 0 var(--s-4) 0 var(--s-3);
+  gap: var(--s-2);
+  max-width: 280px;
+  height: 44px;
+  padding: 0 var(--s-3);
   border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--panel);
+  border-radius: var(--r-control);
+  background: var(--panel-raised);
   transition:
     border-color var(--t-fast) var(--ease),
     background-color var(--t-fast) var(--ease),
@@ -184,8 +181,8 @@
   content: '';
   position: absolute;
   left: -1px;
-  top: 12px;
-  bottom: 12px;
+  top: 10px;
+  bottom: 10px;
   width: 3px;
   border-radius: 0 2px 2px 0;
   background: var(--scarf);
@@ -201,7 +198,7 @@
 .score-value {
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: var(--step-2);
+  font-size: var(--step-1);
   font-variant-numeric: tabular-nums;
 }
 .score-chip[data-flash='right'] {
@@ -516,14 +513,12 @@
   }
 }
 @media (max-width: 560px) {
-  .score-chip {
-    min-width: 0;
-    flex-basis: calc(50% - var(--s-2));
-    height: 52px;
-    padding: 0 var(--s-3) 0 var(--s-2);
-  }
-  .score-chip .keycap {
-    display: none;
+  /* The penguin and the score say enough on a phone; the name stays for screen readers */
+  .score-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
   }
   .hud-round {
     font-size: 0.75rem;
@@ -533,5 +528,12 @@
   }
   .pause-toggles {
     grid-template-columns: 1fr;
+  }
+}
+
+/* No keyboard, no key hints */
+@media (hover: none) and (pointer: coarse) {
+  .arena-keys {
+    display: none;
   }
 }

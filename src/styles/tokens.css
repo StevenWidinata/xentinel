@@ -87,6 +87,8 @@
   --op-sq-chip: var(--sun);
 
   --nav-h: 64px;
+  /* The bar over a running game */
+  --hud-h: 56px;
   --content-max: 1360px;
 }
 

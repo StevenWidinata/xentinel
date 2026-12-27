@@ -8,7 +8,7 @@ export const threeViews: BoardInfo = {
   rounds: ROUND_CHOICES,
   defaultRounds: DEFAULT_ROUNDS,
   optionIds: ['time'],
-  readOptions: (raw) => writeViewsOptions(readViewsOptions(raw)),
+  readOptions: (raw, depth) => writeViewsOptions(readViewsOptions(raw, depth)),
   // "60": the seconds to build
   scoreTag: (raw) => String(readViewsOptions(raw).time),
   summary: (raw, t) => t('views.summary', { s: readViewsOptions(raw).time }),

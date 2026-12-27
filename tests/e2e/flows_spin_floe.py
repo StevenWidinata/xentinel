@@ -115,7 +115,7 @@ with sync_playwright() as p:
     check('resuming shows it again', eventually(pg, lambda: pg.locator('.cube-scene[data-hidden]').count() == 0))
     fs = faces(pg)
     win = heaviest(fs)
-    wrong = next(k for k in fs if k != win)
+    wrong = min(fs, key=lambda k: sum(fs[k]))
     pick(pg, wrong)
     check('a wrong face says which was heaviest', eventually(pg, lambda: f'You picked the {wrong}. The {win} was heaviest, at {sum(fs[win])}' in pg.locator('.ice-result').inner_text()))
     check('the net marks your pick', pg.locator(f'.net-face[data-face="{wrong}"][data-pick]').count() == 1)
@@ -125,8 +125,15 @@ with sync_playwright() as p:
 
     for r in (3, 4, 5):
         pg.wait_for_selector('.cube-face')
-        pick(pg, heaviest(faces(pg)))
+        fs = faces(pg)
+        win = heaviest(fs)
+        # The last round picks a second heaviest face
+        second = max((k for k in fs if k != win), key=lambda k: sum(fs[k]))
+        before = int(pg.locator('.score-value').first.inner_text())
+        pick(pg, second if r == 5 else win)
         eventually(pg, lambda: pg.locator('.ice-reveal').count() == 1)
+        if r == 5:
+            check('a second heaviest face earns half', f'You picked the {second}, second heaviest: +75. The {win} had {sum(fs[win])}' in pg.locator('.ice-result').inner_text() and int(pg.locator('.score-value').first.inner_text()) == before + 75)
         if r == 4:
             check('two right in a row is a run', pg.locator('.ice-streak').inner_text() == '2 in a row')
         pg.wait_for_timeout(300)

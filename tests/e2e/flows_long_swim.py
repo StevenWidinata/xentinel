@@ -58,6 +58,7 @@ with sync_playwright() as p:
         pg = play()
         check('setup asks for kinds and minutes, and no rounds', 'Minutes between checkpoints' in pg.locator('.setup-card').inner_text() and 'Rounds' not in pg.locator('.setup-card').inner_text())
         pg.locator('.setup-card label', has_text='15').click()
+        pg.wait_for_function("document.querySelector('.setup-card input[value=\"15\"]')?.checked")
         check('the hint gives the longest match', 'up to 90 minutes' in pg.locator('.setup-card').inner_text())
         pg.locator('.setup-card fieldset', has_text='Minutes between').locator('label').first.click()
         shot(pg, 'setup')

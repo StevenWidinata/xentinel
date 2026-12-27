@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ArrowLeft, Check, CircleHelp, Pause, Play as PlayIcon, RotateCcw, Timer, Trophy, Volume2, VolumeX, X } from 'lucide-react'
 import { getGame, type Game, type Mode } from '../data/games'
@@ -59,7 +59,7 @@ type Action =
   | { type: 'reset' }
   | { type: 'tick' }
   | { type: 'point'; amount: number }
-  | { type: 'wrong' }
+  | { type: 'wrong'; amount: number }
   | { type: 'nextRound' }
   | { type: 'clearFlash' }
 
@@ -80,7 +80,7 @@ function reducer(s: MatchState, a: Action): MatchState {
         flash: 'right',
       }
     case 'wrong':
-      return { ...s, streak: 0, wrong: s.wrong + 1, flash: 'wrong' }
+      return { ...s, streak: 0, wrong: s.wrong + 1, score: s.score + a.amount, flash: 'wrong' }
     case 'nextRound':
       return { ...s, round: s.round + 1, elapsed: s.elapsed + 1, streak: s.scored ? s.streak : 0, scored: false }
     case 'clearFlash':
@@ -145,7 +145,17 @@ function PlayGame({ game }: { game: Game }) {
   const [paused, setPaused] = useState(false)
   // The board downloads while the player is still choosing, so Start never waits for it
   useEffect(() => board.Local?.preload(), [board])
-  useWakeLock(phase === 'countdown' || phase === 'playing')
+  const inArena = phase === 'countdown' || phase === 'playing'
+  useWakeLock(inArena)
+  // While a game runs its own bar takes the place of the site's, so the board gets the height.
+  // Set before paint, so the two bars never show together
+  useLayoutEffect(() => {
+    if (!inArena) return
+    document.documentElement.dataset.arena = ''
+    return () => {
+      delete document.documentElement.dataset.arena
+    }
+  }, [inArena])
   const [howTo, setHowTo] = useState<null | 'setup' | 'start' | 'pause'>(null)
   const [confirmQuit, setConfirmQuit] = useState(false)
   const [count, setCount] = useState(3)
@@ -324,7 +334,7 @@ function PlayGame({ game }: { game: Game }) {
                 last={match.round >= rounds}
                 paused={paused || !!howTo || confirmQuit || phase !== 'playing'}
                 onPoint={award}
-                onWrong={() => dispatch({ type: 'wrong' })}
+                onWrong={(points = 0) => dispatch({ type: 'wrong', amount: points })}
                 onNext={() => {
                   if (match.round >= rounds) return finish()
                   dispatch({ type: 'nextRound' })
@@ -590,6 +600,29 @@ function Arena({ game, players, match, rounds, single, board, inert, onPause, on
             {!single && <span className="hud-round">{t('play.round', { n: Math.min(match.round, rounds), total: rounds })}</span>}
           </div>
 
+          <ol className="scoreboard" aria-label={t('play.score')}>
+            {players.map((p) => {
+              const flash = match.flash ?? undefined
+              return (
+                <li
+                  key={p.id}
+                  className="score-chip"
+                  style={{ '--scarf': p.scarf } as React.CSSProperties}
+                  data-flash={flash}
+                >
+                  <LogoMark size={28} scarf={p.scarf} />
+                  <span className="score-name">{p.name}</span>
+                  <span className="score-value">{signed(match.score)}</span>
+                  {flash && colorAssist && (
+                    <span className="score-mark" aria-hidden="true">
+                      {flash === 'right' ? <Check /> : <X />}
+                    </span>
+                  )}
+                </li>
+              )
+            })}
+          </ol>
+
           <div className="hud-actions">
             <button type="button" className="hud-btn" onClick={onHowTo} aria-label={t('play.howToPlay')}>
               <CircleHelp aria-hidden="true" />
@@ -602,29 +635,6 @@ function Arena({ game, players, match, rounds, single, board, inert, onPause, on
       </header>
 
       <div className="container arena-body">
-        <ol className="scoreboard" aria-label={t('play.score')}>
-          {players.map((p) => {
-            const flash = match.flash ?? undefined
-            return (
-              <li
-                key={p.id}
-                className="score-chip"
-                style={{ '--scarf': p.scarf } as React.CSSProperties}
-                data-flash={flash}
-              >
-                <LogoMark size={32} scarf={p.scarf} />
-                <span className="score-name">{p.name}</span>
-                <span className="score-value">{signed(match.score)}</span>
-                {flash && colorAssist && (
-                  <span className="score-mark" aria-hidden="true">
-                    {flash === 'right' ? <Check /> : <X />}
-                  </span>
-                )}
-              </li>
-            )
-          })}
-        </ol>
-
         <Suspense fallback={<div className="board-loading" />}>{board}</Suspense>
 
         <p className="arena-keys">

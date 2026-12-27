@@ -26,7 +26,7 @@ export function MazeRound({ depth, options, streak, last, paused, onPoint, onWro
 
   const { reached, bumps } = walked
   const phase = reached || left === 0 ? 'reveal' : 'walk'
-  const points = mazePoints(reached, bumps)
+  const points = mazePoints(depth, reached, bumps)
 
   // The clock, which a pause stops
   useEffect(() => {
@@ -99,7 +99,7 @@ export function MazeRound({ depth, options, streak, last, paused, onPoint, onWro
       </div>
 
       <div className="ice-panel gm-panel">
-        {phase === 'walk' && !hidden && <WalkBar maze={maze} walked={walked} lit={lit} onMove={go} clock={<AnswerClock left={left} total={roundMs} />} />}
+        {phase === 'walk' && !hidden && <WalkBar depth={depth} maze={maze} walked={walked} lit={lit} onMove={go} clock={<AnswerClock left={left} total={roundMs} />} />}
 
         {phase === 'reveal' && (
           <div className="ice-reveal">

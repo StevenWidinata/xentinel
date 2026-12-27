@@ -316,3 +316,25 @@
     width: min(100%, calc(var(--w) * 36px));
   }
 }
+
+/* A low, wide window: the question, its picture and all four answers fit without scrolling */
+@media (max-height: 760px) and (min-width: 901px) {
+  .ls-panel {
+    min-height: 0;
+    gap: var(--s-3);
+    padding: var(--s-4) var(--s-5);
+  }
+  .ls-panel > .ls-title {
+    min-height: 0;
+  }
+  .ls-sheet {
+    min-height: 152px;
+    padding-block: var(--s-3);
+  }
+  .ls-panel .fg-prompt {
+    height: 152px;
+  }
+  .ls-sheet .fl-net {
+    width: min(100%, calc(var(--w) * 40px));
+  }
+}

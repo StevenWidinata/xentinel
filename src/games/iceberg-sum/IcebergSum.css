@@ -468,6 +468,13 @@
   border-radius: var(--r-card);
   background: var(--panel);
 }
+/* A low window: the board matters more than the air round it */
+@media (max-height: 760px) {
+  .ice-panel {
+    min-height: 80px;
+    padding-block: var(--s-3);
+  }
+}
 .ice-status {
   margin: 0;
   color: var(--text-2);

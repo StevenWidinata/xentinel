@@ -69,8 +69,15 @@ export const EXIT_POINTS = 10
 /** Reaching the exit never scores less than this, however many bumps */
 export const MIN_POINTS = 2
 
-/** Points for a walk: 10 less a point a bump, at least 2, when it reached the exit; else nothing */
-export const mazePoints = (reached: boolean, bumps: number) => (reached ? Math.max(MIN_POINTS, EXIT_POINTS - bumps) : 0)
+/**
+ * How many bumps cost a point. A bigger maze can't be learnt without more of them: even a
+ * player who never forgets a wall bumps about 3, 6 and 10 times
+ */
+export const BUMPS_PER_POINT: Record<Depth, number> = { shallow: 1, mid: 2, deep: 3 }
+
+/** Points for a walk: 10 less a point per 1, 2 or 3 bumps by depth, at least 2, when it reached the exit; else nothing */
+export const mazePoints = (depth: Depth, reached: boolean, bumps: number) =>
+  reached ? Math.max(MIN_POINTS, EXIT_POINTS - Math.floor(bumps / BUMPS_PER_POINT[depth])) : 0
 
 /* ---------- Options ---------- */
 

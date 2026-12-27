@@ -15,7 +15,7 @@
 }
 .fg-play,
 .fg-panel {
-  scroll-margin-top: calc(var(--nav-h) + 64px + var(--s-3));
+  scroll-margin-top: calc(var(--nav-h) + var(--hud-h) + var(--s-3));
 }
 
 /* A room has no second bar under the site header */

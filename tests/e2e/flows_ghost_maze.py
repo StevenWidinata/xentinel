@@ -166,7 +166,7 @@ with sync_playwright() as p:
         edge = 'N' if start < 6 else 'S'
         pg.keyboard.press(KEY[edge])
         check('a wall lights where Pip hit it, and he stays put', pg.locator(f'.gm-lit[data-wall="{start}{edge}"]').count() == 1 and at(pg) == start)
-        check('the bump counts and the exit is worth 9', tally() == '1 bump' and pg.locator('.gm-worth').inner_text() == 'The exit is worth 9')
+        check('the bump counts, and at mid the first is free', tally() == '1 bump' and pg.locator('.gm-worth').inner_text() == 'The exit is worth 10')
         check('screen readers hear which side', ('Wall above' if edge == 'N' else 'Wall below') in pg.locator('.gm-tally [aria-live]').inner_text())
         shot(pg, 'bump')
         check('the wall fades within about a second', eventually(pg, lambda: pg.locator('.gm-lit').count() == 0, 1500))
@@ -184,9 +184,9 @@ with sync_playwright() as p:
 
         bumps = 2 + explore(pg, 6, by_key)
         r = result(pg)
-        want = max(2, 10 - bumps)
+        want = max(2, 10 - bumps // 2)
         check(f'out, with the bumps counted right ({r})', re.match(rf'Out in [\d.]+ s, {bump_words(bumps)}, \+{want}\b', r) is not None)
-        check('the score is 10 less the bumps, at least 2', score(pg) == want)
+        check('the score is 10 less a point per two bumps, at least 2', score(pg) == want)
         check('the reveal shows the walls, the ones hit and the way out', all(pg.locator(s).count() == 1 for s in ('.gm-wall', '.gm-hit', '.gm-route')) and pg.locator('.gm-key li').count() == 3)
         pg.wait_for_timeout(250)
         shot(pg, 'reveal')
@@ -197,7 +197,7 @@ with sync_playwright() as p:
         # ---------- Round 2: out by tapping squares ----------
         before = score(pg)
         bumps = explore(pg, 6, by_square)
-        check(f'tapping the squares beside Pip walks too ({result(pg)})', f'{bump_words(bumps)}, +{max(2, 10 - bumps)}' in result(pg) and score(pg) == before + max(2, 10 - bumps))
+        check(f'tapping the squares beside Pip walks too ({result(pg)})', f'{bump_words(bumps)}, +{max(2, 10 - bumps // 2)}' in result(pg) and score(pg) == before + max(2, 10 - bumps // 2))
         next_round(pg)
 
         # ---------- Round 3: the clock runs out ----------
@@ -337,8 +337,8 @@ with sync_playwright() as p:
         check('fewest bumps ranks first, though slower', rows.first.locator('.gm-rank-name').inner_text() == 'Budi (you)')
         how = guest.locator('.gm-rank-how').all_inner_texts()
         check(f'rows give bumps and time {how}', re.match(r'No bumps, \d+\.\d s$', how[0]) and re.match(rf'{bumps} bumps?, \d+\.\d s$', how[1]))
-        pts = max(2, 10 - bumps)
-        check('points: 10 clean, less a bump each', rows.locator('.gm-rank-points').all_inner_texts() == ['+10', f'+{pts}'])
+        pts = max(2, 10 - bumps // 2)
+        check('points: 10 clean, less one per two bumps', rows.locator('.gm-rank-points').all_inner_texts() == ['+10', f'+{pts}'])
         check('each phone is told its own', 'no bumps, +10' in result(guest) and f', +{pts}' in result(host))
         check('the walls show on every phone', host.locator('.gm-wall').count() == 1 and guest.locator('.gm-wall').count() == 1)
         check('Pip names the best', eventually(guest, lambda: '2 got out. Budi did best: no bumps.' in (guest.locator('.room-pip .speech-line').first.text_content() or '')))

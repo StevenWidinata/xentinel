@@ -43,15 +43,18 @@ export const MAX_H = 4
 
 /** A right build */
 export const BUILD_POINTS = 5
+/** Each view that matches when the clock runs out on an unfinished build */
+export const VIEW_POINTS = 1
 /** Up to this much more, the sooner the build is right */
 export const SPEED_BONUS = 3
 
 /* ---------- Options ---------- */
 
 /** Seconds to build */
-export const TIME_CHOICES = [30, 60, 90] as const
+export const TIME_CHOICES = [30, 60, 90, 120] as const
 export type Time = (typeof TIME_CHOICES)[number]
-export const DEFAULT_TIME: Time = 60
+/** Deeper shapes take more blocks: about 8, 17 and 30 */
+export const DEFAULT_TIME: Record<Depth, Time> = { shallow: 60, mid: 90, deep: 120 }
 
 export const ROUND_CHOICES = [3, 5, 8] as const
 export const DEFAULT_ROUNDS = 5
@@ -60,12 +63,10 @@ export interface ViewsOptions {
   time: Time
 }
 
-export const DEFAULT_OPTIONS: ViewsOptions = { time: DEFAULT_TIME }
-
-/** Reads choices from a URL or a room. Anything unreadable falls back to the defaults */
-export function readViewsOptions(raw: Partial<Record<string, string | null>> | undefined): ViewsOptions {
+/** Reads choices from a URL or a room. Anything unreadable falls back to the depth's own clock */
+export function readViewsOptions(raw: Partial<Record<string, string | null>> | undefined, depth: Depth = 'mid'): ViewsOptions {
   const time = Number(raw?.time)
-  return { time: raw?.time && (TIME_CHOICES as readonly number[]).includes(time) ? (time as Time) : DEFAULT_TIME }
+  return { time: raw?.time && (TIME_CHOICES as readonly number[]).includes(time) ? (time as Time) : DEFAULT_TIME[depth] }
 }
 
 /** The choices as short strings, keyed by their URL and room ids */
@@ -165,9 +166,9 @@ export function tap(build: Heights, cell: number, maxH: number): Heights {
 /** Whether a build is right: its three views equal the shape's */
 export const isRight = (shape: Shape, build: Heights) => match(shape.views, viewsOf(shape.size, build)).all
 
-/** Points for a right build that took ms of a limitMs clock: 5, and up to 3 more the sooner it came */
-export function buildPoints(right: boolean, ms: number, limitMs: number) {
-  if (!right) return 0
+/** Points for a build with this many matching views that took ms of a limitMs clock: all three score 5, and up to 3 more the sooner it came; fewer score 1 each */
+export function buildPoints(views: number, ms: number, limitMs: number) {
+  if (views < 3) return views * VIEW_POINTS
   const share = 1 - Math.min(1, Math.max(0, ms) / limitMs)
   return BUILD_POINTS + Math.round(SPEED_BONUS * share)
 }
